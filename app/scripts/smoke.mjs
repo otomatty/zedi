@@ -163,14 +163,15 @@ try {
     await other.keyboard.press("End");
     await page.waitForSelector(".prose .collaboration-carets__caret", { timeout: 5_000 });
     await page.setViewportSize({ width: 1440, height: 900 });
-    const actions = page.locator(
+    // Wait for the labelled desktop button to replace the compact icon button after resizing.
+    await page.locator("[data-testid=new-page]").waitFor();
+    const centers = await page.evaluate(
+      (selector) =>
+        Array.from(document.querySelectorAll(selector), (control) => {
+          const { y, height } = control.getBoundingClientRect();
+          return y + height / 2;
+        }),
       ".z-app-header-actions > button, .z-app-header-actions .z-app-menu > button, .editor-actions > *",
-    );
-    const centers = await actions.evaluateAll((controls) =>
-      controls.map((control) => {
-        const { y, height } = control.getBoundingClientRect();
-        return y + height / 2;
-      }),
     );
     assert.ok(centers.length >= 6);
     assert.ok(
