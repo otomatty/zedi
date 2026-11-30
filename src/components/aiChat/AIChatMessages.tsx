@@ -65,13 +65,13 @@ export function AIChatMessages({
   return (
     <div className={cn("flex h-full min-h-0 flex-1 flex-col overflow-hidden", className)}>
       {messages.length === 0 ? (
-        <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="min-h-0 flex-1 scrollbar-none overflow-y-auto overscroll-contain">
           <AIChatWelcome onSuggestionClick={onSuggestionClick} />
         </div>
       ) : (
         <div
           ref={scrollRef}
-          className="scrollbar-none min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain scroll-smooth p-4"
+          className="min-h-0 flex-1 scrollbar-none space-y-4 overflow-y-auto overscroll-contain scroll-smooth p-4"
         >
           {messages.map((message) => {
             const { siblings, index } = getSiblings(messageMap, message.id);
