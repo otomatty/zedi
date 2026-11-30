@@ -41,6 +41,9 @@ const STATUS_LABEL = {
   local: "この端末に保存",
 } as const;
 
+const CONNECTIONS_REFRESH_DELAY = 3_000;
+const CONNECTIONS_REFRESH_INTERVAL = 10_000;
+
 type Participant = { name: string; color?: string };
 
 interface EditorPageProps {
@@ -65,7 +68,8 @@ async function searchTargets(noteId: string, query: string): Promise<LinkTarget[
   return items.slice(0, 8).map((p) => ({ id: p.id, title: p.title }));
 }
 
-const newPageHref = (title: string) => `/new?title=${encodeURIComponent(title)}`;
+const newPageHref = (title: string, noteId: string) =>
+  `/new?title=${encodeURIComponent(title)}&note=${encodeURIComponent(noteId)}`;
 
 function ConnectedCard({ page }: { page: PageCardData }) {
   return (
@@ -81,7 +85,7 @@ function ConnectedCard({ page }: { page: PageCardData }) {
   );
 }
 
-function Connections({ id }: { id: string }) {
+function Connections({ id, noteId }: { id: string; noteId: string }) {
   const connections = useQuery({
     queryKey: ["connections", id],
     queryFn: () => fetchConnections(id),
@@ -108,7 +112,7 @@ function Connections({ id }: { id: string }) {
               href={
                 bridge.pageId
                   ? `/notes/${encodeURIComponent(bridge.pageId)}`
-                  : newPageHref(bridge.title)
+                  : newPageHref(bridge.title, noteId)
               }
             />
           </CardGridItem>
@@ -121,7 +125,7 @@ function Connections({ id }: { id: string }) {
         <CardGrid>
           {missing.map(({ title }) => (
             <CardGridItem key={title}>
-              <PageCard variant="missing" title={title} href={newPageHref(title)} />
+              <PageCard variant="missing" title={title} href={newPageHref(title, noteId)} />
             </CardGridItem>
           ))}
         </CardGrid>
@@ -237,6 +241,32 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
       carets: caretMode(params.get("caret")),
     });
 
+    let trailingRefresh: ReturnType<typeof setTimeout> | undefined;
+    let periodicRefresh: ReturnType<typeof setTimeout> | undefined;
+    let lastUpdateAt = 0;
+    const canRefreshConnections = () => navigator.onLine && !pageOutbox.get(id);
+    const refreshConnections = () => {
+      if (canRefreshConnections()) {
+        void queryClient?.invalidateQueries({ queryKey: ["connections", id] });
+      }
+    };
+    const onDocumentUpdate = () => {
+      if (!canRefreshConnections()) return;
+      lastUpdateAt = Date.now();
+      clearTimeout(trailingRefresh);
+      // Allow time for PageRoom's 2 s debounce and the D1 projection.
+      trailingRefresh = setTimeout(() => {
+        clearTimeout(periodicRefresh);
+        periodicRefresh = undefined;
+        refreshConnections();
+      }, CONNECTIONS_REFRESH_DELAY);
+      periodicRefresh ??= setTimeout(() => {
+        periodicRefresh = undefined;
+        // Keep the trailing refresh to catch projections that are still in flight.
+        if (Date.now() - lastUpdateAt < CONNECTIONS_REFRESH_DELAY) refreshConnections();
+      }, CONNECTIONS_REFRESH_INTERVAL);
+    };
+
     const onSync = (synced: boolean) => {
       setStatus(synced ? "synced" : "connecting");
       if (synced) performance.mark("editor:synced");
@@ -273,10 +303,14 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
     provider.on("sync", onSync);
     provider.on("status", onStatus);
     provider.awareness.on("change", onAwareness);
+    doc.on("update", onDocumentUpdate);
     onAwareness();
     performance.mark("editor:mounted");
 
     return () => {
+      doc.off("update", onDocumentUpdate);
+      clearTimeout(trailingRefresh);
+      clearTimeout(periodicRefresh);
       provider.off("sync", onSync);
       provider.off("status", onStatus);
       provider.awareness.off("change", onAwareness);
@@ -286,7 +320,7 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
       void persistence.destroy();
       doc.destroy();
     };
-  }, [id, ready]);
+  }, [id, ready, queryClient]);
 
   useLayoutEffect(() => {
     editorRef.current?.setEditable(!readOnly);
@@ -373,7 +407,7 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
         )}
         <div ref={hostRef} class="editor-host" data-testid="editor" />
       </section>
-      {page.status === "success" && !pending && <Connections id={id} />}
+      {page.status === "success" && !pending && <Connections id={id} noteId={noteId} />}
     </div>
   );
 }

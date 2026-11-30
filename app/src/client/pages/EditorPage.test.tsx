@@ -109,6 +109,8 @@ function mount({
 const cleanups: (() => void)[] = [];
 
 afterEach(async () => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   cleanups.splice(0).forEach((cleanup) => cleanup());
   await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   window.__zediApp?.editor?.destroy();
@@ -121,6 +123,25 @@ afterEach(async () => {
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
 });
+
+async function mountForConnectionRefresh() {
+  const editor = mount({ collab: true, currentPage: { ...page, role: "editor" } });
+  editor.client.setQueryDefaults(["connections"], { staleTime: Infinity });
+  editor.render(<EditorPage id="p1" defaultNoteId="n1" />);
+  await within(editor.container).findByRole("region", { name: "つながり" });
+  const doc = await waitFor(() => {
+    const mountedDoc = window.__zediApp?.doc;
+    if (!mountedDoc) throw new Error("Expected the editor to mount its Y.Doc");
+    return mountedDoc;
+  });
+  const connectionRequests = () =>
+    editor.fetch.mock.calls.filter(([path]) => path === "/api/pages/p1/connections");
+  expect(connectionRequests()).toHaveLength(1);
+  vi.useFakeTimers({
+    toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+  });
+  return { ...editor, doc, connectionRequests };
+}
 
 /** Page editor and collaboration controls. / ページ編集と共同編集の操作。 */
 describe("EditorPage", () => {
@@ -229,35 +250,6 @@ describe("EditorPage", () => {
     },
   );
 
-  it("renders connections in ordered grids and refreshes when the page id changes", async () => {
-    const { render, container, fetch } = mount();
-    render(<EditorPage id="p1" defaultNoteId="n1" />);
-
-    const section = await within(container).findByRole("region", { name: "つながり" });
-    const rows = within(section).getAllByRole("list");
-    expect(
-      rows.map((row) =>
-        within(row)
-          .getAllByRole("link")
-          .map((link) => link.getAttribute("href")),
-      ),
-    ).toEqual([
-      ["/notes/back"],
-      ["/notes/bridge"],
-      ["/new?title=Bridge%20%26%20Notes", "/notes/related"],
-      ["/new?title=New%20page"],
-    ]);
-    expect(section.querySelector('[data-variant="bridge"]')?.textContent).toBe("Existing bridge");
-    expect(section.querySelector('[data-variant="missing"]')?.textContent).toBe("New page");
-    expect(within(section).queryByRole("heading")).toBeNull();
-
-    render(<EditorPage id="p2" defaultNoteId="n1" />);
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/pages/p2/connections", undefined));
-    await waitFor(() =>
-      expect(within(container).queryByRole("region", { name: "つながり" })).toBeNull(),
-    );
-  });
-
   it("clears the editor controls when navigating away from a page", async () => {
     const { render, header } = mount();
     render(<EditorPage id="p1" defaultNoteId="n1" headerActions={header} />);
@@ -266,16 +258,6 @@ describe("EditorPage", () => {
     await within(document.body).findByRole("region", { name: "つながり" });
     render(null);
     await waitFor(() => expect(within(header).queryByTestId("sync-status")).toBeNull());
-  });
-
-  it("does not fetch connections for a pending page", async () => {
-    const { render, container, fetch } = mount();
-    pageOutbox.add({ id: "local", noteId: "n1", title: "Local draft", createdAt: 1 });
-    render(<EditorPage id="local" defaultNoteId="n1" />);
-
-    await within(container).findByRole("heading", { name: "Local draft" });
-    expect(fetch).not.toHaveBeenCalled();
-    expect(within(container).queryByRole("region", { name: "つながり" })).toBeNull();
   });
 
   it("pins an editable page and opens sharing for its note owner from the header", async () => {
@@ -306,4 +288,146 @@ describe("EditorPage", () => {
     await within(container).findByRole("alert");
     expect(pin.getAttribute("aria-pressed")).toBe("true");
   });
+});
+
+/** Connections refresh while editing. / 編集時のつながりの再取得。 */
+describe("EditorPage connections refresh", () => {
+  it("renders connections in ordered grids and refreshes when the page id changes", async () => {
+    const { render, container, fetch } = mount({
+      currentPage: { ...page, noteId: "shared/a&b" },
+    });
+    render(<EditorPage id="p1" defaultNoteId="n1" />);
+
+    const section = await within(container).findByRole("region", { name: "つながり" });
+    const rows = within(section).getAllByRole("list");
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ),
+    ).toEqual([
+      ["/notes/back"],
+      ["/notes/bridge"],
+      ["/new?title=Bridge%20%26%20Notes&note=shared%2Fa%26b", "/notes/related"],
+      ["/new?title=New%20page&note=shared%2Fa%26b"],
+    ]);
+    expect(section.querySelector('[data-variant="bridge"]')?.textContent).toBe("Existing bridge");
+    expect(section.querySelector('[data-variant="missing"]')?.textContent).toBe("New page");
+    expect(within(section).queryByRole("heading")).toBeNull();
+
+    render(<EditorPage id="p2" defaultNoteId="n1" />);
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/pages/p2/connections", undefined));
+    await waitFor(() =>
+      expect(within(container).queryByRole("region", { name: "つながり" })).toBeNull(),
+    );
+  });
+
+  it("does not fetch connections for a pending page", async () => {
+    const { render, container, fetch, client } = mount({ collab: true });
+    pageOutbox.add({ id: "local", noteId: "n1", title: "Local draft", createdAt: 1 });
+    render(<EditorPage id="local" defaultNoteId="n1" />);
+
+    await within(container).findByRole("heading", { name: "Local draft" });
+    const doc = await waitFor(() => {
+      const mountedDoc = window.__zediApp?.doc;
+      if (!mountedDoc) throw new Error("Expected the draft to mount its Y.Doc");
+      return mountedDoc;
+    });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    doc.getText("draft").insert(0, "[[Local topic]]");
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(within(container).queryByRole("region", { name: "つながり" })).toBeNull();
+  });
+
+  it("refreshes once 3 seconds after a document update", async () => {
+    const { doc, connectionRequests } = await mountForConnectionRefresh();
+    doc.getText("links").insert(0, "[[Local page]]");
+
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(connectionRequests()).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(connectionRequests()).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(connectionRequests()).toHaveLength(2);
+  });
+
+  it("coalesces local and remote updates into one refresh 3 seconds after the last edit", async () => {
+    const { doc, connectionRequests } = await mountForConnectionRefresh();
+    const peer = new Y.Doc();
+    peer.getText("links").insert(0, "[[Remote page]]");
+    const links = doc.getText("links");
+    links.insert(0, "[[First]]");
+    await vi.advanceTimersByTimeAsync(1_000);
+    links.insert(0, "[[Second]]");
+    await vi.advanceTimersByTimeAsync(1_000);
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(peer), "remote");
+    peer.destroy();
+
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(connectionRequests()).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(connectionRequests()).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(connectionRequests()).toHaveLength(2);
+  });
+
+  it("refreshes after 10 seconds of continuous edits and again after edits stop", async () => {
+    const { doc, connectionRequests } = await mountForConnectionRefresh();
+    const links = doc.getText("links");
+    links.insert(0, "[[Topic]]");
+    await vi.advanceTimersByTimeAsync(500);
+    const edits = setInterval(() => links.insert(0, "A"), 1_000);
+
+    await vi.advanceTimersByTimeAsync(9_499);
+    expect(connectionRequests()).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(connectionRequests()).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(10_499);
+    expect(connectionRequests()).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(connectionRequests()).toHaveLength(3);
+    clearInterval(edits);
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(connectionRequests()).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(connectionRequests()).toHaveLength(4);
+  });
+
+  it.each(["unmount", "page change"])("cancels queued refreshes on %s", async (departure) => {
+    const { client, doc, render, connectionRequests } = await mountForConnectionRefresh();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    doc.getText("links").insert(0, "[[Topic]]");
+
+    render(departure === "unmount" ? null : <EditorPage id="p2" defaultNoteId="n1" />);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    expect(doc.isDestroyed).toBe(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(connectionRequests()).toHaveLength(1);
+  });
+
+  it.each([
+    { when: "during the edit", onlineDuringEdit: false, onlineAtRefresh: true },
+    { when: "when the refresh is due", onlineDuringEdit: true, onlineAtRefresh: false },
+  ])(
+    "skips the refresh if the browser is offline $when",
+    async ({ onlineDuringEdit, onlineAtRefresh }) => {
+      const { client, doc, connectionRequests } = await mountForConnectionRefresh();
+      const invalidate = vi.spyOn(client, "invalidateQueries");
+      const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(onlineDuringEdit);
+      doc.getText("links").insert(0, "[[Topic]]");
+      online.mockReturnValue(onlineAtRefresh);
+
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(invalidate).not.toHaveBeenCalled();
+      expect(connectionRequests()).toHaveLength(1);
+    },
+  );
 });
