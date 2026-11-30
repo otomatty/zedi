@@ -58,7 +58,33 @@ async function mount() {
   return { dialog, onClose, onVisibilityChange };
 }
 
+/** Sharing controls and visibility changes. / 共有操作と公開範囲の変更。 */
 describe("ShareDialog", () => {
+  it("moves the decorative check badge to the selected visibility card", async () => {
+    const { dialog } = await mount();
+    const privateOption = getByRole<HTMLInputElement>(dialog, "radio", {
+      name: "非公開",
+      checked: true,
+    });
+    const publicOption = getByRole<HTMLInputElement>(dialog, "radio", {
+      name: "公開",
+      checked: false,
+    });
+    const initialBadge = privateOption.labels?.[0]?.querySelector(".share-visibility-check");
+    expect(initialBadge?.getAttribute("aria-hidden")).toBe("true");
+    expect(dialog.querySelectorAll(".share-visibility-check")).toHaveLength(1);
+
+    publicOption.click();
+
+    await waitFor(() => {
+      expect(publicOption.checked).toBe(true);
+      expect(privateOption.checked).toBe(false);
+      const newBadge = publicOption.labels?.[0]?.querySelector(".share-visibility-check");
+      expect(newBadge?.getAttribute("aria-hidden")).toBe("true");
+      expect(dialog.querySelectorAll(".share-visibility-check")).toHaveLength(1);
+    });
+  });
+
   it("updates reach with the visibility and restores it if saving fails", async () => {
     let reject!: (reason: unknown) => void;
     vi.mocked(setNoteVisibility).mockImplementation(

@@ -97,10 +97,20 @@
 }
 @media (max-width: 640px) {
   .notes-home {
-    padding: 24px 16px;
+    padding: 16px 18px;
   }
   .notes-home-header {
     align-items: start;
+  }
+  .notes-home-tags {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px;
+    margin-inline: -4px;
+  }
+  .notes-home-tags > * {
+    flex: none;
+    white-space: nowrap;
   }
   .notes-list-row {
     flex-wrap: wrap;

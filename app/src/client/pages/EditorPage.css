@@ -62,6 +62,11 @@
   font-family: var(--font-mono);
 }
 
+.editor-host .prose img {
+  max-width: 100%;
+  height: auto;
+}
+
 .editor-host .prose blockquote {
   margin-inline: 0;
   padding-inline-start: 16px;
@@ -106,10 +111,56 @@
   }
 
   .editor-sheet {
-    padding: 24px 20px;
+    padding: 24px 18px;
+  }
+
+  .editor-sheet > h1 {
+    font-size: 28px;
   }
 
   .editor-connections {
-    padding-inline: 0;
+    margin-inline: -12px;
+    padding: 20px 18px;
+  }
+
+  .editor-actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .editor-actions .z-status-pill {
+    min-width: 0;
+    max-width: 76px;
+    padding-inline: 5px;
+    overflow-wrap: anywhere;
+  }
+
+  .editor-actions .z-avatar {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+
+  .editor-actions .z-button {
+    min-height: 36px;
+    padding-inline: 5px;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  .editor-actions .z-button .z-icon {
+    width: 14px;
+  }
+}
+
+@media (max-width: 360px) {
+  .editor-actions .z-button .z-icon {
+    display: none;
+  }
+
+  .editor-actions .z-avatar {
+    width: 16px;
+    height: 16px;
   }
 }

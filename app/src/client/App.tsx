@@ -247,6 +247,7 @@ function Shell({ me }: { me: Me }) {
         }
         onOpenSearch={() => setPaletteOpen(true)}
         onNewPage={canCreate ? createUntitled : undefined}
+        compactNewPage={Boolean(pageId)}
         actions={pageId && <div ref={setHeaderActions} class="header-page-actions" />}
         menu={{
           items: [

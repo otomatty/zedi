@@ -166,7 +166,9 @@ export function ShareDialog({
       onClose={close}
       footer={
         <>
-          <span>変更はすぐに保存されます。開いている人には 30 秒以内に届きます。</span>
+          <span class="share-footer-note">
+            変更はすぐに保存されます。開いている人には 30 秒以内に届きます。
+          </span>
           <Button variant="primary" disabled={busy} onClick={close}>
             完了
           </Button>
@@ -180,6 +182,7 @@ export function ShareDialog({
             {visibilityOptions.map(({ value, label, icon, description }) => (
               <label class="share-option" key={value}>
                 <input
+                  class="z-visually-hidden"
                   type="radio"
                   name={`${id}-visibility`}
                   aria-label={label}
@@ -187,9 +190,18 @@ export function ShareDialog({
                   checked={visibility === value}
                   onChange={() => void changeVisibility(value)}
                 />
-                <Icon name={icon} />
+                <span class="share-option-icon">
+                  <Icon name={icon} />
+                </span>
+                {visibility === value && (
+                  <span class="share-visibility-check" aria-hidden="true">
+                    <Icon name="check" size={12} />
+                  </span>
+                )}
                 <strong>{label}</strong>
-                <span id={`${id}-${value}`}>{description}</span>
+                <span class="share-option-description" id={`${id}-${value}`}>
+                  {description}
+                </span>
               </label>
             ))}
           </div>

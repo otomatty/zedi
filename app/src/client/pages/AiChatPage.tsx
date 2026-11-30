@@ -2,6 +2,8 @@ import type { HtmlEscapedString } from "hono/utils/html";
 import { useEffect, useRef, useState } from "hono/jsx/dom";
 import { createFrameBatcher } from "../lib/frameBatcher";
 import { createSseParser } from "../lib/sseParser";
+import { Button } from "../ui/Button";
+import { TextField } from "../ui/TextField";
 
 import { createMarkdownStream, createNaiveMarkdownStream } from "../markdown/markdownStream";
 
@@ -121,7 +123,8 @@ export default function AiChatPage(): HtmlEscapedString | Promise<HtmlEscapedStr
 
   return (
     <section class="ai-page">
-      <h1>AI チャット（ストリーミング描画）</h1>
+      <h1>AI と書く</h1>
+      <p class="muted">疑似応答のストリーミング表示を比べる検証画面です</p>
       <form
         class="ai-controls"
         onSubmit={(e: Event) => {
@@ -129,9 +132,11 @@ export default function AiChatPage(): HtmlEscapedString | Promise<HtmlEscapedStr
           void start();
         }}
       >
-        <label>
-          方式
+        <div class="z-text-field ai-strategy">
+          <label for="ai-strategy">方式</label>
           <select
+            id="ai-strategy"
+            class="z-text-field-input"
             value={strategy}
             onChange={(e: Event) => setStrategy((e.target as HTMLSelectElement).value as Strategy)}
           >
@@ -141,28 +146,26 @@ export default function AiChatPage(): HtmlEscapedString | Promise<HtmlEscapedStr
             <option value="md-naive">md-naive（Markdown・毎フレーム全文描画）</option>
             <option value="state">state（トークンごとに再描画）</option>
           </select>
-        </label>
-        <label>
-          トークン数
-          <input
-            type="number"
-            min={1}
-            value={tokens}
-            onInput={(e: Event) => setTokens(Number((e.target as HTMLInputElement).value))}
-          />
-        </label>
-        <label>
-          間隔(ms)
-          <input
-            type="number"
-            min={0}
-            value={interval}
-            onInput={(e: Event) => setIntervalMs(Number((e.target as HTMLInputElement).value))}
-          />
-        </label>
-        <button type="submit" disabled={running} data-testid="ai-start">
+        </div>
+        <TextField
+          id="ai-tokens"
+          label="トークン数"
+          type="number"
+          min={1}
+          value={tokens}
+          onInput={(e: Event) => setTokens(Number((e.target as HTMLInputElement).value))}
+        />
+        <TextField
+          id="ai-interval"
+          label="間隔(ms)"
+          type="number"
+          min={0}
+          value={interval}
+          onInput={(e: Event) => setIntervalMs(Number((e.target as HTMLInputElement).value))}
+        />
+        <Button variant="primary" type="submit" disabled={running} data-testid="ai-start">
           {running ? "受信中…" : "送信"}
-        </button>
+        </Button>
       </form>
       {strategy === "state" ? (
         <pre class="ai-output" data-testid="ai-output">

@@ -1,7 +1,9 @@
 import type { Child } from "hono/jsx/dom";
+import { useMemo, useSyncExternalStore } from "hono/jsx/dom";
 import { AppMenu, type AppMenuProps } from "./AppMenu";
 import { AccountMenu, type AccountMenuProps } from "./AccountMenu";
 import { Button } from "./Button";
+import { IconButton } from "./IconButton";
 import { SearchTrigger } from "./SearchTrigger";
 
 interface AppHeaderProps {
@@ -10,6 +12,7 @@ interface AppHeaderProps {
   actions?: Child;
   onNewPage?: () => void;
   newPageLabel?: string;
+  compactNewPage?: boolean;
   menu: AppMenuProps;
   user: AccountMenuProps;
 }
@@ -21,20 +24,36 @@ export function AppHeader({
   actions,
   onNewPage,
   newPageLabel = "新しいページ",
+  compactNewPage = false,
   menu,
   user,
 }: AppHeaderProps) {
+  const viewport = useMemo(() => {
+    const query = window.matchMedia(compactNewPage ? "(max-width: 1280px)" : "(max-width: 640px)");
+    return {
+      subscribe: (notify: () => void) => {
+        query.addEventListener("change", notify);
+        return () => query.removeEventListener("change", notify);
+      },
+      snapshot: () => query.matches,
+    };
+  }, [compactNewPage]);
+  const iconOnly = useSyncExternalStore(viewport.subscribe, viewport.snapshot);
+
   return (
     <header class="z-app-header">
       <div class="z-app-header-lead">{lead}</div>
       <SearchTrigger onOpen={onOpenSearch} />
       <div class="z-app-header-actions">
         {actions}
-        {onNewPage && (
-          <Button variant="primary" icon="plus" onClick={onNewPage} data-testid="new-page">
-            {newPageLabel}
-          </Button>
-        )}
+        {onNewPage &&
+          (iconOnly ? (
+            <IconButton icon="plus" label={newPageLabel} variant="filled" onClick={onNewPage} />
+          ) : (
+            <Button variant="primary" icon="plus" onClick={onNewPage} data-testid="new-page">
+              {newPageLabel}
+            </Button>
+          ))}
         <AppMenu {...menu} />
         <AccountMenu {...user} />
       </div>
@@ -54,6 +73,7 @@ export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
     <nav class="z-breadcrumb" aria-label="現在地">
       {items.map(({ label, href, color }, index) => {
         const current = index === items.length - 1 ? "page" : undefined;
+        const titleClass = current ? "z-breadcrumb-title" : undefined;
         return (
           <span key={index} class="z-breadcrumb-part">
             {index > 0 && (
@@ -70,9 +90,11 @@ export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
               />
             )}
             {href === undefined ? (
-              <span aria-current={current}>{label}</span>
+              <span class={titleClass} aria-current={current}>
+                {label}
+              </span>
             ) : (
-              <a href={href} aria-current={current}>
+              <a href={href} class={titleClass} aria-current={current}>
                 {label}
               </a>
             )}

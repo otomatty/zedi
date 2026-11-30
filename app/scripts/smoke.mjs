@@ -72,6 +72,25 @@ try {
     assert.equal((await apiFrom(page, "/api/me")).status, 401);
   });
 
+  await check("the sign-in introduction adapts at 900px and 640px", async () => {
+    const viewport = page.viewportSize();
+    const headline = page.getByText(/書いたものが、/);
+    const illustration = page.locator(".auth-illustration");
+    try {
+      await page.setViewportSize({ width: 900, height: 800 });
+      await headline.waitFor();
+      await illustration.waitFor();
+      await page.setViewportSize({ width: 899, height: 800 });
+      await illustration.waitFor({ state: "hidden" });
+      assert.ok(await headline.isVisible());
+      await page.setViewportSize({ width: 640, height: 800 });
+      await headline.waitFor({ state: "hidden" });
+      assert.ok(await page.getByTestId("sign-in-test-idp").isVisible());
+    } finally {
+      await page.setViewportSize(viewport);
+    }
+  });
+
   const signInWithTestIdp = async () => {
     await page.click("[data-testid=sign-in-test-idp]");
     await page.waitForSelector("[data-testid=test-idp-email]");
@@ -114,7 +133,7 @@ try {
   );
 
   await check("creating a page opens the editor connected to its Durable Object", async () => {
-    await page.click("[data-testid=new-page]");
+    await page.getByRole("button", { name: "新しいページ", exact: true }).click();
     await page.waitForURL(/\/notes\/[0-9a-f-]{36}$/);
     await page.waitForSelector("[data-status=synced]", { timeout: 10_000 });
     pageUrl = page.url();
@@ -143,6 +162,21 @@ try {
     await other.locator(".prose h1").click();
     await other.keyboard.press("End");
     await page.waitForSelector(".prose .collaboration-carets__caret", { timeout: 5_000 });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const actions = page.locator(
+      ".z-app-header-actions > button, .z-app-header-actions .z-app-menu > button, .editor-actions > *",
+    );
+    const centers = await actions.evaluateAll((controls) =>
+      controls.map((control) => {
+        const { y, height } = control.getBoundingClientRect();
+        return y + height / 2;
+      }),
+    );
+    assert.ok(centers.length >= 6);
+    assert.ok(
+      Math.max(...centers) - Math.min(...centers) < 2,
+      "desktop header actions span multiple rows",
+    );
     await other.close();
   });
 
@@ -151,10 +185,11 @@ try {
     async () => {
       await page.waitForTimeout(2_500); // PageRoom saves with a 2 s debounce
       await page.keyboard.press("Control+k");
-      await page.waitForSelector("dialog.palette[open]");
+      await page.getByRole("dialog", { name: "コマンドパレット" }).waitFor();
       await page.keyboard.type("スモーク検証");
-      await page.waitForSelector(".palette-option");
-      assert.equal(await page.locator(".palette-option").count(), 1);
+      const results = page.getByRole("listbox", { name: "検索結果" }).locator(".palette-option");
+      await results.first().waitFor();
+      assert.equal(await results.count(), 1);
       await page.keyboard.press("Escape");
     },
   );
@@ -179,20 +214,82 @@ try {
     assert.ok(listRequests.every((u) => u.includes("cursor=")));
   });
 
-  await check("on a phone-sized screen the list and the editor get most of the width", async () => {
+  await check("signed-in screens fit a 390px phone viewport", async () => {
     const phone = await ownerContext.newPage();
-    await phone.setViewportSize({ width: 375, height: 800 });
-    await phone.goto(`${BASE}/notes`);
-    await phone.waitForSelector(".z-card");
-    const listWidth = await phone.locator(".z-card-grid").evaluate((el) => el.clientWidth);
-    assert.ok(listWidth >= 320, `list is ${listWidth}px wide at 375px`);
-    await phone.goto(pageUrl);
-    await phone.waitForSelector(".ProseMirror");
-    const editorWidth = await phone.locator(".ProseMirror").evaluate((el) => el.clientWidth);
-    assert.ok(editorWidth >= 280, `editor is ${editorWidth}px wide at 375px`);
-    const overflow = await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    assert.ok(overflow <= 0, `page scrolls sideways by ${overflow}px`);
-    await phone.close();
+    await phone.setViewportSize({ width: 390, height: 800 });
+    const assertFits = async () => {
+      const overflow = await phone.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      );
+      assert.ok(
+        overflow <= 0,
+        `${new URL(phone.url()).pathname} scrolls sideways by ${overflow}px`,
+      );
+    };
+    try {
+      await phone.goto(`${BASE}/notes`);
+      await phone.waitForSelector(".z-card");
+      const grid = phone.locator(".z-card-grid");
+      const columns = await grid.evaluate((el) =>
+        getComputedStyle(el).gridTemplateColumns.split(" "),
+      );
+      assert.equal(columns.length, 2);
+      const create = phone.getByRole("button", { name: "新しいページ", exact: true });
+      assert.equal(await create.textContent(), "");
+      const search = phone.getByRole("button", { name: /ページ・本文・コマンドを探す/ });
+      const header = phone.getByRole("banner");
+      const [createBox, searchBox, headerBox] = await Promise.all(
+        [create, search, header].map((locator) => locator.boundingBox()),
+      );
+      assert.ok(searchBox.y >= createBox.y + createBox.height);
+      assert.equal(searchBox.width, headerBox.width - 24);
+      await assertFits();
+
+      await phone.getByRole("button", { name: "移動先のメニュー" }).click();
+      const menu = phone.getByRole("dialog", { name: "移動先" });
+      await menu.waitFor();
+      const menuBox = await menu.boundingBox();
+      assert.equal(menuBox.x, 12);
+      assert.equal(menuBox.width, 366);
+      assert.ok(menuBox.y >= headerBox.y + headerBox.height);
+      await phone.keyboard.press("Escape");
+      await openAccount(phone);
+      const account = phone.getByRole("dialog", { name: "アカウント" });
+      await account.waitFor();
+      assert.equal((await account.boundingBox()).width, 366);
+      await assertFits();
+
+      await phone.goto(pageUrl);
+      await phone.waitForSelector(".ProseMirror");
+      const editorWidth = await phone.locator(".ProseMirror").evaluate((el) => el.clientWidth);
+      assert.ok(editorWidth >= 280, `editor is ${editorWidth}px wide at 390px`);
+      await assertFits();
+
+      await phone.getByRole("button", { name: "共有", exact: true }).click();
+      const share = phone.getByRole("dialog", { name: /を共有$/ });
+      await share.waitFor();
+      const radios = share.getByRole("radio");
+      await radios.first().waitFor();
+      const selectedRadio = share.getByRole("radio", { checked: true });
+      assert.equal(await radios.count(), 3);
+      assert.equal(
+        await selectedRadio.evaluate((radio) => getComputedStyle(radio).clipPath),
+        "inset(50%)",
+      );
+      assert.equal(await share.locator(".share-visibility-check").count(), 1);
+      await assertFits();
+      await share.getByRole("button", { name: "完了" }).click();
+
+      await phone.goto(`${BASE}/settings/security`);
+      await phone.getByRole("heading", { name: "パスキー", exact: true }).waitFor();
+      await assertFits();
+
+      await phone.goto(`${BASE}/ai?strategy=md-blocks`);
+      await phone.getByRole("heading", { name: "AI と書く", exact: true }).waitFor();
+      await assertFits();
+    } finally {
+      await phone.close();
+    }
   });
 
   await check("another user gets 404 until shared, then sees the page read-only", async () => {
@@ -274,7 +371,7 @@ try {
     "offline, a new page can be written, is listed as unsynced and is searchable",
     async () => {
       await page.goto(`${BASE}/notes`);
-      await page.click("[data-testid=new-page]");
+      await page.getByRole("button", { name: "新しいページ", exact: true }).click();
       await page.waitForURL(/\/notes\/[0-9a-f-]{36}$/);
       await page.waitForSelector("[data-status=local]");
       offlinePageUrl = page.url();
@@ -285,7 +382,7 @@ try {
       await page.waitForSelector(".z-card-marker-pending");
       assert.match(await page.locator("[data-testid=page-count]").textContent(), /302 ページ/);
       await page.keyboard.press("Control+k");
-      await page.waitForSelector("dialog.palette[open]");
+      await page.getByRole("dialog", { name: "コマンドパレット" }).waitFor();
       await page.keyboard.type("新しいページ");
       await page.waitForSelector(".palette-option");
       await page.keyboard.press("Escape");

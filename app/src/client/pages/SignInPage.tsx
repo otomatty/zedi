@@ -1,5 +1,7 @@
 import type { HtmlEscapedString } from "hono/utils/html";
 import { useEffect, useState } from "hono/jsx/dom";
+import { AuthLayout } from "../ui/AuthLayout";
+import { Button } from "../ui/Button";
 
 /** Sign-in providers the server enables (`GET /api/sign-in-options`). */
 export interface SignInOptions {
@@ -63,42 +65,42 @@ export function SignInPage({
   };
 
   return (
-    <main class="sign-in">
+    <AuthLayout step="google">
       <h1>Zedi にサインイン</h1>
+      <p class="muted">はじめての方も、このボタンで登録できます。</p>
       {options === "error" && (
         <p role="alert">
           サインインの方法を読み込めませんでした。{" "}
-          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+          <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>
             再読み込み
-          </button>
+          </Button>
         </p>
       )}
       {typeof options === "object" && !options.google && !options.testIdp && (
         <p role="alert">利用できるサインインの方法がありません。管理者に連絡してください。</p>
       )}
       {typeof options === "object" && options.google && (
-        <button
-          type="button"
+        <Button
+          variant="primary"
           disabled={pending !== null}
           onClick={() => signIn("google")}
           data-testid="sign-in-google"
         >
-          Google でサインイン
-        </button>
+          Google で続ける
+        </Button>
       )}
       {typeof options === "object" && options.testIdp && (
-        <button
-          type="button"
+        <Button
           disabled={pending !== null}
           onClick={() => signIn("test-idp")}
           data-testid="sign-in-test-idp"
         >
           テスト用 IdP でサインイン
-        </button>
+        </Button>
       )}
       {startFailed && (
         <p role="alert">サインインを開始できませんでした。時間をおいて再度お試しください。</p>
       )}
-    </main>
+    </AuthLayout>
   );
 }

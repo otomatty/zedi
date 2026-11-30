@@ -242,13 +242,16 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
     };
     const onAwareness = () => {
       const next: Participant[] = [];
+      const seen = new Set<string>();
       for (const state of provider.awareness.getStates().values()) {
         const user = state.user as { name?: unknown; color?: unknown } | undefined;
         if (typeof user?.name !== "string" || !user.name) continue;
+        const awarenessColor = typeof user.color === "string" ? user.color : undefined;
+        const identity = JSON.stringify([user.name, awarenessColor]);
+        if (seen.has(identity)) continue;
+        seen.add(identity);
         const color =
-          typeof user.color === "string" && /^#[0-9a-f]{6}$/i.test(user.color)
-            ? user.color
-            : undefined;
+          awarenessColor && /^#[0-9a-f]{6}$/i.test(awarenessColor) ? awarenessColor : undefined;
         next.push({ name: user.name, color });
       }
       // Cursor moves also emit awareness changes. Only re-render for participant changes.

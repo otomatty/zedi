@@ -122,6 +122,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+/** Page editor and collaboration controls. / ページ編集と共同編集の操作。 */
 describe("EditorPage", () => {
   it("keeps a viewer read-only when the page is opened without collaboration (?collab=0)", async () => {
     const { render, header } = mount();
@@ -155,6 +156,34 @@ describe("EditorPage", () => {
     awareness.getStates().delete(2);
     awareness.emit("change", [{ added: [], updated: [], removed: [2] }, "remote"]);
     await waitFor(() => expect(queryByRole(header, "img", { name: "直樹" })).toBeNull());
+  });
+
+  it("shows each distinct name and color pair once in awareness order", async () => {
+    const { render, header } = mount({ collab: true });
+    const user = { id: "u1", name: "葵", email: "aoi@example.com" };
+    render(<EditorPage id="p1" defaultNoteId="n1" headerActions={header} user={user} />);
+
+    await within(header).findByRole("img", { name: "葵" });
+    const awareness = room.awareness!;
+    const self = awareness.getLocalState()?.user as { name: string; color: string };
+    const peer = { name: "葵", color: "#123abc" };
+    const otherPeer = { name: "蓮", color: "#123abc" };
+    awareness.getStates().set(2, { user: peer });
+    awareness.getStates().set(3, { user: { ...peer } });
+    awareness.getStates().set(4, { user: otherPeer });
+    awareness.getStates().set(5, { user: { ...self } });
+    awareness.emit("change", [{ added: [2, 3, 4, 5], updated: [], removed: [] }, "remote"]);
+
+    const group = await within(header).findByRole("group", { name: "いまいる人: 葵、葵、蓮" });
+    const avatars = within(group).getAllByRole("img");
+    expect(
+      avatars.map((avatar) => [avatar.getAttribute("aria-label"), avatar.style.backgroundColor]),
+    ).toEqual([
+      ["葵", self.color],
+      ["葵", "#123abc"],
+      ["蓮", "#123abc"],
+    ]);
+    expect(within(group).queryByText(/^\+/)).toBeNull();
   });
 
   it.each([true, false])(
