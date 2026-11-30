@@ -24,11 +24,12 @@ describe("StatusPill", () => {
 
   it("uses the custom text while keeping the requested status", () => {
     const container = document.createElement("div");
-    render(<StatusPill status="error" label="保存に失敗" />, container);
+    render(<StatusPill status="error" label="保存に失敗" testId="sync-status" />, container);
 
     expect(
       getByText(container, "保存に失敗").closest("[data-status]")?.getAttribute("data-status"),
     ).toBe("error");
     expect(queryByText(container, "作れませんでした")).toBeNull();
+    expect(container.querySelector("[data-testid=sync-status]")?.textContent).toBe("!保存に失敗");
   });
 });

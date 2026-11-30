@@ -1,0 +1,121 @@
+.share-settings {
+  display: grid;
+  gap: 16px;
+}
+.share-visibility {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.share-visibility legend,
+.share-members h3 {
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.share-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.share-option {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  position: relative;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.share-option:has(:checked) {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+.share-option:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.share-option input {
+  position: absolute;
+  inset: 10px 10px auto auto;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.share-option span,
+.share-member-details span {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.share-reach,
+.share-link,
+.share-invite,
+.share-member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.share-link .z-text-field,
+.share-invite .z-text-field {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.share-notice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.share-members {
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+}
+.share-role {
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.share-member-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.share-member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.share-member-details {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .share-options {
+    grid-template-columns: 1fr;
+  }
+  .share-option {
+    grid-template-columns: auto 1fr;
+  }
+  .share-option span {
+    grid-column: 2;
+    padding-inline-end: 14px;
+  }
+}

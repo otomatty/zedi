@@ -28,31 +28,70 @@ function useDebounced<T>(value: T, ms: number): T {
 export function SearchPalette(props: {
   search(query: string): Promise<SearchResult>;
   online: boolean;
+  noteId?: string;
+  noteTitle?: string;
+  canCreate?: boolean;
+  onCreate?(title: string): void;
+  onAskAi?(query: string): void;
   onSelect(page: { id: string }): void;
   onClose(): void;
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   const [query, setQuery] = useState("");
-  const debouncedQuery = useDebounced(query.trim(), 150);
+  const term = query.trim();
+  const debouncedQuery = useDebounced(term, 150);
   const results = useQuery({
-    queryKey: ["search", debouncedQuery],
-    queryFn: () => props.search(debouncedQuery),
+    queryKey: ["search", props.noteId, props.online, debouncedQuery],
+    queryFn: async () => ({
+      term: debouncedQuery,
+      result: debouncedQuery ? await props.search(debouncedQuery) : undefined,
+    }),
     staleTime: 10_000,
   });
-  const items = (results.data?.items ?? []).map((p) => ({ id: p.id, label: p.title }));
+  const result = results.data?.term === term ? results.data.result : undefined;
+  const failed = term !== "" && term === debouncedQuery && results.isError;
+  const searching = term !== "" && !result && !failed;
+  const pages = (result?.items ?? []).map((page) => ({
+    id: page.id,
+    label: page.title,
+    snippet: page.preview,
+    icon: "page" as const,
+    onSelect: () => props.onSelect(page),
+  }));
+  const commands = [];
+  if (term && !searching) {
+    const { onCreate, onAskAi } = props;
+    if (props.canCreate !== false && onCreate) {
+      commands.push({
+        id: "command:create",
+        label: `「${term}」というページを作る`,
+        icon: "plus" as const,
+        command: true,
+        onSelect: () => onCreate(term),
+      });
+    }
+    if (onAskAi) {
+      commands.push({
+        id: "command:ask-ai",
+        label: `AI に「${term}」について聞く`,
+        icon: "pen" as const,
+        command: true,
+        onSelect: () => onAskAi(term),
+      });
+    }
+  }
 
   return (
     <CommandPalette
       open
-      items={items}
+      items={[...pages, ...commands]}
       filterLocally={false}
-      placeholder={
-        props.online
-          ? "全文検索（3 文字以上は索引、2 文字以下は部分一致）"
-          : "オフライン検索（読み込み済みページのタイトルと冒頭のみ）"
-      }
+      noteTitle={props.noteTitle}
+      showPreview
+      offline={result?.offline ?? !props.online}
+      message={failed ? "検索できませんでした。" : searching ? "検索中…" : undefined}
       onQueryChange={setQuery}
       onClose={props.onClose}
-      onSelect={props.onSelect}
+      onSelect={(item) => item.onSelect()}
     />
   );
 }

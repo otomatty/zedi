@@ -1,6 +1,6 @@
 import type { Child } from "hono/jsx/dom";
 import { AppMenu, type AppMenuProps } from "./AppMenu";
-import { Avatar } from "./Avatar";
+import { AccountMenu, type AccountMenuProps } from "./AccountMenu";
 import { Button } from "./Button";
 import { SearchTrigger } from "./SearchTrigger";
 
@@ -8,10 +8,10 @@ interface AppHeaderProps {
   lead: Child;
   onOpenSearch: () => void;
   actions?: Child;
-  onNewPage: () => void;
+  onNewPage?: () => void;
   newPageLabel?: string;
   menu: AppMenuProps;
-  user: { name: string; color?: string };
+  user: AccountMenuProps;
 }
 
 /** Lays out location, search and app actions in a shared header. / 現在地・検索・アプリ操作を並べる共通ヘッダー。 */
@@ -30,11 +30,13 @@ export function AppHeader({
       <SearchTrigger onOpen={onOpenSearch} />
       <div class="z-app-header-actions">
         {actions}
-        <Button variant="primary" icon="plus" onClick={onNewPage}>
-          {newPageLabel}
-        </Button>
+        {onNewPage && (
+          <Button variant="primary" icon="plus" onClick={onNewPage} data-testid="new-page">
+            {newPageLabel}
+          </Button>
+        )}
         <AppMenu {...menu} />
-        <Avatar {...user} />
+        <AccountMenu {...user} />
       </div>
     </header>
   );

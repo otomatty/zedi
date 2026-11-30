@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "hono/jsx/dom";
+import { usePopover } from "./usePopover";
 import { Avatar } from "./Avatar";
 import { Icon, type IconName } from "./Icon";
 import { IconButton } from "./IconButton";
@@ -36,33 +36,7 @@ export function AppMenu({
   allNotesHref,
   defaultOpen = false,
 }: AppMenuProps) {
-  const [open, setOpen] = useState(defaultOpen);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!open || !root) return;
-    const document = root.ownerDocument;
-
-    const handlePointerDown = (event: PointerEvent) => {
-      if (root.isConnected && !event.composedPath().includes(root)) setOpen(false);
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented && root.isConnected) {
-        event.preventDefault();
-        setOpen(false);
-        root.querySelector("button")?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", handlePointerDown, true);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown, true);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
-
-  const close = () => setOpen(false);
+  const { open, close, toggle, rootRef } = usePopover(defaultOpen);
   return (
     <div class="z-app-menu" ref={rootRef}>
       <IconButton
@@ -71,7 +45,7 @@ export function AppMenu({
         label="移動先のメニュー"
         haspopup="dialog"
         expanded={open}
-        onClick={() => setOpen((previous) => !previous)}
+        onClick={toggle}
       />
       {open && (
         <div class="z-app-menu-panel" role="dialog" aria-label="移動先">

@@ -13,7 +13,11 @@ export type Strategy = "cacheFirst" | "appShell" | "networkFirst" | "network";
 export const API_CACHE = "zedi-api-v1";
 
 /** API reads the app needs to open the notes list and an editor offline. */
-const OFFLINE_DATA = [/^\/api\/me$/, /^\/api\/notes\/[^/]+\/pages$/, /^\/api\/pages\/[^/]+$/];
+const OFFLINE_DATA = [
+  /^\/api\/me$/,
+  /^\/api\/notes(?:\/[^/]+(?:\/(?:pages|tags|pinned))?)?$/,
+  /^\/api\/pages\/[^/]+$/,
+];
 
 /** Picks the strategy for a request (a pure function, so it is unit tested outside a worker). */
 export function strategyFor(

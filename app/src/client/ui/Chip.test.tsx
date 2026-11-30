@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { fireEvent, getByRole, getByText } from "@testing-library/dom";
+import { fireEvent, getByRole, getByText, queryByRole } from "@testing-library/dom";
 import { render } from "hono/jsx/dom";
 import { describe, expect, it, vi } from "vitest";
 import { Chip } from "./Chip";
@@ -25,5 +25,24 @@ describe("Chip", () => {
     expect(getByRole(container, "button", { name: "すべて", pressed: true }).textContent).toBe(
       "すべて",
     );
+  });
+
+  it("renders a static chip without exposing a button or pressed state", () => {
+    const container = document.createElement("div");
+    render(<Chip label="研究ノート" />, container);
+    const chip = getByText(container, "研究ノート");
+
+    expect(chip.classList.contains("z-chip-static-filled")).toBe(true);
+    expect(queryByRole(container, "button")).toBeNull();
+    expect(chip.hasAttribute("aria-pressed")).toBe(false);
+  });
+
+  it("marks an excluded static chip while keeping its label and count available", () => {
+    const container = document.createElement("div");
+    render(<Chip label="メンバー" count={2} tone="excluded" />, container);
+    const chip = getByText(container, "メンバー");
+
+    expect(chip.classList.contains("z-chip-static-excluded")).toBe(true);
+    expect(getByText(chip, "2").textContent).toBe("2");
   });
 });

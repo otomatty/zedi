@@ -1,11 +1,12 @@
 import type { HtmlEscapedString } from "hono/utils/html";
 import { QueryClient, type InfiniteData } from "@tanstack/query-core";
-import { useEffect, useState } from "hono/jsx/dom";
-import type { PageListItem, PageListResponse } from "../shared/types";
-import { ApiError, searchPages } from "./api";
+import { useEffect, useLayoutEffect, useRef, useState } from "hono/jsx/dom";
+import type { NoteVisibility, PageListItem, PageListResponse } from "../shared/types";
+import { ApiError, fetchNote, fetchNotes, fetchPage, searchPages, type NoteDetail } from "./api";
 import { lazyPage } from "./lib/lazy";
 import { searchLoadedPages } from "./lib/localSearch";
-import { QueryClientContext } from "./lib/query";
+import { colorToken, noteHome } from "./lib/notePresentation";
+import { QueryClientContext, useQuery } from "./lib/query";
 import { shouldInterceptClick } from "./lib/router";
 import { signOut as signOutFlow } from "./lib/signOut";
 import type { Me } from "./lib/session";
@@ -17,14 +18,21 @@ import {
   useOnline,
 } from "./offline";
 import { NotesPage } from "./pages/NotesPage";
+import { ShareDialog } from "./pages/ShareDialog";
 import { SignInPage } from "./pages/SignInPage";
-import { router, useRoute, type PageId } from "./routing";
+import { router, useRoute } from "./routing";
 import { session, useSession } from "./session";
+import { AppHeader, Breadcrumb } from "./ui/AppHeader";
+import { BrandMark } from "./ui/Icon";
 import { SearchPalette } from "./ui/SearchPalette";
 
-const EditorPage = lazyPage<{ id: string; defaultNoteId: string }>(
-  () => import("./pages/EditorPage"),
-);
+const EditorPage = lazyPage<{
+  id: string;
+  defaultNoteId: string;
+  user: Me["user"];
+  headerActions: HTMLElement | null;
+  onShare?: (noteId: string) => void;
+}>(() => import("./pages/EditorPage"));
 const AiChatPage = lazyPage<Record<string, never>>(() => import("./pages/AiChatPage"));
 const SecuritySettingsPage = lazyPage<{ onSessionChange: () => void }>(
   () => import("./pages/SecuritySettingsPage"),
@@ -42,10 +50,12 @@ const queryClient = new QueryClient({
 
 /** Pages this device already has: loaded list rows and pages created offline. */
 function loadedPages(noteId: string): PageListItem[] {
-  const list = queryClient.getQueryData<InfiniteData<PageListResponse>>(["pages", noteId]);
+  const lists = queryClient.getQueriesData<InfiniteData<PageListResponse>>({
+    queryKey: ["pages", noteId],
+  });
   return [
     ...pageOutbox.list(noteId).map(pendingPageDetail),
-    ...(list?.pages.flatMap((page) => page.items) ?? []),
+    ...lists.flatMap(([, list]) => list?.pages.flatMap((page) => page.items) ?? []),
   ];
 }
 
@@ -65,16 +75,21 @@ async function searchWithFallback(noteId: string, query: string) {
 }
 
 /** Sends pages created offline at start-up and whenever the connection comes back. */
-function usePendingPageSync(onRefused: (titles: string[]) => void) {
+function usePendingPageSync() {
+  const [refused, setRefused] = useState<string[]>([]);
+  const sync = async () => {
+    const result = await syncPendingPages(queryClient);
+    if (result.refused.length) setRefused(result.refused.map((page) => page.title));
+  };
+
   useEffect(() => {
-    const sync = () =>
-      void syncPendingPages(queryClient).then((result) => {
-        if (result.refused.length > 0) onRefused(result.refused.map((page) => page.title));
-      });
-    sync();
-    window.addEventListener("online", sync);
-    return () => window.removeEventListener("online", sync);
-  }, [onRefused]);
+    const onOnline = () => void sync();
+    onOnline();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, []);
+
+  return { refused, sync };
 }
 
 /**
@@ -110,22 +125,50 @@ function useLinkInterception() {
   }, []);
 }
 
-/** The sidebar's page links; the current page is marked with `aria-current`. */
-const NAV_LINKS: { href: string; page: PageId; label: string }[] = [
-  { href: "/notes", page: "notes", label: "ノート一覧" },
-  { href: "/ai", page: "ai", label: "AI チャット" },
-  { href: "/settings/security", page: "security", label: "セキュリティ" },
-];
-
-/** The persistent shell: sidebar, ⌘K palette and the routed page stay mounted across navigation. */
+/** Signed-in header, route content and app-wide search. / ログイン後のヘッダー・画面・検索。 */
 function Shell({ me }: { me: Me }) {
   const route = useRoute();
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [refused, setRefused] = useState<string[]>([]);
+  const [shareNoteId, setShareNoteId] = useState<string>();
+  const [headerActions, setHeaderActions] = useState<HTMLDivElement | null>(null);
   const [signOutFailed, setSignOutFailed] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const online = useOnline();
   useLinkInterception();
-  usePendingPageSync(setRefused);
+  const { refused, sync } = usePendingPageSync();
+
+  const pageId = route?.value === "editor" ? route.params.id : undefined;
+  const pageQuery = useQuery({
+    queryKey: ["page", pageId],
+    enabled: !!pageId,
+    queryFn: () => {
+      const pending = pageOutbox.get(pageId!);
+      return pending ? Promise.resolve(pendingPageDetail(pending)) : fetchPage(pageId!);
+    },
+  });
+  const page = pageQuery.data?.id === pageId ? pageQuery.data : undefined;
+  const params = new URLSearchParams(location.search);
+  const previousNote = useRef(me.defaultNoteId);
+  const activeNoteId = page?.noteId ?? route?.params.noteId ?? me.defaultNoteId;
+  const newRoute = route?.value === "new";
+  const noteId = newRoute ? params.get("note") || previousNote.current : activeNoteId;
+  useLayoutEffect(() => {
+    if (!newRoute && router.current() === route) {
+      previousNote.current = activeNoteId;
+      setShareNoteId(undefined);
+    }
+  }, [route, activeNoteId, newRoute]);
+  const notes = useQuery({ queryKey: ["notes"], queryFn: fetchNotes });
+  const noteQuery = useQuery({ queryKey: ["note", noteId], queryFn: () => fetchNote(noteId) });
+  const knownNote = notes.data?.items.find(({ id }) => id === noteId);
+  const note = noteQuery.data?.id === noteId ? noteQuery.data : knownNote;
+  const noteTitle = note?.title ?? (noteId === me.defaultNoteId ? "マイノート" : "ノート");
+  const homeHref = noteId === me.defaultNoteId ? "/notes" : noteHome(noteId);
+  // A previously cached app can open offline before the new note metadata endpoints were visited.
+  const role = pageId
+    ? page?.role
+    : (note?.role ?? (!online && noteId === me.defaultNoteId ? "owner" : undefined));
+  const canCreate = !!role && role !== "viewer";
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -139,81 +182,199 @@ function Shell({ me }: { me: Me }) {
   }, []);
 
   const signOut = async () => {
+    if (!online || signingOut) return;
     setSignOutFailed(false);
-    const done = await signOutEverywhere();
+    setSigningOut(true);
+    const done = await signOutEverywhere().catch(() => false);
     if (done) router.navigate("/notes", { replace: true });
-    else setSignOutFailed(true);
+    else {
+      setSigningOut(false);
+      setSignOutFailed(true);
+    }
   };
 
+  const create = (title: string, replace = false) => {
+    const id = crypto.randomUUID();
+    pageOutbox.add({ id, noteId, title, createdAt: Date.now() });
+    router.navigate(`/notes/${id}`, { replace });
+    void sync();
+  };
+  const newTitle = params.get("title")?.trim() ?? "";
+  useEffect(() => {
+    // Effects can run after a newer navigation has already replaced this route.
+    if (
+      newRoute &&
+      router.current() === route &&
+      canCreate &&
+      newTitle.length > 0 &&
+      newTitle.length <= 200
+    ) {
+      create(newTitle, true);
+    }
+  }, [route, newRoute, noteId, canCreate, newTitle]);
+
+  const createUntitled = () => {
+    const time = new Intl.DateTimeFormat("ja-JP", { timeStyle: "medium" }).format(new Date());
+    create(`新しいページ ${time}`);
+  };
+
+  const changeVisibility = (sharedNote: NoteDetail, visibility: NoteVisibility) => {
+    queryClient.setQueryData(["note", sharedNote.id], { ...sharedNote, visibility });
+    void queryClient.invalidateQueries({ queryKey: ["notes"], exact: true });
+  };
+  const shareNote = note?.role === "owner" && note.id === shareNoteId ? note : undefined;
+  const color = colorToken(noteId);
+
   return (
-    <div class="shell">
-      <nav class="sidebar" aria-label="メイン">
-        <a class="brand" href="/notes">
-          Zedi
-        </a>
-        {NAV_LINKS.map(({ href, page, label }) => (
-          <a href={href} aria-current={route?.value === page ? "page" : undefined}>
-            {label}
-          </a>
-        ))}
-        <button type="button" class="search-button" onClick={() => setPaletteOpen(true)}>
-          検索 <kbd>⌘K</kbd>
-        </button>
-        <div class="account">
-          <span class="muted" data-testid="account-email">
-            {me.user.email}
-          </span>
-          <button
-            type="button"
-            class="link-button"
-            disabled={!online}
-            title={
-              online ? undefined : "オフライン中は未同期の変更を守るためサインアウトできません"
-            }
-            onClick={() => void signOut()}
-          >
-            サインアウト
-          </button>
+    <>
+      <AppHeader
+        lead={
+          <>
+            <a class="header-brand" href={homeHref} aria-label="Zedi">
+              <BrandMark />
+            </a>
+            {pageId ? (
+              <Breadcrumb
+                items={[{ label: noteTitle, href: homeHref, color }, { label: page?.title ?? "…" }]}
+              />
+            ) : (
+              <span class="header-note">
+                <span style={{ backgroundColor: color }} aria-hidden="true" />
+                {noteTitle}
+              </span>
+            )}
+          </>
+        }
+        onOpenSearch={() => setPaletteOpen(true)}
+        onNewPage={canCreate ? createUntitled : undefined}
+        actions={pageId && <div ref={setHeaderActions} class="header-page-actions" />}
+        menu={{
+          items: [
+            {
+              href: homeHref,
+              label: "すべてのページ",
+              icon: "grid",
+              current: route?.value === "notes",
+            },
+            {
+              href: "/ai",
+              label: "AI と書く",
+              icon: "pen",
+              tone: "accent",
+              current: route?.value === "ai",
+            },
+            {
+              href: "/settings/security",
+              label: "セキュリティ",
+              icon: "shield",
+              tone: "ok",
+              current: route?.value === "security",
+            },
+          ],
+          notes: notes.data?.items.map(({ id, title, role, ownerName }) => ({
+            href: id === me.defaultNoteId ? "/notes" : noteHome(id),
+            label: title,
+            color: colorToken(id),
+            initial: [...title][0] ?? "",
+            current: id === noteId,
+            sharedBy: role === "owner" ? undefined : ownerName,
+          })),
+        }}
+        user={{
+          ...me.user,
+          color: colorToken(me.user.id),
+          online,
+          signingOut,
+          onSignOut: () => void signOut(),
+        }}
+      />
+      {(!online || signOutFailed || refused.length > 0) && (
+        <div class="shell-banners">
+          {!online && (
+            <p role="status" class="warn-band" data-testid="offline-banner">
+              オフラインです。編集とページ作成はこの端末に保存され、接続が戻ると同期されます。
+            </p>
+          )}
+          {signOutFailed && (
+            <p role="alert" class="warn-band">
+              サインアウトできませんでした。時間をおいて再度お試しください。
+            </p>
+          )}
+          {refused.length > 0 && (
+            <p role="alert" class="warn-band">
+              次のページはサーバーに作成できませんでした: {refused.join("、")}
+            </p>
+          )}
         </div>
-      </nav>
+      )}
       <main class="content">
-        {!online && (
-          <p role="status" class="offline-banner" data-testid="offline-banner">
-            オフラインです。編集とページ作成はこの端末に保存され、接続が戻ると同期されます。
-          </p>
+        {route?.value === "notes" && (
+          <NotesPage
+            key={noteId}
+            noteId={noteId}
+            note={note}
+            tag={params.get("tag") ?? undefined}
+            onCreate={canCreate ? createUntitled : undefined}
+            onShare={note?.role === "owner" ? () => setShareNoteId(noteId) : undefined}
+          />
         )}
-        {signOutFailed && (
-          <p role="alert" class="offline-banner">
-            サインアウトできませんでした。時間をおいて再度お試しください。
-          </p>
+        {pageId && (
+          <EditorPage
+            id={pageId}
+            defaultNoteId={me.defaultNoteId}
+            user={me.user}
+            headerActions={headerActions}
+            onShare={note?.role === "owner" ? setShareNoteId : undefined}
+          />
         )}
-        {refused.length > 0 && (
-          <p role="alert" class="offline-banner">
-            次のページはサーバーに作成できませんでした: {refused.join("、")}
-          </p>
-        )}
-        {route?.value === "notes" && <NotesPage noteId={me.defaultNoteId} />}
-        {route?.value === "editor" && (
-          <EditorPage id={route.params.id ?? ""} defaultNoteId={me.defaultNoteId} />
-        )}
+        {newRoute &&
+          (!newTitle || newTitle.length > 200 ? (
+            <p role="alert">ページ名を 1〜200 文字で指定してください。</p>
+          ) : role === "viewer" || (!role && noteQuery.isError) ? (
+            <p role="alert">このノートにページを作成できません。</p>
+          ) : (
+            <p class="muted">ページを作成しています…</p>
+          ))}
         {route?.value === "ai" && <AiChatPage />}
         {route?.value === "security" && (
           <SecuritySettingsPage onSessionChange={() => void session.refresh()} />
         )}
         {!route && <p class="muted">ページが見つかりません。</p>}
       </main>
+      {shareNote && (
+        <ShareDialog
+          key={shareNote.id}
+          note={shareNote}
+          homeHref={noteHome(shareNote.id)}
+          onClose={() => setShareNoteId(undefined)}
+          onVisibilityChange={(visibility) => changeVisibility(shareNote, visibility)}
+        />
+      )}
       {paletteOpen && (
         <SearchPalette
-          search={(query) => searchWithFallback(me.defaultNoteId, query)}
+          search={(query) => searchWithFallback(noteId, query)}
+          noteId={noteId}
+          noteTitle={noteTitle}
+          canCreate={canCreate}
           online={online}
           onClose={() => setPaletteOpen(false)}
-          onSelect={(page) => {
+          onSelect={(result) => {
             setPaletteOpen(false);
-            router.navigate(`/notes/${page.id}`);
+            router.navigate(`/notes/${result.id}`);
+          }}
+          onCreate={(title) => {
+            setPaletteOpen(false);
+            router.navigate(
+              `/new?title=${encodeURIComponent(title)}&note=${encodeURIComponent(noteId)}`,
+            );
+          }}
+          onAskAi={() => {
+            setPaletteOpen(false);
+            router.navigate("/ai");
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 

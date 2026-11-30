@@ -31,6 +31,12 @@ const PASSKEY_USER = `passkey-${Date.now()}@test.zedi-note.app`;
 // WebAuthn does not accept an IP address as the relying party, so passkeys run on localhost.
 const LOCALHOST = `http://localhost:${PORT}`;
 
+async function openAccount(page) {
+  const button = page.getByRole("button", { name: "アカウント" });
+  await button.waitFor();
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+}
+
 const worker = await startWorker(PORT);
 const browser = await launchBrowser();
 const errors = [];
@@ -100,9 +106,10 @@ try {
       rememberAuthenticator(OWNER, secret);
       await page.click("[data-testid=totp-code-submit]");
       // No passkey is suggested on 127.0.0.1 (see above); the notes list opens.
+      await openAccount(page);
       await page.waitForSelector("[data-testid=account-email]");
       assert.equal(await page.locator("[data-testid=account-email]").textContent(), OWNER);
-      assert.match(await page.locator(".notes h1").textContent(), /0 件/);
+      assert.match(await page.locator("[data-testid=page-count]").textContent(), /0 ページ/);
     },
   );
 
@@ -160,17 +167,13 @@ try {
     });
     assert.equal(seeded.body.inserted, 300);
     await page.goto(`${BASE}/notes`);
-    await page.waitForSelector(".note-row");
-    assert.match(await page.locator(".notes h1").textContent(), /301 件/);
+    await page.waitForSelector(".z-card");
+    assert.match(await page.locator("[data-testid=page-count]").textContent(), /301 ページ/);
     const listRequests = [];
     page.on("request", (r) => r.url().includes("/pages?limit=") && listRequests.push(r.url()));
-    await page
-      .locator("[data-testid=note-scroll]")
-      .evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.locator("[data-testid=pages-sentinel]").scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
-    await page
-      .locator("[data-testid=note-scroll]")
-      .evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.locator("[data-testid=pages-sentinel]").scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     assert.ok(listRequests.length >= 1, "expected follow-up page requests");
     assert.ok(listRequests.every((u) => u.includes("cursor=")));
@@ -180,10 +183,8 @@ try {
     const phone = await ownerContext.newPage();
     await phone.setViewportSize({ width: 375, height: 800 });
     await phone.goto(`${BASE}/notes`);
-    await phone.waitForSelector(".note-row");
-    const listWidth = await phone
-      .locator("[data-testid=note-scroll]")
-      .evaluate((el) => el.clientWidth);
+    await phone.waitForSelector(".z-card");
+    const listWidth = await phone.locator(".z-card-grid").evaluate((el) => el.clientWidth);
     assert.ok(listWidth >= 320, `list is ${listWidth}px wide at 375px`);
     await phone.goto(pageUrl);
     await phone.waitForSelector(".ProseMirror");
@@ -245,7 +246,7 @@ try {
     await page.goto(pageUrl);
     await page.waitForSelector("[data-status=synced]", { timeout: 10_000 });
     await page.goto(`${BASE}/notes`);
-    await page.waitForSelector(".note-row");
+    await page.waitForSelector(".z-card");
   });
 
   let offlinePageUrl = "";
@@ -253,8 +254,9 @@ try {
     await ownerContext.setOffline(true);
     await page.goto(`${BASE}/notes`);
     await page.waitForSelector("[data-testid=offline-banner]");
-    await page.waitForSelector(".note-row");
-    assert.match(await page.locator(".notes h1").textContent(), /301 件/);
+    await page.waitForSelector(".z-card");
+    assert.match(await page.locator("[data-testid=page-count]").textContent(), /301 ページ/);
+    await openAccount(page);
     assert.equal(await page.getByRole("button", { name: "サインアウト" }).isDisabled(), true);
     await page.goto(pageUrl);
     await page.waitForFunction(
@@ -264,7 +266,7 @@ try {
     );
     assert.equal(
       await page.locator("[data-testid=sync-status]").getAttribute("data-status"),
-      "offline",
+      "local",
     );
   });
 
@@ -279,9 +281,9 @@ try {
       await page.locator(".prose").click();
       await page.keyboard.type("オフラインで書いた本文");
       await page.waitForTimeout(300);
-      await page.click(".sidebar a[href='/notes']");
-      await page.waitForSelector(".note-row .badge");
-      assert.match(await page.locator(".notes h1").textContent(), /302 件/);
+      await page.click("a.header-brand[href='/notes']");
+      await page.waitForSelector(".z-card-marker-pending");
+      assert.match(await page.locator("[data-testid=page-count]").textContent(), /302 ページ/);
       await page.keyboard.press("Control+k");
       await page.waitForSelector("dialog.palette[open]");
       await page.keyboard.type("新しいページ");
@@ -300,7 +302,7 @@ try {
         id,
         { polling: 250, timeout: 10_000 },
       );
-      await page.waitForFunction(() => !document.querySelector(".note-row .badge"));
+      await page.waitForFunction(() => !document.querySelector(".z-card-marker-pending"));
       // Opening the page connects it; Y.js merges the local copy into the Durable Object.
       await page.goto(offlinePageUrl);
       await page.waitForSelector("[data-status=synced]", { timeout: 10_000 });
@@ -321,6 +323,7 @@ try {
 
   await check("sign-out returns to the sign-in page and revokes API access", async () => {
     await page.goto(`${BASE}/notes`);
+    await openAccount(page);
     await page.getByRole("button", { name: "サインアウト" }).click();
     await page.waitForSelector("[data-testid=sign-in-test-idp]");
     assert.equal((await apiFrom(page, "/api/me")).status, 401);
@@ -342,6 +345,7 @@ try {
     assert.equal(await page.locator("[data-testid=totp-secret]").count(), 0);
     await page.fill("[data-testid=totp-code]", await nextTotpCode(OWNER));
     await page.click("[data-testid=totp-code-submit]");
+    await openAccount(page);
     await page.waitForSelector("[data-testid=account-email]");
     assert.equal(await page.locator("[data-testid=account-email]").textContent(), OWNER);
   });
@@ -359,6 +363,7 @@ try {
       await passkeyPage.click("[data-testid=test-idp-submit]");
     };
     const signOutHere = async () => {
+      await openAccount(passkeyPage);
       await passkeyPage.getByRole("button", { name: "サインアウト" }).click();
       await passkeyPage.waitForSelector("[data-testid=sign-in-test-idp]");
     };
@@ -385,6 +390,7 @@ try {
       await passkeyPage.click("[data-testid=passkey-register]");
       // The authenticator app is suggested next; it can wait.
       await passkeyPage.click("[data-testid=suggest-later]");
+      await openAccount(passkeyPage);
       await passkeyPage.waitForSelector("[data-testid=account-email]");
       const { credentials } = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
       assert.equal(credentials.length, 1);
@@ -393,6 +399,7 @@ try {
       await signOutHere();
       await signInHere();
       await passkeyPage.click("[data-testid=passkey-verify]");
+      await openAccount(passkeyPage);
       await passkeyPage.waitForSelector("[data-testid=account-email]");
       assert.equal(
         await passkeyPage.locator("[data-testid=account-email]").textContent(),
@@ -442,6 +449,7 @@ try {
         assert.equal(await passkeyPage.locator("[data-testid=passkey-verify]").count(), 0);
         await passkeyPage.fill("[data-testid=totp-code]", await nextTotpCode(PASSKEY_USER));
         await passkeyPage.click("[data-testid=totp-code-submit]");
+        await openAccount(passkeyPage);
         await passkeyPage.waitForSelector("[data-testid=account-email]");
       },
     );

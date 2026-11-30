@@ -34,6 +34,14 @@ describe("IconButton", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("can disable an action while it is unavailable", () => {
+    const container = document.createElement("div");
+    render(<IconButton icon="pin" label="ピン留め" disabled />, container);
+
+    const button = getByRole(container, "button", { name: "ピン留め" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+  });
+
   it("omits ARIA state attributes when the control has no such state", () => {
     const container = document.createElement("div");
     render(<IconButton icon="close" label="閉じる" />, container);

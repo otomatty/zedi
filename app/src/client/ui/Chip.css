@@ -1,0 +1,15 @@
+.z-chip.z-chip-static {
+  cursor: default;
+}
+
+.z-chip.z-chip-static-filled {
+  background: var(--field);
+  border-color: transparent;
+}
+
+.z-chip.z-chip-static-excluded {
+  background: transparent;
+  border-style: dashed;
+  color: var(--ink-3);
+  text-decoration: line-through;
+}

@@ -8,12 +8,13 @@ const statusLabels = {
 interface StatusPillProps {
   status: keyof typeof statusLabels;
   label?: string;
+  testId?: string;
 }
 
 /** Shows a sync state with a label and a distinct marker shape. / 同期状態をラベルと形の異なる印で示す。 */
-export function StatusPill({ status, label = statusLabels[status] }: StatusPillProps) {
+export function StatusPill({ status, label = statusLabels[status], testId }: StatusPillProps) {
   return (
-    <span class="z-status-pill" data-status={status}>
+    <span class="z-status-pill" data-status={status} data-testid={testId}>
       <span class="z-status-marker" aria-hidden="true">
         {status === "error" && "!"}
       </span>

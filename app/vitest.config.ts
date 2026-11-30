@@ -7,6 +7,8 @@ import { defineConfig } from "vitest/config";
  * 既定は Node 環境。DOM が必要なテストはファイル先頭のコメントで happy-dom を指定する。
  */
 export default defineConfig({
+  // Match the SPA build: plain CSS without the parent workspace’s PostCSS plugins.
+  css: { postcss: {} },
   oxc: {
     jsx: { runtime: "automatic", importSource: "hono/jsx/dom" },
   },

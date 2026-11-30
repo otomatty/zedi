@@ -17,7 +17,7 @@ describe("AppHeader and Breadcrumb", () => {
         onOpenSearch={onOpenSearch}
         onNewPage={onNewPage}
         menu={{ items: [] }}
-        user={{ name: "葵" }}
+        user={{ name: "葵", email: "a@example.test", online: true, onSignOut: vi.fn() }}
       />,
       container,
     );
@@ -47,7 +47,7 @@ describe("AppHeader and Breadcrumb", () => {
         onNewPage={vi.fn()}
         newPageLabel="下書きを追加"
         menu={{ items: [] }}
-        user={{ name: "葵" }}
+        user={{ name: "葵", email: "a@example.test", online: true, onSignOut: vi.fn() }}
       />,
       container,
     );
@@ -56,6 +56,21 @@ describe("AppHeader and Breadcrumb", () => {
       "下書きを追加",
     );
     expect(queryByRole(container, "button", { name: "新しいページ" })).toBeNull();
+  });
+
+  it("omits new page creation for viewers", () => {
+    const container = document.createElement("div");
+    render(
+      <AppHeader
+        lead={<span>Zedi</span>}
+        onOpenSearch={vi.fn()}
+        menu={{ items: [] }}
+        user={{ name: "葵", email: "a@example.test", online: true, onSignOut: vi.fn() }}
+      />,
+      container,
+    );
+    expect(queryByRole(container, "button", { name: "新しいページ" })).toBeNull();
+    expect(getByRole(container, "button", { name: "アカウント" })).toBeTruthy();
   });
 
   it("links ancestor locations and displays a plain-text current location", () => {

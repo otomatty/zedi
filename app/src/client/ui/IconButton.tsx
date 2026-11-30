@@ -5,6 +5,7 @@ interface IconButtonProps {
   label: string;
   onClick?: (event: MouseEvent) => void;
   pressed?: boolean;
+  disabled?: boolean;
   expanded?: boolean;
   haspopup?: boolean | "true" | "false" | "menu" | "listbox" | "tree" | "grid" | "dialog";
   variant?: "ghost" | "filled" | "round";
@@ -16,6 +17,7 @@ export function IconButton({
   label,
   onClick,
   pressed,
+  disabled,
   expanded,
   haspopup,
   variant = "ghost",
@@ -24,6 +26,7 @@ export function IconButton({
     <button
       type="button"
       class={`z-icon-button z-icon-button-${variant}`}
+      disabled={disabled}
       aria-label={label}
       aria-pressed={pressed?.toString()}
       aria-expanded={expanded?.toString()}

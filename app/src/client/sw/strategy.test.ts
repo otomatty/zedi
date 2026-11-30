@@ -23,6 +23,10 @@ describe("strategyFor", () => {
   it("keeps the last response of the page data APIs for offline use", () => {
     for (const path of [
       "/api/me",
+      "/api/notes",
+      "/api/notes/n1",
+      "/api/notes/n1/tags",
+      "/api/notes/n1/pinned",
       "/api/notes/n1/pages?limit=100",
       "/api/notes/n1/pages?limit=100&cursor=abc",
       "/api/pages/p1",
@@ -40,6 +44,8 @@ describe("strategyFor", () => {
       request("/parties/page-room/p1"),
       request("/api/notes/n1/pages", { method: "POST" }),
       request("/api/notes/n1/members", { method: "POST" }),
+      request("/api/notes/n1/members"),
+      request("/api/notes/n1", { method: "PATCH" }),
       request("https://cdn.example.com/assets/app.js"),
       request("/sw.js"),
     ];

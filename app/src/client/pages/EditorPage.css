@@ -1,0 +1,115 @@
+.editor-page {
+  padding: 32px 24px 0;
+}
+
+.editor-sheet {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 56px 72px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--sheet);
+}
+
+.editor-sheet > h1 {
+  margin: 0 0 24px;
+  font: 800 38px/1.4 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.editor-warning {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.85rem;
+}
+
+.editor-host .prose {
+  min-height: 240px;
+  outline: none;
+  font-size: 15.5px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.editor-host .prose h1,
+.editor-host .prose h2,
+.editor-host .prose h3,
+.editor-host .prose h4,
+.editor-host .prose h5,
+.editor-host .prose h6 {
+  font-weight: 800;
+}
+
+.editor-host .prose pre {
+  padding: 12px;
+  overflow: auto;
+  border-radius: var(--r-sm);
+  background: var(--paper);
+}
+
+.editor-host .prose code {
+  font-family: var(--font-mono);
+}
+
+.editor-host .prose blockquote {
+  margin-inline: 0;
+  padding-inline-start: 16px;
+  border-inline-start: 3px solid var(--ink);
+  font-family: var(--font-display);
+}
+
+.editor-host .wiki-chip {
+  border-bottom: 1px solid var(--accent-line);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.editor-host .wiki-chip.ghost {
+  border-bottom: 1px dashed var(--missing);
+  color: var(--missing);
+}
+
+.editor-host span.tag {
+  color: var(--accent);
+}
+
+/* Investigation: skip layout and paint of off-screen blocks in long documents (?cv=1). */
+.editor-host.cv .prose > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1.9em;
+}
+
+.editor-connections {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1440px;
+  margin: 40px auto 0;
+  padding: 40px;
+  border-top: 1px solid var(--rule);
+}
+
+@media (max-width: 640px) {
+  .editor-page {
+    padding: 20px 12px 0;
+  }
+
+  .editor-sheet {
+    padding: 24px 20px;
+  }
+
+  .editor-connections {
+    padding-inline: 0;
+  }
+}
