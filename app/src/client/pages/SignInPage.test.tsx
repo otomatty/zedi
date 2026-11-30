@@ -19,7 +19,7 @@ describe("SignInPage", () => {
   it("offers Google and starts its sign-in", async () => {
     const { container, startSignIn } = mount({ google: true, testIdp: false });
 
-    fireEvent.click(await findByRole(container, "button", { name: "Google でサインイン" }));
+    fireEvent.click(await findByRole(container, "button", { name: "Google で続ける" }));
 
     await waitFor(() => expect(startSignIn).toHaveBeenCalledWith("google"));
     expect(container.textContent).not.toContain("テスト用 IdP");
@@ -38,7 +38,7 @@ describe("SignInPage", () => {
     // マジックリンクは廃止した。メールアドレスの入力欄は出さない。
     // Magic links are gone, so there is no e-mail field.
     const { container } = mount({ google: true, testIdp: true });
-    await findByRole(container, "button", { name: "Google でサインイン" });
+    await findByRole(container, "button", { name: "Google で続ける" });
     expect(container.querySelector("input[type=email]")).toBeNull();
   });
 
@@ -59,7 +59,7 @@ describe("SignInPage", () => {
     expect((await findByRole(container, "alert")).textContent).toContain("読み込めませんでした");
     fireEvent.click(await findByRole(container, "button", { name: "再読み込み" }));
 
-    expect(await findByRole(container, "button", { name: "Google でサインイン" })).toBeTruthy();
+    expect(await findByRole(container, "button", { name: "Google で続ける" })).toBeTruthy();
     expect(loadOptions).toHaveBeenCalledTimes(2);
   });
 
@@ -68,7 +68,7 @@ describe("SignInPage", () => {
       throw new Error("network");
     });
     const { container } = mount({ google: true, testIdp: false }, startSignIn);
-    const button = await findByRole(container, "button", { name: "Google でサインイン" });
+    const button = await findByRole(container, "button", { name: "Google で続ける" });
 
     fireEvent.click(button);
 

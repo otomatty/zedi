@@ -24,6 +24,7 @@ export interface UseQueryOptions<T> {
   queryKey: QueryKey;
   queryFn: () => Promise<T>;
   staleTime?: number;
+  enabled?: boolean;
 }
 
 /**

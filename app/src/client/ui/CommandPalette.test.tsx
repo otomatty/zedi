@@ -20,15 +20,16 @@ function mount(props: { onSelect?: (item: { id: string }) => void; onClose?: () 
 }
 
 const selectedLabel = (container: HTMLElement) =>
-  getAllByRole(container, "option").find((o) => o.getAttribute("aria-selected") === "true")
-    ?.textContent;
+  getAllByRole(container, "option")
+    .find((o) => o.getAttribute("aria-selected") === "true")
+    ?.getAttribute("aria-label");
 
 describe("CommandPalette", () => {
   it("opens as a modal dialog with every item and the first one active", async () => {
     const { container } = mount();
     const input = await findByRole(container, "combobox");
     expect(container.querySelector("dialog")?.open).toBe(true);
-    expect(getAllByRole(container, "option").map((o) => o.textContent)).toEqual([
+    expect(getAllByRole(container, "option").map((o) => o.getAttribute("aria-label"))).toEqual([
       "Alpha",
       "Beta",
       "Gamma",
@@ -44,7 +45,9 @@ describe("CommandPalette", () => {
     const input = await findByRole(container, "combobox");
     fireEvent.input(input, { target: { value: "et" } });
     await waitFor(() =>
-      expect(getAllByRole(container, "option").map((o) => o.textContent)).toEqual(["Beta"]),
+      expect(getAllByRole(container, "option").map((o) => o.getAttribute("aria-label"))).toEqual([
+        "Beta",
+      ]),
     );
   });
 
@@ -68,9 +71,30 @@ describe("CommandPalette", () => {
     fireEvent.keyDown(await findByRole(container, "combobox"), { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("leaves Enter and Escape to the input method during composition", async () => {
+    const { container, onSelect, onClose } = mount();
+    const input = await findByRole(container, "combobox");
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
 
 describe("CommandPalette with server-side search", () => {
+  it("shows the keyboard shortcut on the selected row only", async () => {
+    const { container } = mount();
+    const input = await findByRole(container, "combobox");
+    const alpha = await findByRole(container, "option", { name: "Alpha" });
+    const beta = await findByRole(container, "option", { name: "Beta" });
+    expect(alpha.querySelector("kbd")?.textContent).toBe("Enter");
+    expect(beta.querySelector("kbd")).toBeNull();
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    await waitFor(() => expect(beta.querySelector("kbd")?.textContent).toBe("Enter"));
+    expect(alpha.querySelector("kbd")).toBeNull();
+  });
+
   it("reports the query and shows the given items without filtering them locally", async () => {
     const container = document.createElement("div");
     document.body.append(container);

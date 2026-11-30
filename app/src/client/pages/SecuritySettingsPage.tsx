@@ -12,6 +12,7 @@ import {
   type SecondFactorApi,
   type SecondFactorMethods,
 } from "../secondFactorApi";
+import { Button } from "../ui/Button";
 import {
   PasskeyEnrollView,
   TotpEnrollView,
@@ -145,12 +146,12 @@ function ConfirmRemoval({
   return (
     <div class="confirm" role="group" aria-label={`${what}の削除`}>
       <span>{what}を削除しますか？</span>
-      <button type="button" class="danger-button" disabled={busy} onClick={onConfirm}>
+      <Button variant="danger" disabled={busy} onClick={onConfirm}>
         削除する
-      </button>
-      <button type="button" class="link-button" onClick={onCancel}>
+      </Button>
+      <Button variant="ghost" onClick={onCancel}>
         やめる
-      </button>
+      </Button>
     </div>
   );
 }
@@ -194,13 +195,12 @@ function PasskeyItem({
           onCancel={() => setConfirming(null)}
         />
       ) : (
-        <button
-          type="button"
+        <Button
           disabled={!canChange || !canRemove}
           onClick={() => setConfirming({ kind: "passkey", id: passkey.id })}
         >
           {passkey.name} を削除
-        </button>
+        </Button>
       )}
     </li>
   );
@@ -237,9 +237,9 @@ function PasskeySection({
         <p class="muted">パスキーは登録されていません。</p>
       )}
       {supported && (
-        <button type="button" disabled={!controls.canChange} onClick={onAdd}>
+        <Button disabled={!controls.canChange} onClick={onAdd}>
           パスキーを追加
-        </button>
+        </Button>
       )}
     </section>
   );
@@ -261,7 +261,9 @@ function TotpSection({
   return (
     <section>
       <h2>認証アプリ</h2>
-      <p>認証アプリ: {registered ? "登録済み" : "未登録"}</p>
+      <p class="security-status" data-registered={String(registered)}>
+        認証アプリ: {registered ? "登録済み" : "未登録"}
+      </p>
       {asked && (
         <ConfirmRemoval
           what="認証アプリ"
@@ -271,18 +273,14 @@ function TotpSection({
         />
       )}
       {registered && !asked && (
-        <button
-          type="button"
-          disabled={!canChange || !canRemove}
-          onClick={() => setConfirming({ kind: "totp" })}
-        >
+        <Button disabled={!canChange || !canRemove} onClick={() => setConfirming({ kind: "totp" })}>
           認証アプリを削除
-        </button>
+        </Button>
       )}
       {!registered && (
-        <button type="button" disabled={!canChange} onClick={onAdd}>
+        <Button disabled={!canChange} onClick={onAdd}>
           認証アプリを登録
-        </button>
+        </Button>
       )}
     </section>
   );
@@ -301,9 +299,9 @@ function RecoveryCodesSection({
     <section>
       <h2>復旧用コード</h2>
       <p>確認方法をすべて使えなくなったときに使います。残り {remaining} 個</p>
-      <button type="button" disabled={!canChange} onClick={onRenew}>
+      <Button disabled={!canChange} onClick={onRenew}>
         復旧用コードを作り直す
-      </button>
+      </Button>
     </section>
   );
 }
@@ -349,9 +347,9 @@ function NewCodesView({
             />
             新しいコードを保存しました
           </label>
-          <button type="button" disabled={busy || !saved} onClick={onSwitch}>
+          <Button disabled={busy || !saved} onClick={onSwitch}>
             このコードに切り替える
-          </button>
+          </Button>
         </>
       )}
     </>
@@ -401,9 +399,9 @@ function PanelView({
           onSwitch={() => onSwitchCodes(panel.offer)}
         />
       )}
-      <button type="button" class="link-button" onClick={onClose}>
+      <Button variant="ghost" onClick={onClose}>
         {panel.kind === "codes" && panel.switched ? "閉じる" : "やめる"}
-      </button>
+      </Button>
     </section>
   );
 }
@@ -538,15 +536,25 @@ export function SecuritySettingsPage({
     onSessionChange,
   );
 
-  if (loaded.status === "loading") return <p class="muted">読み込み中…</p>;
+  if (loaded.status === "loading") {
+    return (
+      <section class="security-settings">
+        <h1>セキュリティ</h1>
+        <p class="muted">読み込み中…</p>
+      </section>
+    );
+  }
   if (loaded.status === "failed") {
     return (
-      <p role="alert">
-        確認方法を読み込めませんでした。{" "}
-        <button type="button" onClick={reload}>
-          再読み込み
-        </button>
-      </p>
+      <section class="security-settings">
+        <h1>セキュリティ</h1>
+        <p role="alert">
+          確認方法を読み込めませんでした。{" "}
+          <Button variant="ghost" onClick={reload}>
+            再読み込み
+          </Button>
+        </p>
+      </section>
     );
   }
 

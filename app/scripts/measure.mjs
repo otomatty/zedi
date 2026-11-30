@@ -89,20 +89,29 @@ const longTasksBetween = (page, from, to) =>
 async function measureNotes(browser, cpuRate) {
   const page = await newPage(browser, cpuRate);
   await page.goto(`${BASE}/notes`);
+  await page.getByTestId("page-count").waitFor();
   await page.waitForFunction(() => performance.getEntriesByName("notes:first-render").length > 0);
   const firstRenderMs = await page.evaluate(
     () => performance.getEntriesByName("notes:first-render")[0].startTime,
   );
-  const rowsInDom = await page.locator(".note-row").count();
+  // Keep the existing metrics in units of pages: one list row used to represent one page.
+  const cards = page.locator(".z-card-grid .z-card");
+  const rowsInDom = await cards.count();
   let pageRequests = 0;
-  page.on("request", (r) => r.url().includes("/pages?limit=") && (pageRequests += 1));
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith("/pages") && url.searchParams.has("cursor")) pageRequests += 1;
+  });
   const scroll = await page.evaluate(async () => {
-    const el = document.querySelector("[data-testid=note-scroll]");
     const start = performance.now();
     let frames = 0;
     await new Promise((resolve) => {
       const step = () => {
-        el.scrollTop += 150;
+        const sentinel = document.querySelector("[data-testid=pages-sentinel]");
+        const distance = sentinel
+          ? Math.max(0, sentinel.getBoundingClientRect().bottom - window.innerHeight)
+          : 150;
+        window.scrollBy(0, Math.min(150, distance));
         frames += 1;
         if (performance.now() - start < 3000) requestAnimationFrame(step);
         else resolve();
@@ -116,8 +125,8 @@ async function measureNotes(browser, cpuRate) {
   const heapMB = await page.evaluate(
     () => +(performance.memory?.usedJSHeapSize / 1048576).toFixed(1),
   );
-  const scrolledRows = await page.evaluate(() =>
-    Math.round(document.querySelector("[data-testid=note-scroll]").scrollTop / 72),
+  const scrolledRows = await cards.evaluateAll(
+    (elements) => elements.filter((card) => card.getBoundingClientRect().bottom <= 0).length,
   );
   await page.close();
   return {

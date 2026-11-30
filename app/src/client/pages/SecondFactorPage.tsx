@@ -7,6 +7,8 @@ import {
   type WebAuthnClient,
 } from "../lib/webauthn";
 import { secondFactorApi, type SecondFactorApi, type SecondFactorStatus } from "../secondFactorApi";
+import { AuthLayout } from "../ui/AuthLayout";
+import { Button } from "../ui/Button";
 import {
   ChooseView,
   PasskeyEnrollView,
@@ -157,15 +159,15 @@ export function SecondFactorPage({
   };
 
   return (
-    <main class="sign-in second-factor">
+    <AuthLayout step="verify">
       <h1>2 段階目の確認</h1>
       {view.kind === "loading" && <p class="muted">読み込み中…</p>}
       {view.kind === "loadFailed" && (
         <p role="alert">
           確認の方法を読み込めませんでした。{" "}
-          <button type="button" onClick={reload}>
+          <Button variant="ghost" onClick={reload}>
             再読み込み
-          </button>
+          </Button>
         </p>
       )}
       {view.kind === "choose" && (
@@ -237,10 +239,10 @@ export function SecondFactorPage({
         />
       )}
       {error && <p role="alert">{error}</p>}
-      <button type="button" class="link-button" onClick={() => void signOut()}>
+      <Button variant="ghost" onClick={() => void signOut()}>
         サインアウト
-      </button>
-    </main>
+      </Button>
+    </AuthLayout>
   );
 }
 

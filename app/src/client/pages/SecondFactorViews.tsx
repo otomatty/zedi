@@ -1,6 +1,8 @@
 import type { HtmlEscapedString } from "hono/utils/html";
-import { useState } from "hono/jsx/dom";
+import { useId, useState } from "hono/jsx/dom";
 import { qrCode } from "../lib/qrCode";
+import { Button } from "../ui/Button";
+import { TextField } from "../ui/TextField";
 
 /** Splits a Base32 secret into groups of four so it can be typed by hand. */
 const grouped = (secret: string) => secret.match(/.{1,4}/g)?.join(" ") ?? secret;
@@ -39,8 +41,10 @@ function CodeForm({
   testId: string;
   onSubmit: (code: string) => void;
 }) {
+  const id = useId();
   return (
     <form
+      class="factor-code-form"
       onSubmit={(event: Event) => {
         event.preventDefault();
         if (busy) return;
@@ -48,19 +52,18 @@ function CodeForm({
         onSubmit(String(new FormData(form).get("code") ?? ""));
       }}
     >
-      <label>
-        {label}
-        <input
-          name="code"
-          required
-          autocomplete={numeric ? "one-time-code" : "off"}
-          inputmode={numeric ? "numeric" : "text"}
-          data-testid={testId}
-        />
-      </label>
-      <button type="submit" disabled={busy} data-testid={`${testId}-submit`}>
+      <TextField
+        id={id}
+        label={label}
+        name="code"
+        required
+        autocomplete={numeric ? "one-time-code" : "off"}
+        inputmode={numeric ? "numeric" : "text"}
+        data-testid={testId}
+      />
+      <Button variant="primary" type="submit" disabled={busy} data-testid={`${testId}-submit`}>
         {button}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -111,20 +114,25 @@ export function ChooseView({
   onTotp: () => void;
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   return (
-    <section>
+    <div class="factor-view">
       <p>
         Zedi では、Google のサインインに加えて 2
         段階目の確認が必要です。確認に使う方法を登録してください。
       </p>
       {passkeySupported && (
-        <button type="button" disabled={busy} onClick={onPasskey} data-testid="choose-passkey">
+        <Button variant="primary" disabled={busy} onClick={onPasskey} data-testid="choose-passkey">
           パスキーを登録する（おすすめ）
-        </button>
+        </Button>
       )}
-      <button type="button" disabled={busy} onClick={onTotp} data-testid="choose-totp">
+      <Button
+        variant={passkeySupported ? "secondary" : "primary"}
+        disabled={busy}
+        onClick={onTotp}
+        data-testid="choose-totp"
+      >
         認証アプリを使う
-      </button>
-    </section>
+      </Button>
+    </div>
   );
 }
 
@@ -144,7 +152,7 @@ export function TotpEnrollView({
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   const codes = useRecoveryCodes(recoveryCodes);
   return (
-    <section>
+    <div class="factor-view">
       <p>
         認証アプリ（Google Authenticator や 1Password など）でこの QR コードを読み取ってください。
       </p>
@@ -165,7 +173,7 @@ export function TotpEnrollView({
         testId="totp-code"
         onSubmit={onSubmit}
       />
-    </section>
+    </div>
   );
 }
 
@@ -181,20 +189,20 @@ export function PasskeyEnrollView({
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   const codes = useRecoveryCodes(recoveryCodes);
   return (
-    <section>
+    <div class="factor-view">
       <p>
         この端末やパスワード管理アプリにパスキーを作ります。指紋・顔認証・画面ロックなどで確認します。
       </p>
       {codes.view}
-      <button
-        type="button"
+      <Button
+        variant="primary"
         disabled={busy || !codes.saved}
         onClick={onRegister}
         data-testid="passkey-register"
       >
         パスキーを登録
-      </button>
-    </section>
+      </Button>
+    </div>
   );
 }
 
@@ -211,18 +219,18 @@ export function SuggestView({
   onLater: () => void;
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   return (
-    <section>
+    <div class="factor-view">
       <p>
         確認方法をもう 1
         つ登録しておくと、端末をなくしたときにも復旧用コードを使わずにサインインできます。
       </p>
-      <button type="button" disabled={busy} onClick={onAdd} data-testid="suggest-add">
+      <Button variant="primary" disabled={busy} onClick={onAdd} data-testid="suggest-add">
         {other === "passkey" ? "パスキーも登録する" : "認証アプリも登録する"}
-      </button>
-      <button type="button" class="link-button" onClick={onLater} data-testid="suggest-later">
+      </Button>
+      <Button variant="ghost" onClick={onLater} data-testid="suggest-later">
         あとで
-      </button>
-    </section>
+      </Button>
+    </div>
   );
 }
 
@@ -251,13 +259,18 @@ export function VerifyView({
     ["recovery", "復旧用コードを使う"],
   ];
   return (
-    <section>
+    <div class="factor-view">
       {method === "passkey" && (
         <>
           <p>登録したパスキーで確認してください。</p>
-          <button type="button" disabled={busy} onClick={onPasskey} data-testid="passkey-verify">
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={onPasskey}
+            data-testid="passkey-verify"
+          >
             パスキーで確認
-          </button>
+          </Button>
         </>
       )}
       {method === "totp" && (
@@ -289,10 +302,10 @@ export function VerifyView({
       {links
         .filter(([other]) => other !== method && available[other])
         .map(([other, label]) => (
-          <button type="button" class="link-button" onClick={() => onSwitch(other)}>
+          <Button variant="ghost" onClick={() => onSwitch(other)}>
             {label}
-          </button>
+          </Button>
         ))}
-    </section>
+    </div>
   );
 }
