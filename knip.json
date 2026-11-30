@@ -77,7 +77,8 @@
     "vaul",
     "y-websocket",
     "@types/sql.js",
-    "@vitejs/plugin-react"
+    "@vitejs/plugin-react",
+    "rollup"
   ],
   "ignoreExportsUsedInFile": {
     "interface": true,
