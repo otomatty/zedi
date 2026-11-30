@@ -214,6 +214,7 @@ describe("NotesPage", () => {
     router.navigate("/notes?tag=docs", { replace: true });
     vi.mocked(fetchTags).mockResolvedValue({ items: [{ key: "docs", tag: "Docs", count: 7 }] });
     vi.mocked(fetchPageList).mockResolvedValue(listPage(["Result"], null));
+    pageOutbox.add({ id: "pending", title: "Pending", noteId: "n1", createdAt: 0 });
     const container = mount();
 
     expect(
@@ -222,6 +223,10 @@ describe("NotesPage", () => {
     await findByText(container, "Result");
     expect(fetchPageList).toHaveBeenLastCalledWith("n1", null, "docs");
     expect(fetchPinnedPages).not.toHaveBeenCalled();
+    expect(getAllByRole(container, "link").map((link) => link.getAttribute("href"))).toEqual([
+      "/notes/Result",
+    ]);
+    expect((await findByTestId(container, "page-count")).textContent).toBe("4 ページ");
 
     fireEvent.click(getByRole(container, "button", { name: "すべて" }));
     expect(location.search).toBe("");
@@ -243,4 +248,15 @@ describe("NotesPage", () => {
     expect(queryByRole(viewer, "button", { name: "新規ページ" })).toBeNull();
     expect(queryByRole(viewer, "button", { name: "共有" })).toBeNull();
   });
+});
+
+it("shows the tag empty state when only an unsynced page exists", async () => {
+  router.navigate("/notes?tag=docs", { replace: true });
+  vi.mocked(fetchPageList).mockResolvedValue({ ...listPage([], null), total: 0 });
+  pageOutbox.add({ id: "pending", title: "Pending", noteId: "n1", createdAt: 0 });
+  const container = mount();
+
+  expect((await findByTestId(container, "page-count")).textContent).toBe("0 ページ");
+  await findByText(container, "このタグのページはまだありません。");
+  expect(queryByRole(container, "link")).toBeNull();
 });

@@ -310,6 +310,7 @@ export function ShareDialog({
                         onChange={(role) =>
                           void save(async () => {
                             await updateMember(note.id, member.userId, role);
+                            memberReadSequenceRef.current++;
                             setMembers((items) =>
                               items?.map((item) =>
                                 item.userId === member.userId ? { ...item, role } : item,
@@ -327,6 +328,7 @@ export function ShareDialog({
                             onClick={() =>
                               void save(async () => {
                                 await removeMember(note.id, member.userId);
+                                memberReadSequenceRef.current++;
                                 setMembers((items) =>
                                   items?.filter((item) => item.userId !== member.userId),
                                 );

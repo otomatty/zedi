@@ -24,9 +24,15 @@ export function Dialog({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (!open || !dialog) return;
+    const opener = dialog.ownerDocument.activeElement;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+      if (opener?.isConnected && "focus" in opener && typeof opener.focus === "function") {
+        opener.focus();
+      }
+    };
   }, [open]);
 
   function requestClose(event: Event) {

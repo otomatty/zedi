@@ -143,9 +143,7 @@ describe("SearchPalette", () => {
     ).toBeDefined();
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onCreate).toHaveBeenCalledWith("C++");
-    fireEvent.click(
-      await within(commands).findByRole("option", { name: "AI に「C++」について聞く" }),
-    );
+    fireEvent.click(await within(commands).findByRole("option", { name: "AI の画面を開く" }));
     expect(onAskAi).toHaveBeenCalledWith("C++");
   });
 
@@ -157,7 +155,7 @@ describe("SearchPalette", () => {
     });
     fireEvent.click(await findByRole(container, "button", { name: "open" }));
     fireEvent.input(await findByRole(container, "combobox"), { target: { value: "C++" } });
-    await findByRole(container, "option", { name: "AI に「C++」について聞く" });
+    await findByRole(container, "option", { name: "AI の画面を開く" });
     expect(queryByRole(container, "option", { name: "「C++」というページを作る" })).toBeNull();
     const row = await findByRole(container, "option", { name: "C++ Notes" });
     expect(row.querySelector("mark")?.textContent).toBe("C++");

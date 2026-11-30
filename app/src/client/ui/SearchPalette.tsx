@@ -72,7 +72,7 @@ export function SearchPalette(props: {
     if (onAskAi) {
       commands.push({
         id: "command:ask-ai",
-        label: `AI に「${term}」について聞く`,
+        label: "AI の画面を開く",
         icon: "pen" as const,
         command: true,
         onSelect: () => onAskAi(term),

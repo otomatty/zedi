@@ -8,6 +8,7 @@ import {
   waitFor,
 } from "@testing-library/dom";
 import { render } from "hono/jsx/dom";
+import type { Window as HappyWindow } from "happy-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
@@ -56,6 +57,35 @@ async function mount() {
   );
   const dialog = await findByRole(root, "dialog", { name: "「旅」を共有" });
   return { dialog, onClose, onVisibilityChange };
+}
+
+async function mountWithPendingMemberRead() {
+  let resolveRead!: (value: Awaited<ReturnType<typeof fetchMembers>>) => void;
+  const pendingRead = new Promise<Awaited<ReturnType<typeof fetchMembers>>>((resolve) => {
+    resolveRead = resolve;
+  });
+  vi.mocked(fetchMembers)
+    .mockResolvedValueOnce({ items: [owner, guest] })
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockReturnValueOnce(pendingRead);
+  vi.mocked(inviteMember).mockResolvedValue(undefined);
+  const { dialog } = await mount();
+  await findByRole(dialog, "combobox", { name: "蓮の権限" });
+  const form = getByRole(dialog, "form", { name: "メンバーの招待" });
+  fireEvent.input(getByRole(form, "textbox", { name: "メールアドレス" }), {
+    target: { value: "new@example.test" },
+  });
+  fireEvent(form, new CustomEvent("submit", { bubbles: true, cancelable: true, detail: {} }));
+  fireEvent.click(await findByRole(dialog, "button", { name: "再読み込み" }));
+  await waitFor(() => expect(fetchMembers).toHaveBeenNthCalledWith(3, "n1"));
+
+  async function finishPendingRead() {
+    resolveRead({ items: [owner, guest] });
+    await pendingRead;
+    await (window as unknown as HappyWindow).happyDOM.waitUntilComplete();
+  }
+
+  return { dialog, finishPendingRead };
 }
 
 /** Sharing controls and visibility changes. / 共有操作と公開範囲の変更。 */
@@ -157,6 +187,40 @@ describe("ShareDialog", () => {
     await initialRead;
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     expect(getByRole(dialog, "combobox", { name: "蓮の権限" })).toBeTruthy();
+  });
+
+  it("keeps the new role if a member read started before the role change resolves last", async () => {
+    vi.mocked(updateMember).mockResolvedValue(undefined);
+    const { dialog, finishPendingRead } = await mountWithPendingMemberRead();
+    const role = () => getByRole<HTMLSelectElement>(dialog, "combobox", { name: "蓮の権限" });
+    expect(role().value).toBe("viewer");
+
+    fireEvent.input(role(), { target: { value: "editor" } });
+    await waitFor(() => {
+      expect(updateMember).toHaveBeenCalledWith("n1", guest.userId, "editor");
+      expect(role().disabled).toBe(false);
+      expect(role().value).toBe("editor");
+    });
+    await finishPendingRead();
+
+    expect(role().value).toBe("editor");
+  });
+
+  it("keeps a member removed if a member read started before the removal resolves last", async () => {
+    vi.mocked(removeMember).mockResolvedValue(undefined);
+    const { dialog, finishPendingRead } = await mountWithPendingMemberRead();
+    const role = () => queryByRole(dialog, "combobox", { name: "蓮の権限" });
+
+    fireEvent.click(getByRole(dialog, "button", { name: "外す" }));
+    await findByRole(dialog, "button", { name: "やめる" });
+    fireEvent.click(getByRole(dialog, "button", { name: "外す" }));
+    await waitFor(() => {
+      expect(removeMember).toHaveBeenCalledWith("n1", guest.userId);
+      expect(role()).toBeNull();
+    });
+    await finishPendingRead();
+
+    expect(role()).toBeNull();
   });
 
   it("reports an unknown email and updates or removes existing members", async () => {

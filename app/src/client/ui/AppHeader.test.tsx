@@ -1,5 +1,12 @@
 // @vitest-environment happy-dom
-import { fireEvent, getByRole, getByText, queryByRole, waitFor } from "@testing-library/dom";
+import {
+  findByRole,
+  fireEvent,
+  getByRole,
+  getByText,
+  queryByRole,
+  waitFor,
+} from "@testing-library/dom";
 import type { Window as HappyWindow } from "happy-dom";
 import { render } from "hono/jsx/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -163,4 +170,42 @@ describe("AppHeader and Breadcrumb", () => {
     expect(current.getAttribute("aria-current")).toBe("page");
     expect(current.classList.contains("z-breadcrumb-title")).toBe(true);
   });
+});
+
+it("closes the previous menu on opening another and restores focus on Escape", async () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  try {
+    render(
+      <AppHeader
+        lead={<span>Zedi</span>}
+        onOpenSearch={vi.fn()}
+        menu={{ items: [] }}
+        user={{ name: "葵", email: "a@example.test", online: true, onSignOut: vi.fn() }}
+      />,
+      container,
+    );
+    const appTrigger = getByRole(container, "button", { name: "移動先のメニュー" });
+    const accountTrigger = getByRole(container, "button", { name: "アカウント" });
+    fireEvent.click(appTrigger);
+    await findByRole(container, "dialog", { name: "移動先" });
+    expect(appTrigger.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.click(accountTrigger);
+
+    const account = await findByRole(container, "dialog", { name: "アカウント" });
+    expect(accountTrigger.getAttribute("aria-expanded")).toBe("true");
+    expect(appTrigger.getAttribute("aria-expanded")).toBe("false");
+    expect(queryByRole(container, "dialog", { name: "移動先" })).toBeNull();
+
+    const signOut = getByRole(account, "button", { name: "サインアウト" });
+    signOut.focus();
+    fireEvent.keyDown(signOut, { key: "Escape" });
+
+    await waitFor(() => expect(accountTrigger.getAttribute("aria-expanded")).toBe("false"));
+    expect(queryByRole(container, "dialog")).toBeNull();
+    expect(document.activeElement).toBe(accountTrigger);
+  } finally {
+    container.remove();
+  }
 });

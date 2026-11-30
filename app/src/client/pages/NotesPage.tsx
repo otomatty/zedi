@@ -87,7 +87,7 @@ export function NotesPage({ noteId, note, tag, onShare, onCreate }: NotesPagePro
     enabled: !tag,
   });
   const { items, pendingCount } = useMemo(() => {
-    const pending = allPending
+    const pending = (tag ? [] : allPending)
       .filter((page) => page.noteId === noteId)
       .map((page) => ({ ...pendingPageDetail(page), pending: true }));
     const serverItems = [
