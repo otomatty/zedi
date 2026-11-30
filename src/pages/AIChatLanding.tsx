@@ -83,7 +83,7 @@ export default function AIChatLanding() {
       </div>
 
       {/* Recent chats (scrollable, capped height so the input area keeps vertical balance) / 履歴は高さ制限付きでスクロール */}
-      <div className="scrollbar-none bg-background max-h-[min(42vh,320px)] min-h-0 shrink-0 overflow-y-auto">
+      <div className="bg-background max-h-[min(42vh,320px)] min-h-0 shrink-0 scrollbar-none overflow-y-auto">
         <Container className="mx-auto max-w-2xl pb-8">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
