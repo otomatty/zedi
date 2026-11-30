@@ -1,3 +1,4 @@
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import { useEffect, useId, useRef, type Child, type PropsWithChildren } from "hono/jsx/dom";
 import { IconButton } from "./IconButton";
 
@@ -10,7 +11,14 @@ type DialogProps = PropsWithChildren<{
 }>;
 
 /** Opens a labelled native modal controlled by its caller. / 呼び出し側が開閉を制御する、名前付きのネイティブモーダル。 */
-export function Dialog({ open, title, description, onClose, children, footer }: DialogProps) {
+export function Dialog({
+  open,
+  title,
+  description,
+  onClose,
+  children,
+  footer,
+}: DialogProps): JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const id = useId();
 

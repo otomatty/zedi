@@ -1,3 +1,4 @@
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import { Icon, type IconName } from "./Icon";
 
 interface IconButtonProps {
@@ -21,7 +22,7 @@ export function IconButton({
   expanded,
   haspopup,
   variant = "ghost",
-}: IconButtonProps) {
+}: IconButtonProps): JSX.Element {
   return (
     <button
       type="button"

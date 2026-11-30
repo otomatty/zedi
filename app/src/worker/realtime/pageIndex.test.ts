@@ -64,9 +64,7 @@ describe("extractPageIndex", () => {
     ]);
     paragraph.insert(0, [text]);
 
-    expect(extractPageIndex(buildDoc(paragraph)).tags).toEqual([
-      { key: "zebra", tag: "Zebra" },
-    ]);
+    expect(extractPageIndex(buildDoc(paragraph)).tags).toEqual([{ key: "zebra", tag: "Zebra" }]);
   });
 
   it.each(["https://example.com/card.png", "/uploads/card.png"])(

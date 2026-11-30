@@ -94,7 +94,9 @@ describe("note and page APIs", () => {
       vi.fn(async () => new Response(null, { status: 204 })),
     );
     await expect(call()).resolves.toBeUndefined();
-    const [actualUrl, init] = vi.mocked(fetch).mock.calls[0]!;
+    const fetchCall = vi.mocked(fetch).mock.calls[0];
+    if (!fetchCall) throw new Error("Expected the API write to call fetch");
+    const [actualUrl, init] = fetchCall;
     expect(actualUrl).toBe(url);
     expect(init?.method).toBe(method);
     expect(init?.body).toBe(body && JSON.stringify(body));

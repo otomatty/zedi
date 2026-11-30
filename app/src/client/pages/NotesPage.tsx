@@ -1,3 +1,4 @@
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import { useEffect, useMemo, useRef, useState } from "hono/jsx/dom";
 import type { PageListItem, PageListResponse } from "../../shared/types";
 import { fetchPageList, fetchPinnedPages, fetchTags, type NoteDetail } from "../api";
@@ -68,7 +69,7 @@ interface NotesPageProps {
 }
 
 /** Shows the pages of a note in cards or rows. / ノート内のページをカードまたはリストで表示する。 */
-export function NotesPage({ noteId, note, tag, onShare, onCreate }: NotesPageProps) {
+export function NotesPage({ noteId, note, tag, onShare, onCreate }: NotesPageProps): JSX.Element {
   const [view, setView] = useState<"grid" | "list">("grid");
   const sentinel = useRef<HTMLDivElement>(null);
   const allPending = usePendingPages();

@@ -1,7 +1,9 @@
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import { Avatar } from "./Avatar";
 import { Button, LinkButton } from "./Button";
 import { usePopover } from "./usePopover";
 
+/** Account details and actions shown in the header. */
 export interface AccountMenuProps {
   name: string;
   email: string;
@@ -19,7 +21,7 @@ export function AccountMenu({
   online,
   signingOut,
   onSignOut,
-}: AccountMenuProps) {
+}: AccountMenuProps): JSX.Element {
   const { open, close, toggle, rootRef } = usePopover();
   return (
     <div class="z-app-menu" ref={rootRef}>

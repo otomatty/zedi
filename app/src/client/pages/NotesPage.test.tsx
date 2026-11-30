@@ -138,7 +138,8 @@ describe("NotesPage", () => {
     await waitFor(() => expect(observe).toHaveBeenCalledWith(sentinel));
     expect(queryByRole(container, "button", { name: "続きを読み込む" })).toBeNull();
 
-    const intersect = callbacks.at(-1)!;
+    const intersect = callbacks.at(-1);
+    if (!intersect) throw new Error("Expected the page list to register an intersection observer");
     intersect([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver);
     expect(fetchPageList).toHaveBeenCalledTimes(1);
     intersect([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);

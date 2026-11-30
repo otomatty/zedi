@@ -171,8 +171,13 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
   const ready = page.status === "success";
   const noteIdRef = useRef(noteId);
   const userRef = useRef({ name: userName, color: userColor });
-  noteIdRef.current = noteId;
-  userRef.current = { name: userName, color: userColor };
+  useLayoutEffect(() => {
+    noteIdRef.current = noteId;
+  }, [noteId]);
+
+  useLayoutEffect(() => {
+    userRef.current = { name: userName, color: userColor };
+  }, [userName, userColor]);
 
   // Own the editor from the DOM commit through its cleanup, even across rapid renders.
   useLayoutEffect(() => {

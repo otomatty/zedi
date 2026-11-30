@@ -1,3 +1,4 @@
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
 const cloudPath = "M7 18a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.7 1.2A3.5 3.5 0 0 1 17 18z";
 
 const glyphs = {
@@ -141,10 +142,11 @@ const glyphs = {
   ),
 };
 
+/** Names of the available decorative icons. */
 export type IconName = keyof typeof glyphs;
 
 /** Draws a decorative icon in the surrounding text color. / 周囲の文字色で装飾アイコンを描画する。 */
-export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }): JSX.Element {
   return (
     <svg
       class="z-icon"
@@ -164,7 +166,7 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 /** Renders the decorative Zedi bracket mark. / Zedi の装飾用ブラケットマークを表示する。 */
-export function BrandMark() {
+export function BrandMark(): JSX.Element {
   return (
     <svg class="z-brand-mark" width="30" height="30" viewBox="0 0 28 28" aria-hidden="true">
       <rect width="28" height="28" rx="7" fill="var(--ink)" />

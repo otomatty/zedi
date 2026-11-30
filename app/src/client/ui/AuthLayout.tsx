@@ -1,3 +1,4 @@
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import type { PropsWithChildren } from "hono/jsx/dom";
 import { BrandMark, Icon } from "./Icon";
 
@@ -53,7 +54,7 @@ function AuthIllustration() {
 }
 
 /** Shares the authentication introduction and progress. / 認証画面で紹介と進行状況を共用する。 */
-export function AuthLayout({ step, children }: PropsWithChildren<{ step: AuthStep }>) {
+export function AuthLayout({ step, children }: PropsWithChildren<{ step: AuthStep }>): JSX.Element {
   const current = authSteps.findIndex(({ id }) => id === step);
 
   return (

@@ -5,7 +5,7 @@ export function parseExcerpt(preview: string): Segment[] {
   const segments: Segment[] = [];
   let offset = 0;
   for (const match of preview.matchAll(
-    /\[\[([^\[\]\r\n]+)\]\]|(?<![\p{L}\p{N}_-])#[\p{L}\p{N}_-]+/gu,
+    /\[\[([^\][\r\n]+)\]\]|(?<![\p{L}\p{N}_-])#[\p{L}\p{N}_-]+/gu,
   )) {
     if (match.index > offset) {
       segments.push({ kind: "text", text: preview.slice(offset, match.index) });

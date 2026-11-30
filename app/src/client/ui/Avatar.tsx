@@ -1,3 +1,4 @@
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
 interface Person {
   name: string;
   color?: string;
@@ -17,7 +18,7 @@ export function Avatar({
   color,
   size = 28,
   label = name,
-}: Person & { size?: number; label?: string }) {
+}: Person & { size?: number; label?: string }): JSX.Element {
   return (
     <span
       class="z-avatar"
@@ -39,7 +40,7 @@ export function AvatarStack({
   people: Person[];
   max?: number;
   label?: string;
-}) {
+}): JSX.Element {
   const visible = people.slice(0, Math.max(0, max));
   const overflow = people.length - visible.length;
   return (

@@ -74,34 +74,37 @@ const memberUrl = (noteId: string, userId: string) =>
 const pageUrl = (id: string) => `/api/pages/${encodeURIComponent(id)}`;
 
 /** Notes the caller owns or has joined. / 所有・参加しているノート。 */
-export const fetchNotes = () => request<NoteListResponse>("/api/notes");
+export const fetchNotes = (): Promise<NoteListResponse> => request<NoteListResponse>("/api/notes");
 
 /** Reads the note, including visibility and role. / 公開範囲と権限を含むノート情報を読む。 */
-export const fetchNote = (id: string) => request<NoteDetail>(noteUrl(id));
+export const fetchNote = (id: string): Promise<NoteDetail> => request<NoteDetail>(noteUrl(id));
 
 /** Changes the note's visibility. / ノートの公開範囲を変更する。 */
-export const setNoteVisibility = (id: string, visibility: NoteVisibility) =>
+export const setNoteVisibility = (id: string, visibility: NoteVisibility): Promise<void> =>
   write(noteUrl(id), "PATCH", { visibility });
 
 /** Lists the note's members, including the owner. / オーナーを含むノートのメンバーを読む。 */
-export const fetchMembers = (id: string) => request<MemberListResponse>(`${noteUrl(id)}/members`);
+export const fetchMembers = (id: string): Promise<MemberListResponse> =>
+  request<MemberListResponse>(`${noteUrl(id)}/members`);
 
 /** Adds or updates a member by email. / メールアドレスでメンバーを招待・更新する。 */
-export const inviteMember = (id: string, email: string, role: MemberRole) =>
+export const inviteMember = (id: string, email: string, role: MemberRole): Promise<void> =>
   write(`${noteUrl(id)}/members`, "POST", { email, role });
 
 /** Changes a member's role. / メンバーの権限を変更する。 */
-export const updateMember = (id: string, userId: string, role: MemberRole) =>
+export const updateMember = (id: string, userId: string, role: MemberRole): Promise<void> =>
   write(memberUrl(id, userId), "PATCH", { role });
 
 /** Removes a member. / メンバーを外す。 */
-export const removeMember = (id: string, userId: string) => write(memberUrl(id, userId), "DELETE");
+export const removeMember = (id: string, userId: string): Promise<void> =>
+  write(memberUrl(id, userId), "DELETE");
 
 /** Lists a note's tags with page counts. / ノートのタグとページ数を読む。 */
-export const fetchTags = (id: string) => request<TagListResponse>(`${noteUrl(id)}/tags`);
+export const fetchTags = (id: string): Promise<TagListResponse> =>
+  request<TagListResponse>(`${noteUrl(id)}/tags`);
 
 /** Lists the note's pinned pages. / ピン留めしたページを読む。 */
-export const fetchPinnedPages = (id: string) =>
+export const fetchPinnedPages = (id: string): Promise<{ items: PageCard[] }> =>
   request<{ items: PageCard[] }>(`${noteUrl(id)}/pinned`);
 
 /** One keyset page, optionally filtered by tag. / タグで絞り込めるページ一覧を 100 件ずつ読む。 */
@@ -117,11 +120,11 @@ export const fetchPageList = (
 };
 
 /** Changes the page's pinned state. / ページのピン留めを変更する。 */
-export const setPagePinned = (id: string, pinned: boolean) =>
+export const setPagePinned = (id: string, pinned: boolean): Promise<void> =>
   write(pageUrl(id), "PATCH", { pinned });
 
 /** Reads groups of pages related by wiki links. / Wiki リンクでつながるページを読む。 */
-export const fetchConnections = (id: string) =>
+export const fetchConnections = (id: string): Promise<ConnectionsResponse> =>
   request<ConnectionsResponse>(`${pageUrl(id)}/connections`);
 
 /** A page and the caller's role. */

@@ -69,7 +69,8 @@ it("switches readable notes, hides viewer creation, and replaces the titled crea
   router.navigate("/new?title=%E4%BA%88%E5%AE%9A&note=n1");
   await waitFor(() => expect(location.pathname).toMatch(/^\/notes\/[0-9a-f-]{36}$/));
   expect(history.length).toBe(previousLength + 1);
-  const id = location.pathname.split("/").at(-1)!;
+  const id = location.pathname.split("/").at(-1);
+  if (!id) throw new Error("Expected the editor URL to contain a page ID");
   expect(pageOutbox.all()).toMatchObject([{ id, noteId: "n1", title: "予定" }]);
   await waitFor(() =>
     expect(getByRole(root, "navigation", { name: "現在地" }).textContent).toBe("日記 / 予定"),

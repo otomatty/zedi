@@ -76,7 +76,9 @@ export async function changeMember(
 ): Promise<boolean> {
   const statement =
     role === null
-      ? db.prepare("DELETE FROM note_members WHERE note_id = ?1 AND user_id = ?2").bind(noteId, memberId)
+      ? db
+          .prepare("DELETE FROM note_members WHERE note_id = ?1 AND user_id = ?2")
+          .bind(noteId, memberId)
       : db
           .prepare("UPDATE note_members SET role = ?3 WHERE note_id = ?1 AND user_id = ?2")
           .bind(noteId, memberId, role);

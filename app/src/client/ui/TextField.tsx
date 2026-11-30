@@ -7,7 +7,13 @@ type TextFieldProps = JSX.IntrinsicElements["input"] & {
 };
 
 /** Pairs a native input with an optionally visually hidden label. / 入力欄に、視覚的に隠せるラベルを関連付ける。 */
-export function TextField({ id, label, hideLabel, type = "text", ...input }: TextFieldProps) {
+export function TextField({
+  id,
+  label,
+  hideLabel,
+  type = "text",
+  ...input
+}: TextFieldProps): JSX.Element {
   return (
     <div class="z-text-field">
       <label for={id} class={hideLabel ? "z-visually-hidden" : undefined}>

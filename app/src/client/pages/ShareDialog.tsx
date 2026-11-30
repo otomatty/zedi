@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "hono/jsx/dom";
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
+import { useCallback, useEffect, useId, useRef, useState } from "hono/jsx/dom";
 import type { MemberListResponse, NoteVisibility } from "../../shared/types";
 import {
   ApiError,
@@ -82,15 +83,15 @@ export function ShareDialog({
   homeHref: string;
   onClose: () => void;
   onVisibilityChange: (visibility: NoteVisibility) => void;
-}) {
+}): JSX.Element {
   const id = useId();
   const [visibility, setVisibility] = useState(note.visibility);
   const [members, setMembers] = useState<MemberListResponse["items"]>();
   const [membersError, setMembersError] = useState(false);
-  const memberReadSequence = useRef(0);
+  const memberReadSequenceRef = useRef(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const writeInProgress = useRef(false);
+  const writeInProgressRef = useRef(false);
   const emailField = useRef<HTMLInputElement>(null);
   const [inviteRole, setInviteRole] = useState<MemberRole>("viewer");
   const [removeId, setRemoveId] = useState<string>();
@@ -98,23 +99,24 @@ export function ShareDialog({
   const urlField = useRef<HTMLInputElement>(null);
   const shareUrl = new URL(homeHref, location.origin).href;
 
-  const loadMembers = async () => {
-    const read = ++memberReadSequence.current;
+  const noteId = note.id;
+  const loadMembers = useCallback(async () => {
+    const read = ++memberReadSequenceRef.current;
     setMembersError(false);
     try {
-      const { items } = await fetchMembers(note.id);
-      if (read === memberReadSequence.current) setMembers(items);
+      const { items } = await fetchMembers(noteId);
+      if (read === memberReadSequenceRef.current) setMembers(items);
     } catch {
-      if (read === memberReadSequence.current) setMembersError(true);
+      if (read === memberReadSequenceRef.current) setMembersError(true);
     }
-  };
+  }, [noteId]);
   useEffect(() => {
     void loadMembers();
-  }, [note.id]);
+  }, [loadMembers]);
 
   const save = async (operation: () => Promise<void>, message: string, invitation = false) => {
-    if (writeInProgress.current) return;
-    writeInProgress.current = true;
+    if (writeInProgressRef.current) return;
+    writeInProgressRef.current = true;
     setBusy(true);
     setError("");
     try {
@@ -126,7 +128,7 @@ export function ShareDialog({
           : message,
       );
     } finally {
-      writeInProgress.current = false;
+      writeInProgressRef.current = false;
       setBusy(false);
     }
   };
@@ -154,7 +156,7 @@ export function ShareDialog({
     }
   };
   const close = () => {
-    if (!writeInProgress.current) onClose();
+    if (!writeInProgressRef.current) onClose();
   };
   const memberCount = members?.filter(({ role }) => role !== "owner").length;
 

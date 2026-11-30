@@ -1,6 +1,6 @@
 import type { HtmlEscapedString } from "hono/utils/html";
 import { QueryClient, type InfiniteData } from "@tanstack/query-core";
-import { useEffect, useLayoutEffect, useRef, useState } from "hono/jsx/dom";
+import { useCallback, useEffect, useLayoutEffect, useState } from "hono/jsx/dom";
 import type { NoteVisibility, PageListItem, PageListResponse } from "../shared/types";
 import { ApiError, fetchNote, fetchNotes, fetchPage, searchPages, type NoteDetail } from "./api";
 import { lazyPage } from "./lib/lazy";
@@ -77,17 +77,17 @@ async function searchWithFallback(noteId: string, query: string) {
 /** Sends pages created offline at start-up and whenever the connection comes back. */
 function usePendingPageSync() {
   const [refused, setRefused] = useState<string[]>([]);
-  const sync = async () => {
+  const sync = useCallback(async () => {
     const result = await syncPendingPages(queryClient);
     if (result.refused.length) setRefused(result.refused.map((page) => page.title));
-  };
+  }, []);
 
   useEffect(() => {
     const onOnline = () => void sync();
     onOnline();
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
-  }, []);
+  }, [sync]);
 
   return { refused, sync };
 }
@@ -142,19 +142,20 @@ function Shell({ me }: { me: Me }) {
     queryKey: ["page", pageId],
     enabled: !!pageId,
     queryFn: () => {
-      const pending = pageOutbox.get(pageId!);
-      return pending ? Promise.resolve(pendingPageDetail(pending)) : fetchPage(pageId!);
+      if (!pageId) throw new Error("A page ID is required to load a page");
+      const pending = pageOutbox.get(pageId);
+      return pending ? Promise.resolve(pendingPageDetail(pending)) : fetchPage(pageId);
     },
   });
   const page = pageQuery.data?.id === pageId ? pageQuery.data : undefined;
   const params = new URLSearchParams(location.search);
-  const previousNote = useRef(me.defaultNoteId);
+  const [previousNoteId, setPreviousNoteId] = useState(me.defaultNoteId);
   const activeNoteId = page?.noteId ?? route?.params.noteId ?? me.defaultNoteId;
   const newRoute = route?.value === "new";
-  const noteId = newRoute ? params.get("note") || previousNote.current : activeNoteId;
+  const noteId = newRoute ? params.get("note") || previousNoteId : activeNoteId;
   useLayoutEffect(() => {
     if (!newRoute && router.current() === route) {
-      previousNote.current = activeNoteId;
+      setPreviousNoteId(activeNoteId);
       setShareNoteId(undefined);
     }
   }, [route, activeNoteId, newRoute]);
@@ -193,12 +194,15 @@ function Shell({ me }: { me: Me }) {
     }
   };
 
-  const create = (title: string, replace = false) => {
-    const id = crypto.randomUUID();
-    pageOutbox.add({ id, noteId, title, createdAt: Date.now() });
-    router.navigate(`/notes/${id}`, { replace });
-    void sync();
-  };
+  const create = useCallback(
+    (title: string, replace = false) => {
+      const id = crypto.randomUUID();
+      pageOutbox.add({ id, noteId, title, createdAt: Date.now() });
+      router.navigate(`/notes/${id}`, { replace });
+      void sync();
+    },
+    [noteId, sync],
+  );
   const newTitle = params.get("title")?.trim() ?? "";
   useEffect(() => {
     // Effects can run after a newer navigation has already replaced this route.
@@ -211,7 +215,7 @@ function Shell({ me }: { me: Me }) {
     ) {
       create(newTitle, true);
     }
-  }, [route, newRoute, noteId, canCreate, newTitle]);
+  }, [route, newRoute, canCreate, newTitle, create]);
 
   const createUntitled = () => {
     const time = new Intl.DateTimeFormat("ja-JP", { timeStyle: "medium" }).format(new Date());

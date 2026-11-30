@@ -1,3 +1,4 @@
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import "./Chip.css";
 
 type ChipProps = {
@@ -9,7 +10,7 @@ type ChipProps = {
 );
 
 /** Renders a filter or an informational chip. / 絞り込みや情報表示のチップ。 */
-export function Chip({ label, count, pressed, onClick, tone = "filled" }: ChipProps) {
+export function Chip({ label, count, pressed, onClick, tone = "filled" }: ChipProps): JSX.Element {
   const content = (
     <>
       {label}

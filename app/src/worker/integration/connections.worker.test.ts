@@ -11,10 +11,11 @@ async function account(label: string) {
   const email = uniqueEmail(label);
   const cookie = await signIn(email);
   const { user, defaultNoteId } = await me(cookie);
-  const { name } = (await env.DB.prepare("SELECT name FROM user WHERE id = ?")
+  const row = await env.DB.prepare("SELECT name FROM user WHERE id = ?")
     .bind(user.id)
-    .first<{ name: string }>())!;
-  return { email, cookie, id: user.id, noteId: defaultNoteId, name };
+    .first<{ name: string }>();
+  if (!row) throw new Error(`Expected a database user for ${user.id}`);
+  return { email, cookie, id: user.id, noteId: defaultNoteId, name: row.name };
 }
 
 async function createNote(ownerId: string, title: string, visibility = "private") {
@@ -143,7 +144,12 @@ describe("notes and members", () => {
     const path = `/api/notes/${owner.noteId}/members`;
     const memberPath = `${path}/${member.id}`;
     const ownerItem = { userId: owner.id, email: owner.email, name: owner.name, role: "owner" };
-    const memberItem = { userId: member.id, email: member.email, name: member.name, role: "viewer" };
+    const memberItem = {
+      userId: member.id,
+      email: member.email,
+      name: member.name,
+      role: "viewer",
+    };
     await addMember(owner.noteId, owner.cookie, member.email, "viewer");
 
     expect(await read(path, owner.cookie)).toEqual({ items: [ownerItem, memberItem] });
@@ -178,10 +184,12 @@ describe("notes and members", () => {
     expect((await api(`${path}/${outsider.id}`, owner.cookie, patch)).status).toBe(404);
     expect((await api(`${path}/${outsider.id}`, owner.cookie, remove)).status).toBe(404);
     expect(
-      (await api(`${path}/${editor.id}`, owner.cookie, {
-        method: "PATCH",
-        body: { role: "owner" },
-      })).status,
+      (
+        await api(`${path}/${editor.id}`, owner.cookie, {
+          method: "PATCH",
+          body: { role: "owner" },
+        })
+      ).status,
     ).toBe(400);
   });
 });
@@ -216,9 +224,9 @@ describe("tags and pinned pages", () => {
       items: [{ id: second }],
       total: 2,
     });
-    expect(typeof page1.nextCursor).toBe("string");
+    if (typeof page1.nextCursor !== "string") throw new Error("Expected a next-page cursor");
     const page2 = await read<PageList>(
-      `${filter}&cursor=${encodeURIComponent(page1.nextCursor!)}`,
+      `${filter}&cursor=${encodeURIComponent(page1.nextCursor)}`,
       owner.cookie,
     );
     expect(page2).toMatchObject({ items: [{ id: first }], total: 2, nextCursor: null });
@@ -328,21 +336,26 @@ describe("page connections", () => {
       headers: { upgrade: "websocket", origin: BASE, cookie: owner.cookie },
     });
     expect(res.status).toBe(101);
-    const socket = res.webSocket!;
+    const socket = res.webSocket;
+    if (!socket) throw new Error("Expected a WebSocket from the room upgrade");
     socket.accept();
     const stub = await getServerByName(env.PageRoom as DurableObjectNamespace<PageRoom>, id);
     const doc = new Y.Doc();
     const fragment = doc.getXmlFragment("default");
 
-    async function save(
+    const save = async (
       title: string,
       tag: string,
-      { imageUrl, overLimit, unmarkTag }: {
+      {
+        imageUrl,
+        overLimit,
+        unmarkTag,
+      }: {
         imageUrl?: string;
         overLimit?: boolean;
         unmarkTag?: boolean;
       } = {},
-    ) {
+    ) => {
       const paragraph = new Y.XmlElement("paragraph");
       const link = new Y.XmlElement("wikiLink");
       link.setAttribute("title", title);
@@ -381,7 +394,7 @@ describe("page connections", () => {
         )
         .toBe(fragment.toString());
       await runInDurableObject(stub, (room) => room.onSave());
-    }
+    };
 
     async function stored() {
       const page = await env.DB.prepare(
@@ -420,8 +433,12 @@ describe("page connections", () => {
           { note_id: owner.noteId, target_key: "link 499", target_title: "Link 499" },
         ]),
       );
-      expect(replacement.links).not.toContainEqual(expect.objectContaining({ target_key: "zèbre" }));
-      expect(replacement.links).not.toContainEqual(expect.objectContaining({ target_key: "link 500" }));
+      expect(replacement.links).not.toContainEqual(
+        expect.objectContaining({ target_key: "zèbre" }),
+      );
+      expect(replacement.links).not.toContainEqual(
+        expect.objectContaining({ target_key: "link 500" }),
+      );
       expect(replacement.tags).toHaveLength(200);
       expect(replacement.tags).toEqual(
         expect.arrayContaining([

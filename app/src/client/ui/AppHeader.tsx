@@ -1,3 +1,4 @@
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import type { Child } from "hono/jsx/dom";
 import { useMemo, useSyncExternalStore } from "hono/jsx/dom";
 import { AppMenu, type AppMenuProps } from "./AppMenu";
@@ -27,7 +28,7 @@ export function AppHeader({
   compactNewPage = false,
   menu,
   user,
-}: AppHeaderProps) {
+}: AppHeaderProps): JSX.Element {
   const viewport = useMemo(() => {
     const query = window.matchMedia(compactNewPage ? "(max-width: 1280px)" : "(max-width: 640px)");
     return {
@@ -68,7 +69,7 @@ interface BreadcrumbItem {
 }
 
 /** Shows the path to the current location with links where available. / リンクを添えて現在地までの経路を表示する。 */
-export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
+export function Breadcrumb({ items }: { items: BreadcrumbItem[] }): JSX.Element {
   return (
     <nav class="z-breadcrumb" aria-label="現在地">
       {items.map(({ label, href, color }, index) => {

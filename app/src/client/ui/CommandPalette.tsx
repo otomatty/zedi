@@ -64,6 +64,8 @@ export function CommandPalette<T extends PaletteItem>(
   const selected = visible[activeIndex];
   const preview = props.showPreview && selected && !selected.command ? selected : undefined;
   const optionId = (index: number) => `${baseId}-opt-${index}`;
+  const activeOptionId = selected ? optionId(activeIndex) : undefined;
+  const selectedId = selected?.id;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -74,10 +76,10 @@ export function CommandPalette<T extends PaletteItem>(
   }, [props.open]);
 
   useEffect(() => {
-    if (selected) {
-      document.getElementById(optionId(activeIndex))?.scrollIntoView?.({ block: "nearest" });
+    if (activeOptionId) {
+      document.getElementById(activeOptionId)?.scrollIntoView?.({ block: "nearest" });
     }
-  }, [activeIndex, selected?.id]);
+  }, [activeOptionId, selectedId]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.isComposing) return;
@@ -145,7 +147,7 @@ export function CommandPalette<T extends PaletteItem>(
           aria-expanded="true"
           aria-autocomplete="list"
           aria-controls={`${baseId}-list`}
-          aria-activedescendant={selected ? optionId(activeIndex) : undefined}
+          aria-activedescendant={activeOptionId}
           placeholder={props.placeholder ?? "ページを検索…"}
           value={query}
           onInput={(event: Event) => {
@@ -163,7 +165,7 @@ export function CommandPalette<T extends PaletteItem>(
         )}
         <Kbd>Esc</Kbd>
       </div>
-      <div class={`palette-content${props.showPreview ? " palette-content-with-preview" : ""}`}>
+      <div class={`palette-content${props.showPreview ? "palette-content-with-preview" : ""}`}>
         <div class="palette-results">
           {props.message && (
             <p class="palette-message" role="status">

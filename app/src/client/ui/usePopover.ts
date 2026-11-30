@@ -1,7 +1,12 @@
-import { useLayoutEffect, useRef, useState } from "hono/jsx/dom";
+import { useLayoutEffect, useRef, useState, type RefObject } from "hono/jsx/dom";
 
 /** Handles dismissal for header popovers. / ヘッダーのポップオーバーの開閉を扱う。 */
-export function usePopover(defaultOpen = false) {
+export function usePopover(defaultOpen = false): {
+  open: boolean;
+  rootRef: RefObject<HTMLDivElement | null>;
+  close: () => void;
+  toggle: () => void;
+} {
   const [open, setOpen] = useState(defaultOpen);
   const rootRef = useRef<HTMLDivElement>(null);
 

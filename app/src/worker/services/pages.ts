@@ -3,7 +3,7 @@ import { chunkForParams } from "../db/chunk";
 import type { PageCursor } from "../db/cursor";
 import type { SearchPlan } from "../db/searchPlan";
 import { normalizePageKey } from "../realtime/pageIndex";
-import { addCost, firstWithCost, type D1Cost } from "./cost";
+import { addCost, type D1Cost } from "./cost";
 
 export { newCost, type D1Cost } from "./cost";
 
@@ -11,6 +11,7 @@ export { newCost, type D1Cost } from "./cost";
 export const pageCardColumns =
   "p.id, p.title, p.preview, p.updated_at AS updatedAt, p.pinned_at IS NOT NULL AS pinned, p.thumbnail_url AS thumbnailUrl";
 
+/** Page card fields as returned by SQLite. */
 export type PageCardRow = Omit<PageCard, "pinned"> & { pinned: number };
 
 /** Converts the SQLite pin flag to a JSON boolean. / SQLite のピン留めフラグを JSON の真偽値にする。 */
@@ -57,9 +58,11 @@ export async function listPages(
       .prepare("SELECT COUNT(*) AS total FROM page_tags WHERE note_id = ? AND tag_key = ?")
       .bind(noteId, tagKey);
     const [pageRows, counts] = await db.batch([statement, count]);
+    const countRow = counts?.results[0] as { total: number } | undefined;
+    if (!pageRows || !counts || !countRow) throw new Error("Missing results for the tag page list");
     result = pageRows as D1Result<PageCardRow>;
-    addCost(cost, counts!.meta);
-    filteredTotal = (counts!.results[0] as { total: number }).total;
+    addCost(cost, counts.meta);
+    filteredTotal = countRow.total;
   }
   addCost(cost, result.meta);
   const items = result.results.slice(0, limit).map(toPageCard);
@@ -140,7 +143,11 @@ export async function searchPages(
 }
 
 /** Lists the most-used tags within one note. / ノート内で利用ページ数の多いタグを一覧する。 */
-export async function listTags(db: D1Database, noteId: string, cost: D1Cost): Promise<TagListResponse> {
+export async function listTags(
+  db: D1Database,
+  noteId: string,
+  cost: D1Cost,
+): Promise<TagListResponse> {
   const result = await db
     .prepare(
       `SELECT MIN(tag) AS tag, tag_key AS key, COUNT(*) AS count FROM page_tags
@@ -153,7 +160,11 @@ export async function listTags(db: D1Database, noteId: string, cost: D1Cost): Pr
 }
 
 /** Lists cards by most recent pin. / ピン留めの新しい順にカードを一覧する。 */
-export async function listPinnedPages(db: D1Database, noteId: string, cost: D1Cost): Promise<PageCard[]> {
+export async function listPinnedPages(
+  db: D1Database,
+  noteId: string,
+  cost: D1Cost,
+): Promise<PageCard[]> {
   const result = await db
     .prepare(
       `SELECT ${pageCardColumns} FROM pages p WHERE p.note_id = ? AND p.pinned_at IS NOT NULL

@@ -143,7 +143,8 @@ describe("EditorPage", () => {
     render(<EditorPage id="p1" defaultNoteId="n1" headerActions={header} user={user} />);
 
     await within(header).findByRole("img", { name: "葵" });
-    const awareness = room.awareness!;
+    const awareness = room.awareness;
+    if (!awareness) throw new Error("Expected the editor to initialize room awareness");
     expect(awareness.getLocalState()?.user).toEqual({
       name: "葵",
       color: expect.stringMatching(/^#[0-9a-f]{6}$/i),
@@ -164,7 +165,8 @@ describe("EditorPage", () => {
     render(<EditorPage id="p1" defaultNoteId="n1" headerActions={header} user={user} />);
 
     await within(header).findByRole("img", { name: "葵" });
-    const awareness = room.awareness!;
+    const awareness = room.awareness;
+    if (!awareness) throw new Error("Expected the editor to initialize room awareness");
     const self = awareness.getLocalState()?.user as { name: string; color: string };
     const peer = { name: "葵", color: "#123abc" };
     const otherPeer = { name: "蓮", color: "#123abc" };

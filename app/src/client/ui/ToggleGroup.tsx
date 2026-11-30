@@ -1,3 +1,4 @@
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import { Icon, type IconName } from "./Icon";
 
 interface ToggleGroupProps<T extends string> {
@@ -13,7 +14,7 @@ export function ToggleGroup<T extends string>({
   value,
   options,
   onChange,
-}: ToggleGroupProps<T>) {
+}: ToggleGroupProps<T>): JSX.Element {
   return (
     <div class="z-toggle-group" role="group" aria-label={label}>
       {options.map((option) => {

@@ -19,7 +19,7 @@ export function Button({
   type = "button",
   children,
   ...attributes
-}: ButtonProps) {
+}: ButtonProps): JSX.Element {
   // Hono treats boolean props as HTML flags, whereas ARIA needs the string value.
   for (const name of Object.keys(attributes)) {
     const value = attributes[name];
@@ -40,7 +40,7 @@ export function LinkButton({
   size = "md",
   icon,
   children,
-}: LinkButtonProps) {
+}: LinkButtonProps): JSX.Element {
   return (
     <a href={href} class={`z-button z-button-${variant} z-button-${size}`}>
       {icon && <Icon name={icon} />}

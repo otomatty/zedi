@@ -1,8 +1,10 @@
+import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import { usePopover } from "./usePopover";
 import { Avatar } from "./Avatar";
 import { Icon, type IconName } from "./Icon";
 import { IconButton } from "./IconButton";
 
+/** A destination in the launcher. */
 export interface AppMenuItem {
   href: string;
   label: string;
@@ -11,6 +13,7 @@ export interface AppMenuItem {
   current?: boolean;
 }
 
+/** A note and the details used to identify it in the launcher. */
 export interface AppMenuNote {
   href: string;
   label: string;
@@ -20,6 +23,7 @@ export interface AppMenuNote {
   sharedBy?: string;
 }
 
+/** Destinations and notes available from the launcher. */
 export interface AppMenuProps {
   items: AppMenuItem[];
   notes?: AppMenuNote[];
@@ -35,7 +39,7 @@ export function AppMenu({
   newNoteHref,
   allNotesHref,
   defaultOpen = false,
-}: AppMenuProps) {
+}: AppMenuProps): JSX.Element {
   const { open, close, toggle, rootRef } = usePopover(defaultOpen);
   return (
     <div class="z-app-menu" ref={rootRef}>
