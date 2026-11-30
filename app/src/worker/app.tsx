@@ -9,13 +9,25 @@ import { createSseStream, mockMarkdownTokens, mockTokens } from "./mockStream";
 import { secondFactorRoutes } from "./secondFactor/routes";
 import { currentSession } from "./secondFactor/session";
 import { canEdit, getNoteAccess, getPageAccess } from "./services/access";
-import { getDefaultNoteId, getNote, setNoteVisibility, upsertMember } from "./services/notes";
+import {
+  changeMember,
+  getDefaultNoteId,
+  getNote,
+  listMembers,
+  listNotes,
+  setNoteVisibility,
+  upsertMember,
+} from "./services/notes";
 import {
   createPage,
+  getConnections,
   listPages,
+  listPinnedPages,
+  listTags,
   newCost,
   searchPages,
   seedPages,
+  setPagePinned,
   type D1Cost,
 } from "./services/pages";
 
@@ -132,6 +144,13 @@ export function createApp({
     return c.json({ user, defaultNoteId });
   });
 
+  api.get("/notes", async (c) => {
+    const cost = newCost();
+    const notes = await listNotes(c.env.DB, c.get("user").id, cost);
+    withCost(c, cost);
+    return c.json(notes);
+  });
+
   api.get("/notes/:noteId", async (c) => {
     const note = await getNote(c.env.DB, c.get("user").id, c.req.param("noteId"));
     return note ? c.json(note) : c.notFound();
@@ -159,14 +178,49 @@ export function createApp({
     const cost = newCost();
     const access = await getNoteAccess(c.env.DB, c.get("user").id, c.req.param("noteId"), cost);
     if (!access) return c.notFound();
-    const { items, next } = await listPages(c.env.DB, access.noteId, cursor, limit, cost);
+    const { items, next, filteredTotal } = await listPages(
+      c.env.DB,
+      access.noteId,
+      cursor,
+      limit,
+      cost,
+      c.req.query("tag"),
+    );
     withCost(c, cost);
     return c.json({
       items,
       nextCursor: next ? encodeCursor(next) : null,
-      total: access.pageCount,
+      total: filteredTotal ?? access.pageCount,
       role: access.role,
     });
+  });
+
+  api.get("/notes/:noteId/tags", async (c) => {
+    const cost = newCost();
+    const access = await getNoteAccess(c.env.DB, c.get("user").id, c.req.param("noteId"), cost);
+    if (!access) return c.notFound();
+    const tags = await listTags(c.env.DB, access.noteId, cost);
+    withCost(c, cost);
+    return c.json(tags);
+  });
+
+  api.get("/notes/:noteId/pinned", async (c) => {
+    const cost = newCost();
+    const access = await getNoteAccess(c.env.DB, c.get("user").id, c.req.param("noteId"), cost);
+    if (!access) return c.notFound();
+    const items = await listPinnedPages(c.env.DB, access.noteId, cost);
+    withCost(c, cost);
+    return c.json({ items });
+  });
+
+  api.get("/notes/:noteId/members", async (c) => {
+    const cost = newCost();
+    const access = await getNoteAccess(c.env.DB, c.get("user").id, c.req.param("noteId"), cost);
+    if (!access) return c.notFound();
+    if (access.role !== "owner") return c.json({ error: "forbidden" }, 403);
+    const members = await listMembers(c.env.DB, access.noteId, cost);
+    withCost(c, cost);
+    return c.json(members);
   });
 
   api.post("/notes/:noteId/pages", async (c) => {
@@ -205,11 +259,54 @@ export function createApp({
     return added ? c.body(null, 204) : c.json({ error: "user not found" }, 404);
   });
 
+  api.on(["PATCH", "DELETE"], "/notes/:noteId/members/:userId", async (c) => {
+    const userId = c.get("user").id;
+    const cost = newCost();
+    const access = await getNoteAccess(c.env.DB, userId, c.req.param("noteId"), cost);
+    if (!access) return c.notFound();
+    if (access.role !== "owner") return c.json({ error: "forbidden" }, 403);
+    const memberId = c.req.param("userId");
+    if (memberId === userId) return c.json({ error: "owner cannot be changed" }, 400);
+    let role: "editor" | "viewer" | null = null;
+    if (c.req.method === "PATCH") {
+      const body = await readJsonObject(c);
+      if (body.role !== "editor" && body.role !== "viewer") {
+        return c.json({ error: "invalid role" }, 400);
+      }
+      role = body.role;
+    }
+    const changed = await changeMember(c.env.DB, access.noteId, memberId, role, cost);
+    withCost(c, cost);
+    return changed ? c.body(null, 204) : c.notFound();
+  });
+
   api.get("/pages/:id", async (c) => {
     const cost = newCost();
     const page = await getPageAccess(c.env.DB, c.get("user").id, c.req.param("id"), cost);
     withCost(c, cost);
     return page ? c.json(page) : c.notFound();
+  });
+
+  api.patch("/pages/:id", async (c) => {
+    const userId = c.get("user").id;
+    const cost = newCost();
+    const page = await getPageAccess(c.env.DB, userId, c.req.param("id"), cost);
+    if (!page) return c.notFound();
+    if (!canEdit(page.role)) return c.json({ error: "forbidden" }, 403);
+    const { pinned } = await readJsonObject(c);
+    if (typeof pinned !== "boolean") return c.json({ error: "invalid pinned" }, 400);
+    const changed = await setPagePinned(c.env.DB, page.id, userId, pinned, cost);
+    withCost(c, cost);
+    return changed ? c.body(null, 204) : c.notFound();
+  });
+
+  api.get("/pages/:id/connections", async (c) => {
+    const cost = newCost();
+    const page = await getPageAccess(c.env.DB, c.get("user").id, c.req.param("id"), cost);
+    if (!page) return c.notFound();
+    const connections = await getConnections(c.env.DB, page.id, page.noteId, cost);
+    withCost(c, cost);
+    return c.json(connections);
   });
 
   api.get("/search", async (c) => {

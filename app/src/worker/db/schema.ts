@@ -136,12 +136,56 @@ export const pages = sqliteTable(
       .notNull()
       .references(() => notes.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
+    titleKey: text("title_key").notNull().default(""),
+    pinnedAt: integer("pinned_at", { mode: "timestamp_ms" }),
+    thumbnailUrl: text("thumbnail_url"),
     preview: text("preview").notNull().default(""),
     contentText: text("content_text").notNull().default(""),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
-  (t) => [index("pages_note_recent").on(t.noteId, sql`${t.updatedAt} DESC`, sql`${t.id} DESC`)],
+  (t) => [
+    index("pages_note_recent").on(t.noteId, sql`${t.updatedAt} DESC`, sql`${t.id} DESC`),
+    index("pages_note_title_key").on(t.noteId, t.titleKey),
+  ],
+);
+
+/** Outgoing WikiLinks per page. / ページごとの WikiLink。 */
+export const pageLinks = sqliteTable(
+  "page_links",
+  {
+    sourcePageId: text("source_page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    noteId: text("note_id")
+      .notNull()
+      .references(() => notes.id, { onDelete: "cascade" }),
+    targetKey: text("target_key").notNull(),
+    targetTitle: text("target_title").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.sourcePageId, t.targetKey] }),
+    index("page_links_note_target").on(t.noteId, t.targetKey),
+  ],
+);
+
+/** Tags per page. / ページごとのタグ。 */
+export const pageTags = sqliteTable(
+  "page_tags",
+  {
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    noteId: text("note_id")
+      .notNull()
+      .references(() => notes.id, { onDelete: "cascade" }),
+    tagKey: text("tag_key").notNull(),
+    tag: text("tag").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.pageId, t.tagKey] }),
+    index("page_tags_note_tag").on(t.noteId, t.tagKey),
+  ],
 );
 
 /**

@@ -1,5 +1,6 @@
-import type { NoteRole, NoteVisibility, PageDetail } from "../../shared/types";
+import type { NoteRole, NoteVisibility, PageCard, PageDetail } from "../../shared/types";
 import { firstWithCost, type D1Cost } from "./cost";
+import { pageCardColumns, toPageCard, type PageCardRow } from "./pages";
 
 function accessSql(userId: "?1" | "u.value") {
   return {
@@ -22,7 +23,7 @@ export interface NoteAccess {
 }
 
 /** A page the user can open, with their role in its note. */
-export type PageAccess = PageDetail;
+export type PageAccess = PageCard & Pick<PageDetail, "noteId" | "role">;
 
 /**
  * Resolves the user's role in a note in one indexed query; null when they have no access.
@@ -49,22 +50,23 @@ export function getNoteAccess(
  * Resolves a page and the user's role in its note; null when they have no access.
  * ページと、そのノートでの権限を解決する。アクセス権がなければ null。
  */
-export function getPageAccess(
+export async function getPageAccess(
   db: D1Database,
   userId: string,
   pageId: string,
   cost?: D1Cost,
 ): Promise<PageAccess | null> {
-  return firstWithCost<PageAccess>(
+  const row = await firstWithCost<PageCardRow & Pick<PageDetail, "noteId" | "role">>(
     db
       .prepare(
-        `SELECT p.id, p.note_id AS noteId, p.title, p.preview, p.updated_at AS updatedAt, ${singleUser.role} AS role
+        `SELECT ${pageCardColumns}, p.note_id AS noteId, ${singleUser.role} AS role
        FROM pages p JOIN notes n ON n.id = p.note_id ${singleUser.join}
        WHERE p.id = ?2 AND ${singleUser.where}`,
       )
       .bind(userId, pageId),
     cost,
   );
+  return row ? toPageCard(row) : null;
 }
 
 /**
