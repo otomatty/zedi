@@ -1,20 +1,23 @@
 type Site = readonly [i: number, j: number];
-type Rng = () => number;
+/** A random draw in the half-open interval [0, 1). */
+export type Rng = () => number;
 
-interface LatticeOptions {
+/** Drawing dimensions and the distance between adjacent sites. */
+export interface LatticeOptions {
   width: number;
   height: number;
   spacing: number;
 }
 
-interface LatticePoint {
+/** A grid index and its location in drawing coordinates. */
+export interface LatticePoint {
   site: Site;
   x: number;
   y: number;
 }
 
-/** Rectangle reserved for the logo in the drawing coordinates. */
-interface KeepOut {
+/** Safe rectangle for the illustration in drawing coordinates. */
+export interface NetworkFrame {
   x: number;
   y: number;
   width: number;
@@ -29,12 +32,8 @@ export interface NetworkShape {
 }
 
 /** Dimensions and growth parameters for the triangular network. */
-export interface NetworkOptions extends LatticeOptions {
+interface NetworkOptions extends Pick<LatticeOptions, "width" | "height"> {
   seed: number;
-  count: number;
-  fit: number;
-  keepOut: KeepOut;
-  hubCount: number;
   shape?: NetworkShape;
 }
 
@@ -55,21 +54,17 @@ export interface NetworkEdge {
 }
 
 /** Composition and growth settings for the authentication backdrop. */
-export const NETWORK_DEFAULTS: Readonly<NetworkOptions> = {
+export const NETWORK_DEFAULTS = {
   width: 860,
   height: 800,
-  spacing: 36,
-  seed: 1804,
-  count: 150,
-  fit: 0.74,
-  keepOut: { x: 0, y: 0, width: 210, height: 145 },
-  hubCount: 4,
-};
+  spacing: 24,
+  frame: { x: 60, y: 112, width: 740, height: 630 },
+} as const;
 
 /** Default growth duration, acceleration, and zoom settings. */
 export const NETWORK_MOTION = {
-  duration: 16.5,
-  acceleration: 3,
+  duration: 8.5,
+  acceleration: 4.5,
   stops: 6,
   maxZoom: 3,
 } as const;
@@ -89,7 +84,7 @@ export function mulberry32(seed: number): Rng {
 /** Samples the shape separately from the decisions made during growth. */
 export function shapeFor(seed: number): NetworkShape {
   const rng = mulberry32(seed ^ 0x9e3779b9);
-  return { hubBias: 2 * rng(), tipBias: 0.85 * rng(), extraLinkChance: 0.5 * rng() };
+  return { hubBias: 2 * rng(), tipBias: 0.85 * rng(), extraLinkChance: 0.15 + 0.35 * rng() };
 }
 
 /** The six adjacent sites of a point on the staggered grid. */
@@ -143,45 +138,66 @@ export function selectParent(degrees: readonly number[], rng: Rng, hubBias: numb
   return weights.length - 1;
 }
 
-type Ellipse = Pick<NetworkOptions, "width" | "height" | "fit">;
-
-function ellipseRadius({ x, y }: LatticePoint, { width, height, fit }: Ellipse): number {
-  return Math.hypot((x - width / 2) / ((width * fit) / 2), (y - height / 2) / ((height * fit) / 2));
+function distanceFrom(x: number, y: number) {
+  return (point: LatticePoint) => (point.x - x) ** 2 + (point.y - y) ** 2;
 }
 
-function insideKeepOut({ x, y }: LatticePoint, keepOut: KeepOut): boolean {
-  return (
-    x >= keepOut.x &&
-    x <= keepOut.x + keepOut.width &&
-    y >= keepOut.y &&
-    y <= keepOut.y + keepOut.height
-  );
-}
-
-/** Grows a connected graph on the triangular lattice, starting at the allowed site nearest centre. */
-export function buildNetwork(
-  options: Partial<NetworkOptions> = {},
-  rng = mulberry32(options.seed ?? NETWORK_DEFAULTS.seed),
-): { nodes: NetworkNode[]; edges: NetworkEdge[] } {
-  const settings = { ...NETWORK_DEFAULTS, ...options };
-  const { width, height, spacing, count, keepOut, hubCount } = settings;
-  const { hubBias, tipBias, extraLinkChance } = settings.shape ?? shapeFor(settings.seed);
-  const nodes: NetworkNode[] = [];
-  const edges: NetworkEdge[] = [];
-  if (count <= 0) return { nodes, edges };
-
-  const allowed = latticePoints({ width, height, spacing }).filter(
-    (point) => ellipseRadius(point, settings) <= 1 && !insideKeepOut(point, keepOut),
-  );
-  const distance = ({ x, y }: LatticePoint) => Math.hypot(x - width / 2, y - height / 2);
-  const root = allowed.reduce<LatticePoint | undefined>(
-    (nearest, point) => (nearest && distance(nearest) <= distance(point) ? nearest : point),
+function nearest(points: readonly LatticePoint[], distance: (point: LatticePoint) => number) {
+  return points.reduce<LatticePoint | undefined>(
+    (best, point) => (best && distance(best) <= distance(point) ? best : point),
     undefined,
   );
+}
+
+function componentRoots(unoccupied: ReadonlyMap<string, LatticePoint>, root: LatticePoint) {
+  const unvisited = new Map(unoccupied);
+  const distance = distanceFrom(root.x, root.y);
+  const roots: LatticePoint[] = [];
+  for (const [key, point] of unvisited) {
+    const component = [point];
+    unvisited.delete(key);
+    for (const current of component) {
+      for (const site of latticeNeighbors(current.site)) {
+        const key = site.join();
+        const neighbor = unvisited.get(key);
+        if (neighbor) {
+          component.push(neighbor);
+          unvisited.delete(key);
+        }
+      }
+    }
+    const start = nearest(component, distance);
+    if (start && start !== root) roots.push(start);
+  }
+  return roots.sort((a, b) => distance(a) - distance(b));
+}
+
+/** Occupies every supplied site, opening disconnected components as the graph grows. */
+export function buildNetwork(
+  sites: readonly LatticePoint[],
+  {
+    width = NETWORK_DEFAULTS.width,
+    height = NETWORK_DEFAULTS.height,
+    seed = 1804,
+    shape = shapeFor(seed),
+  }: Partial<NetworkOptions> = {},
+  rng = mulberry32(seed),
+): { nodes: NetworkNode[]; edges: NetworkEdge[] } {
+  const { hubBias, tipBias, extraLinkChance } = shape;
+  const nodes: NetworkNode[] = [];
+  const edges: NetworkEdge[] = [];
+  const unoccupied = new Map(sites.map((point) => [point.site.join(), point]));
+  const root = nearest([...unoccupied.values()], distanceFrom(width / 2, height / 2));
   if (!root) return { nodes, edges };
 
-  const unoccupied = new Map(allowed.map((point) => [point.site.join(), point]));
+  const roots = componentRoots(unoccupied, root);
+  const componentCount = roots.length + 1;
+  const total = unoccupied.size;
+  let nextComponent = 0;
+
   const occupied = new Map<string, NetworkNode>();
+  // Insertion order keeps the newest eligible tip at the end of the frontier.
+  const frontier = new Map<string, { node: NetworkNode; sites: LatticePoint[] }>();
   function addNode(point: LatticePoint): NetworkNode {
     const order = nodes.length;
     const node = { ...point, id: order, order, degree: 0, hub: false };
@@ -189,6 +205,19 @@ export function buildNetwork(
     const key = point.site.join();
     unoccupied.delete(key);
     occupied.set(key, node);
+
+    const sites: LatticePoint[] = [];
+    for (const neighbor of latticeNeighbors(point.site)) {
+      const key = neighbor.join();
+      const available = unoccupied.get(key);
+      if (available) sites.push(available);
+      const candidate = frontier.get(key);
+      if (candidate) {
+        candidate.sites = candidate.sites.filter((site) => site !== point);
+        if (candidate.sites.length === 0) frontier.delete(key);
+      }
+    }
+    if (sites.length > 0) frontier.set(key, { node, sites });
     return node;
   }
 
@@ -198,18 +227,26 @@ export function buildNetwork(
     to.degree++;
   }
 
+  function growFrom(parent: NetworkNode, site: LatticePoint) {
+    const node = addNode(site);
+    connect(parent, node);
+    for (const site of latticeNeighbors(node.site)) {
+      if (node.degree === 3) break;
+      const other = occupied.get(site.join());
+      if (other && other !== parent && rng() < extraLinkChance) connect(other, node);
+    }
+  }
+
   addNode(root);
-  while (nodes.length < count) {
-    const candidates = nodes
-      .map((node) => ({
-        node,
-        sites: latticeNeighbors(node.site).flatMap((site) => {
-          const point = unoccupied.get(site.join());
-          return point ? [point] : [];
-        }),
-      }))
-      .filter(({ sites }) => sites.length > 0);
-    if (candidates.length === 0) break;
+  while (unoccupied.size > 0) {
+    const nextRoot = roots[nextComponent];
+    const startAt = (total * 0.7 * (nextComponent + 1)) / componentCount;
+    if (nextRoot && (nodes.length >= startAt || frontier.size === 0)) {
+      addNode(nextRoot);
+      nextComponent++;
+      continue;
+    }
+    const candidates = [...frontier.values()];
     const parentIndex =
       rng() < tipBias
         ? candidates.length - 1
@@ -222,15 +259,10 @@ export function buildNetwork(
     if (!parent) break;
     const site = parent.sites[Math.floor(rng() * parent.sites.length)];
     if (!site) break;
-    const node = addNode(site);
-    connect(parent.node, node);
-    for (const site of latticeNeighbors(node.site)) {
-      if (node.degree === 3) break;
-      const other = occupied.get(site.join());
-      if (other && other !== parent.node && rng() < extraLinkChance) connect(other, node);
-    }
+    growFrom(parent.node, site);
   }
 
+  const hubCount = Math.max(4, Math.round(nodes.length / 40));
   const ranked = [...nodes].sort((a, b) => b.degree - a.degree || a.order - b.order);
   for (const node of ranked.slice(0, hubCount)) node.hub = true;
   return { nodes, edges };
@@ -258,7 +290,8 @@ export function growthSchedule(
   );
 }
 
-interface ZoomOptions extends Ellipse {
+interface ZoomOptions extends Pick<LatticeOptions, "width" | "height"> {
+  frame: NetworkFrame;
   duration: number;
   stops: number;
   maxZoom: number;
@@ -270,22 +303,33 @@ export function zoomStops(
   times: readonly number[],
   options: Partial<ZoomOptions> = {},
 ): { at: number; scale: number }[] {
-  const { duration, stops, maxZoom, width, height, fit } = {
+  const { duration, stops, maxZoom, width, height, frame } = {
     ...NETWORK_DEFAULTS,
     ...NETWORK_MOTION,
     ...options,
   };
-  const ellipse = { width, height, fit };
+  const cx = width / 2;
+  const cy = height / 2;
+  const right = frame.x + frame.width - cx;
+  const bottom = frame.y + frame.height - cy;
+  const left = cx - frame.x;
+  const top = cy - frame.y;
+  const maxScale = ({ x, y }: LatticePoint) => {
+    const dx = x - cx;
+    const dy = y - cy;
+    return Math.min(
+      dx === 0 ? Infinity : dx < 0 ? left / -dx : right / dx,
+      dy === 0 ? Infinity : dy < 0 ? top / -dy : bottom / dy,
+    );
+  };
   return Array.from({ length: stops }, (_, index) => {
     const at = index / (stops - 1);
     if (index === stops - 1) return { at, scale: 1 };
     const until = ((index + 1) / (stops - 1)) * duration;
-    const radius = nodes.reduce((farthest, node) => {
+    const scale = nodes.reduce((limit, node) => {
       const birth = times[node.order];
-      return birth !== undefined && birth <= until
-        ? Math.max(farthest, ellipseRadius(node, ellipse))
-        : farthest;
-    }, 0);
-    return { at, scale: Math.max(1, Math.min(maxZoom, 1 / radius)) };
+      return birth !== undefined && birth <= until ? Math.min(limit, maxScale(node)) : limit;
+    }, maxZoom);
+    return { at, scale: Math.max(1, scale) };
   });
 }

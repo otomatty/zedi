@@ -7,10 +7,14 @@ import {
   latticePoints,
   mulberry32,
   NETWORK_DEFAULTS,
+  NETWORK_MOTION,
+  type LatticePoint,
   selectParent,
   shapeFor,
   zoomStops,
 } from "./knowledgeGraph";
+
+import { ILLUSTRATIONS, illustrationSites } from "./networkIllustrations";
 
 const area = { width: 600, height: 480, spacing: 40 };
 const pointAt = ([i, j]: readonly [number, number], spacing: number) => ({
@@ -88,151 +92,170 @@ describe("triangular lattice", () => {
   });
 });
 
+const settings = { ...NETWORK_DEFAULTS, seed: 37 };
+const illustration = (id: string) => {
+  const figure = ILLUSTRATIONS.find((figure) => figure.id === id);
+  assert(figure);
+  return figure;
+};
+const keyOf = (point: LatticePoint) => point.site.join();
+
+function partition<T>(vertices: readonly T[], adjacent: (a: T, b: T) => boolean) {
+  const visited = new Set<T>();
+  return vertices.flatMap((root) => {
+    if (visited.has(root)) return [];
+    const group = [root];
+    visited.add(root);
+    for (const vertex of group) {
+      for (const other of vertices) {
+        if (!visited.has(other) && adjacent(vertex, other)) {
+          visited.add(other);
+          group.push(other);
+        }
+      }
+    }
+    return [group];
+  });
+}
+
+const closeEnough = (a: LatticePoint, b: LatticePoint, spacing: number) =>
+  Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - spacing) < 1e-8;
+
 describe("buildNetwork", () => {
-  const options = { ...area, seed: 37, count: 36, hubCount: 5, fit: 1 };
+  const denseSites = () =>
+    latticePoints(area).filter(({ x, y }) => x >= 160 && x <= 440 && y >= 100 && y <= 380);
 
   it("is deterministic for a seed and varies with the seed", () => {
-    expect(buildNetwork(options)).toEqual(buildNetwork(options));
-    expect(buildNetwork(options).edges).not.toEqual(buildNetwork({ ...options, seed: 74 }).edges);
+    const sites = denseSites();
+    expect(buildNetwork(sites, settings)).toEqual(buildNetwork(sites, settings));
+    expect(buildNetwork(sites, settings).edges).not.toEqual(
+      buildNetwork(sites, { ...settings, seed: 74 }).edges,
+    );
   });
 
-  it("creates the default number of nodes and hubs", () => {
-    const { nodes } = buildNetwork();
-    expect(nodes).toHaveLength(150);
-    expect(nodes.filter((node) => node.hub)).toHaveLength(4);
-    expect(buildNetwork(NETWORK_DEFAULTS)).toEqual(buildNetwork());
+  it.each([
+    ["mountains", 0],
+    ["boat", 37],
+    ["whale", 91],
+    ["cat", 7],
+  ] as const)(
+    "fills every site of %s for seed %i and preserves its connected components",
+    (id, seed) => {
+      const sites = illustrationSites(illustration(id));
+      const { nodes, edges } = buildNetwork(sites, { seed });
+      expect(nodes).toHaveLength(sites.length);
+      expect(nodes.map(({ order }) => order)).toEqual(sites.map((_, order) => order));
+      expect(new Set(nodes.map(({ id }) => id)).size).toBe(sites.length);
+      expect(nodes.map(keyOf).sort()).toEqual(sites.map(keyOf).sort());
+      const points = new Map(sites.map((point) => [keyOf(point), point]));
+      for (const node of nodes) {
+        const point = points.get(keyOf(node));
+        assert(point);
+        expect(node).toMatchObject(point);
+      }
+      const distance = ({ x, y }: LatticePoint) => Math.hypot(x - 430, y - 400);
+      const root = nodes[0];
+      assert(root);
+      expect(distance(root)).toBeCloseTo(Math.min(...sites.map(distance)), 10);
+
+      const byId = new Map(nodes.map((node) => [node.id, node]));
+      const pairs = new Set<string>();
+      expect(new Set(edges.map((edge) => edge.id)).size).toBe(edges.length);
+      for (const { from, to, order } of edges) {
+        const start = byId.get(from);
+        const end = byId.get(to);
+        assert(start && end);
+        expect(start.order).toBeLessThan(end.order);
+        expect(order).toBe(end.order);
+        expect(closeEnough(start, end, 24)).toBe(true);
+        pairs.add([from, to].sort().join());
+      }
+      expect(pairs.size).toBe(edges.length);
+
+      const adjacentComponents = partition(nodes, (a, b) => closeEnough(a, b, 24));
+      const connectedComponents = partition(nodes, (a, b) => pairs.has([a.id, b.id].sort().join()));
+      const componentKeys = (parts: LatticePoint[][]) =>
+        parts.map((part) => part.map(keyOf).sort().join("|")).sort();
+      expect(componentKeys(connectedComponents)).toEqual(componentKeys(adjacentComponents));
+      for (const component of adjacentComponents) {
+        const [first, ...rest] = component.sort((a, b) => a.order - b.order);
+        assert(first);
+        expect(edges.some(({ to }) => to === first.id)).toBe(false);
+        const ids = new Set(component.map(({ id }) => id));
+        for (const node of rest) {
+          const incoming = edges.filter(({ to }) => to === node.id);
+          expect(incoming.length).toBeGreaterThanOrEqual(1);
+          expect(incoming.length).toBeLessThanOrEqual(3);
+          expect(incoming.every(({ from }) => ids.has(from))).toBe(true);
+        }
+      }
+    },
+  );
+
+  it("starts the sun at the nearest site when the mountain is still growing", () => {
+    const sites = illustrationSites(illustration("mountains"));
+    const { nodes } = buildNetwork(sites, settings);
+    const first = nodes[0];
+    assert(first);
+    const scale = 740 / 120;
+    const inSun = ({ x, y }: LatticePoint) =>
+      Math.hypot((x - 430) / scale + 60 - 98, (y - 427) / scale + 50 - 20) <= 10;
+    const sun = nodes.filter(inSun);
+    const firstSun = sun[0];
+    assert(firstSun);
+    const distance = ({ x, y }: LatticePoint) => Math.hypot(x - first.x, y - first.y);
+    expect(distance(firstSun)).toBeCloseTo(Math.min(...sun.map(distance)), 10);
+    expect(firstSun.order).toBe(Math.ceil((sites.length * 0.7) / 2));
+    expect(nodes.slice(firstSun.order + 1).some((node) => !inSun(node))).toBe(true);
   });
 
-  it("starts nearest the centre and places the requested number of distinct nodes", () => {
-    const { nodes } = buildNetwork(options);
-    expect(nodes).toHaveLength(options.count);
-    expect(new Set(nodes.map((node) => node.id)).size).toBe(nodes.length);
-    expect(new Set(nodes.map((node) => node.site.join())).size).toBe(nodes.length);
-    for (const [order, node] of nodes.entries()) {
-      expect(node.order).toBe(order);
-      const expected = pointAt(node.site, area.spacing);
-      expect(node.x).toBeCloseTo(expected.x, 10);
-      expect(node.y).toBeCloseTo(expected.y, 10);
-    }
-    const distance = ({ x, y }: { x: number; y: number }) => Math.hypot(x - 300, y - 240);
-    const root = nodes[0];
-    assert(root);
-    expect(distance(root)).toBeCloseTo(Math.min(...latticePoints(area).map(distance)), 10);
+  it("starts nearer components first and starts immediately if the frontier is exhausted", () => {
+    const sites = latticePoints({ width: 220, height: 15, spacing: 20 }).filter(
+      ({ x, y }) => y === 0 && [0, 20, 40, 60, 100, 160, 180, 200, 220].includes(x),
+    );
+    const { nodes, edges } = buildNetwork(sites, { width: 200, height: 15 }, () => 0);
+    expect(nodes.map(({ x }) => x)).toEqual([100, 60, 40, 20, 0, 160, 180, 200, 220]);
+    expect(edges).toHaveLength(6);
   });
 
-  it("links each new node back to one to three earlier neighbours with unique edges", () => {
-    const { nodes, edges } = buildNetwork();
-    const byId = new Map(nodes.map((node) => [node.id, node]));
-    const pairs = new Set<string>();
-    const root = nodes[0];
-    assert(root);
-    const reached = new Set([root.id]);
-    expect(new Set(edges.map((edge) => edge.id)).size).toBe(edges.length);
-    for (const edge of edges) {
-      const from = byId.get(edge.from);
-      const to = byId.get(edge.to);
-      assert(from && to);
-      expect(from.order).toBeLessThan(to.order);
-      expect(edge.order).toBe(to.order);
-      expect(Math.hypot(from.x - to.x, from.y - to.y)).toBeCloseTo(NETWORK_DEFAULTS.spacing, 10);
-      pairs.add([from.id, to.id].sort().join());
-    }
-    expect(pairs.size).toBe(edges.length);
-    for (const node of nodes.slice(1)) {
-      const incoming = edges.filter((edge) => edge.to === node.id);
-      expect(incoming.length).toBeGreaterThanOrEqual(1);
-      expect(incoming.length).toBeLessThanOrEqual(3);
-      expect(incoming.every((edge) => reached.has(edge.from))).toBe(true);
-      reached.add(node.id);
-    }
-  });
-
-  it("counts degrees from the edges and gives ties to older hubs", () => {
-    const { nodes, edges } = buildNetwork(options);
+  it("counts degree from the edges, ranks hubs, and gives ties to earlier nodes", () => {
+    const { nodes, edges } = buildNetwork(illustrationSites(illustration("mountains")), settings);
     for (const node of nodes) {
       expect(node.degree).toBe(
         edges.filter(({ from, to }) => from === node.id || to === node.id).length,
       );
     }
-    const hubs = nodes.filter((node) => node.hub);
-    const others = nodes.filter((node) => !node.hub);
-    expect(hubs).toHaveLength(options.hubCount);
-    for (const hub of hubs) {
-      for (const other of others) {
-        expect(hub.degree).toBeGreaterThanOrEqual(other.degree);
-        if (hub.degree === other.degree) expect(hub.order).toBeLessThan(other.order);
-      }
-    }
-    const tied = buildNetwork({ ...options, count: 2, hubCount: 1 });
-    expect(tied.nodes.map((node) => node.hub)).toEqual([true, false]);
+    const rank = [...nodes].sort((a, b) => b.degree - a.degree || a.order - b.order);
+    expect(rank.map(({ hub }) => hub)).toEqual(
+      rank.map((_, i) => i < Math.round(nodes.length / 40)),
+    );
+    const tiedSites = latticePoints({ width: 80, height: 0, spacing: 20 });
+    const tied = buildNetwork(tiedSites, { width: 80, height: 0 }, () => 0);
+    expect(tied.nodes.map(({ hub }) => hub)).toEqual([true, true, true, true, false]);
   });
 
-  it.each([
-    { x: 35, y: 20, width: 250, height: 275 },
-    { x: 240, y: 180, width: 120, height: 120 },
-  ])("preserves the ellipse and the whole keep-out rectangle at $x,$y", (keepOut) => {
-    const isInside = ({ x, y }: { x: number; y: number }) =>
-      ellipseRadius({ x, y }, options) <= 1 &&
-      !(
-        x >= keepOut.x &&
-        x <= keepOut.x + keepOut.width &&
-        y >= keepOut.y &&
-        y <= keepOut.y + keepOut.height
-      );
-    const { nodes } = buildNetwork({ ...options, keepOut });
-    expect(nodes).toHaveLength(options.count);
-    expect(nodes.every(isInside)).toBe(true);
-    const distance = ({ x, y }: { x: number; y: number }) => Math.hypot(x - 300, y - 240);
-    const root = nodes[0];
-    assert(root);
-    expect(distance(root)).toBeCloseTo(
-      Math.min(...latticePoints(area).filter(isInside).map(distance)),
-      10,
-    );
-  });
-
-  it("stops after filling a narrow row, including sites on the ellipse", () => {
-    const { nodes, edges } = buildNetwork(
-      {
-        width: 160,
-        height: 15,
-        spacing: 40,
-        fit: 1.5,
-        count: 44,
-        keepOut: { x: -30, y: -30, width: 1, height: 1 },
-      },
-      () => 0,
-    );
+  it("fills a narrow row and handles empty input", () => {
+    const sites = latticePoints({ width: 160, height: 0, spacing: 40 });
+    const { nodes, edges } = buildNetwork(sites, { width: 160, height: 15 }, () => 0);
     expect(nodes.map(({ x }) => x).sort((a, b) => a - b)).toEqual([0, 40, 80, 120, 160]);
     expect(edges).toHaveLength(4);
-  });
-
-  it("produces an empty graph with no requested or allowed nodes", () => {
-    const empty = { nodes: [], edges: [] };
-    expect(buildNetwork({ ...options, count: 0 })).toEqual(empty);
-    expect(buildNetwork({ ...options, keepOut: { x: 0, y: 0, width: 600, height: 480 } })).toEqual(
-      empty,
-    );
+    expect(buildNetwork([])).toEqual({ nodes: [], edges: [] });
   });
 
   it("adds no optional links at zero and adds all available links up to the cap at one", () => {
-    const tree = buildNetwork(
-      { ...options, shape: { hubBias: 0, tipBias: 0, extraLinkChance: 0 } },
-      () => 0,
-    );
+    const sites = denseSites();
+    const shape = { hubBias: 0, tipBias: 0, extraLinkChance: 0 };
+    const tree = buildNetwork(sites, { ...settings, shape }, () => 0);
     expect(tree.edges).toHaveLength(tree.nodes.length - 1);
 
-    const { nodes, edges } = buildNetwork({
-      ...options,
-      shape: { hubBias: 0, tipBias: 0, extraLinkChance: 1 },
+    const { nodes, edges } = buildNetwork(sites, {
+      ...settings,
+      shape: { ...shape, extraLinkChance: 1 },
     });
     const counts = nodes.slice(1).map((node) => {
       const available = nodes
         .slice(0, node.order)
-        .filter(
-          (earlier) =>
-            Math.abs(Math.hypot(earlier.x - node.x, earlier.y - node.y) - area.spacing) < 1e-9,
-        ).length;
+        .filter((earlier) => closeEnough(earlier, node, area.spacing)).length;
       const incoming = edges.filter((edge) => edge.to === node.id).length;
       expect(incoming).toBe(Math.min(available, 3));
       return incoming;
@@ -256,56 +279,31 @@ describe("selectParent", () => {
   });
 });
 
-function ellipseRadius(
-  { x, y }: { x: number; y: number },
-  { width, height, fit }: { width: number; height: number; fit: number },
-) {
-  return Math.hypot(((2 * x) / width - 1) / fit, ((2 * y) / height - 1) / fit);
-}
-
 describe("network shape", () => {
   it.each([
-    ["hubBias", 2],
-    ["tipBias", 0.85],
-    ["extraLinkChance", 0.5],
-  ] as const)("varies %s across its range reproducibly", (parameter, limit) => {
+    ["hubBias", 0, 2],
+    ["tipBias", 0, 0.85],
+    ["extraLinkChance", 0.15, 0.5],
+  ] as const)("varies %s across its range reproducibly", (parameter, min, max) => {
     const samples = Array.from({ length: 200 }, (_, seed) => {
       const shape = shapeFor(seed);
       expect(shapeFor(seed)).toEqual(shape);
-      expect(shape[parameter]).toBeGreaterThanOrEqual(0);
-      expect(shape[parameter]).toBeLessThanOrEqual(limit);
+      expect(shape[parameter]).toBeGreaterThanOrEqual(min);
+      expect(shape[parameter]).toBeLessThanOrEqual(max);
       return shape[parameter];
     });
-    expect(Math.min(...samples)).toBeLessThan(limit / 3);
-    expect(Math.max(...samples)).toBeGreaterThan((2 * limit) / 3);
-  });
-
-  it("places the full network within the default ellipse, clear of the logo rectangle", () => {
-    const { keepOut } = NETWORK_DEFAULTS;
-    for (const x of [keepOut.x, keepOut.x + keepOut.width]) {
-      for (const y of [keepOut.y, keepOut.y + keepOut.height]) {
-        expect(ellipseRadius({ x, y }, NETWORK_DEFAULTS)).toBeGreaterThan(1);
-      }
-    }
-    for (const seed of [0, 8, 91]) {
-      const { nodes } = buildNetwork({ seed });
-      expect(nodes).toHaveLength(150);
-      for (const node of nodes) {
-        expect(ellipseRadius(node, NETWORK_DEFAULTS)).toBeLessThanOrEqual(1);
-        expect(node.x <= keepOut.x + keepOut.width && node.y <= keepOut.y + keepOut.height).toBe(
-          false,
-        );
-      }
-    }
+    expect(Math.min(...samples)).toBeLessThan(min + (max - min) / 3);
+    expect(Math.max(...samples)).toBeGreaterThan(min + (2 * (max - min)) / 3);
   });
 
   it("increases link density, extends tips, and concentrates degree in hubs across seeds", () => {
     const base = { hubBias: 0, tipBias: 0, extraLinkChance: 0 };
+    const sites = illustrationSites(illustration("tree"));
     const means = Array.from({ length: 24 }, (_, seed) => {
-      const tree = buildNetwork({ seed, shape: base });
-      const mesh = buildNetwork({ seed, shape: { ...base, extraLinkChance: 0.5 } });
-      const tips = buildNetwork({ seed, shape: { ...base, tipBias: 0.85 } });
-      const hubs = buildNetwork({ seed, shape: { ...base, hubBias: 2 } });
+      const tree = buildNetwork(sites, { seed, shape: base });
+      const mesh = buildNetwork(sites, { seed, shape: { ...base, extraLinkChance: 0.5 } });
+      const tips = buildNetwork(sites, { seed, shape: { ...base, tipBias: 0.85 } });
+      const hubs = buildNetwork(sites, { seed, shape: { ...base, hubBias: 2 } });
       const lowDegreeShare = (network: typeof tree) =>
         network.nodes.filter(({ degree }) => degree <= 2).length / network.nodes.length;
       const maxDegree = (network: typeof tree) =>
@@ -352,6 +350,15 @@ describe("growthSchedule", () => {
     expect(previousGap).toBeCloseTo(1 / 30, 2);
   });
 
+  it.each([200, 350])("starts slowly and reaches the final burst with %i sites", (count) => {
+    const times = growthSchedule(count);
+    expect(times[1]).toBeGreaterThanOrEqual(0.4);
+    expect(times[1]).toBeLessThanOrEqual(0.8);
+    expect(times.at(-1)).toBeGreaterThan(8.4);
+    expect(times.at(-1)).toBeLessThanOrEqual(8.5);
+    expect(interval(times, count - 1)).toBeLessThan(0.01);
+  });
+
   it("lengthens early intervals and shortens late ones with higher acceleration", () => {
     const slow = growthSchedule(150, { duration: 12, acceleration: 1 });
     const fast = growthSchedule(150, { duration: 12, acceleration: 4 });
@@ -368,54 +375,74 @@ describe("growthSchedule", () => {
 });
 
 describe("zoomStops", () => {
-  it.each([0, 37, 91])("keeps born nodes inside the ellipse throughout seed %i", (seed) => {
-    const network = buildNetwork({ seed });
-    const options = { ...NETWORK_DEFAULTS, duration: 16, stops: 6, maxZoom: 2.75 };
-    const times = growthSchedule(network.nodes.length, options);
-    const stops = zoomStops(network, times, options);
-    const birthTime = (order: number) => {
-      const time = times[order];
-      assert(time !== undefined);
-      return time;
-    };
-    expect(stops).toHaveLength(options.stops);
-    expect(stops[0]?.at).toBe(0);
-    expect(stops.at(-1)).toEqual({ at: 1, scale: 1 });
-    for (const [index, end] of stops.slice(1).entries()) {
-      const start = stops[index];
-      assert(start);
-      expect(end.at).toBeGreaterThan(start.at);
-      expect(end.scale).toBeLessThanOrEqual(start.scale);
-      expect(end.scale).toBeGreaterThanOrEqual(1);
-      const radius = Math.max(
-        ...network.nodes
-          .filter(({ order }) => birthTime(order) <= end.at * options.duration)
-          .map((node) => ellipseRadius(node, options)),
-      );
-      expect(start.scale).toBeCloseTo(Math.max(1, Math.min(options.maxZoom, 1 / radius)), 10);
-      let farthest = 0;
-      for (const node of network.nodes) {
-        const birth = birthTime(node.order) / options.duration;
-        const samples = Array.from({ length: 11 }, (_, step) => step / 10);
-        samples.push((birth - start.at) / (end.at - start.at));
-        for (const fraction of samples) {
-          if (
-            fraction < 0 ||
-            fraction > 1 ||
-            birth > start.at + fraction * (end.at - start.at) + 1e-12
-          )
-            continue;
-          const scale = start.scale + fraction * (end.scale - start.scale);
-          farthest = Math.max(farthest, scale * ellipseRadius(node, options));
+  it.each([
+    ["mountains", 0, false],
+    ["boat", 37, true],
+    ["deer", 91, false],
+    ["whale", 82, true],
+  ] as const)(
+    "keeps %s inside the safety frame throughout seed %i (mirror %s)",
+    (id, seed, mirror) => {
+      const network = buildNetwork(illustrationSites(illustration(id), { mirror }), { seed });
+      const { width, height, frame } = NETWORK_DEFAULTS;
+      const { duration, stops: count } = NETWORK_MOTION;
+      const maxZoom = 2.75;
+      const times = growthSchedule(network.nodes.length);
+      const stops = zoomStops(network, times, { maxZoom });
+      expect(stops).toHaveLength(count);
+      expect(stops[0]?.at).toBe(0);
+      expect(stops[0]?.scale).toBeGreaterThan(1);
+      expect(stops.at(-1)).toEqual({ at: 1, scale: 1 });
+      for (const [index, end] of stops.slice(1).entries()) {
+        const start = stops[index];
+        assert(start);
+        expect(end.at).toBeGreaterThan(start.at);
+        expect(end.scale).toBeLessThanOrEqual(start.scale);
+        expect(start.scale).toBeLessThanOrEqual(maxZoom);
+        expect(end.scale).toBeGreaterThanOrEqual(1);
+
+        for (const node of network.nodes) {
+          const time = times[node.order];
+          assert(time !== undefined);
+          const birth = time / duration;
+          const samples = Array.from({ length: 11 }, (_, step) => step / 10);
+          samples.push((birth - start.at) / (end.at - start.at));
+          for (const fraction of samples) {
+            if (
+              fraction < 0 ||
+              fraction > 1 ||
+              birth > start.at + fraction * (end.at - start.at) + 1e-12
+            )
+              continue;
+            const scale = start.scale + fraction * (end.scale - start.scale);
+            const x = width / 2 + scale * (node.x - width / 2);
+            const y = height / 2 + scale * (node.y - height / 2);
+            expect(x).toBeGreaterThanOrEqual(frame.x - 1e-9);
+            expect(y).toBeGreaterThanOrEqual(frame.y - 1e-9);
+            expect(x).toBeLessThanOrEqual(frame.x + frame.width + 1e-9);
+            expect(y).toBeLessThanOrEqual(frame.y + frame.height + 1e-9);
+          }
         }
       }
-      expect(farthest).toBeLessThanOrEqual(1 + 1e-12);
-    }
-  });
+    },
+  );
 
-  it("supports a single node and still finishes at natural scale", () => {
-    const stops = zoomStops(buildNetwork({ count: 1 }), [0]);
-    expect(stops[0]).toEqual({ at: 0, scale: 3 });
-    expect(stops.at(-1)).toEqual({ at: 1, scale: 1 });
+  it("honours each side of an off-centre frame and still ends at natural scale", () => {
+    const frame = { x: 100, y: 200, width: 500, height: 500 };
+    const options = { width: 800, height: 800, frame, maxZoom: 3, stops: 3, duration: 8 };
+    const nodes = [
+      { x: 530, y: 520, site: [0, 0] as const, id: 0, order: 0, degree: 0, hub: true },
+    ];
+    expect(zoomStops({ nodes }, [0], options)).toEqual([
+      { at: 0, scale: 200 / 130 },
+      { at: 0.5, scale: 200 / 130 },
+      { at: 1, scale: 1 },
+    ]);
+    const [node] = nodes;
+    assert(node);
+    expect(zoomStops({ nodes: [{ ...node, x: 400, y: 400 }] }, [0], options)[0]).toEqual({
+      at: 0,
+      scale: 3,
+    });
   });
 });

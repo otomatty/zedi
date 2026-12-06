@@ -5,13 +5,30 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildNetwork,
   growthSchedule,
-  latticePoints,
+  NETWORK_MOTION,
   NETWORK_DEFAULTS,
   zoomStops,
 } from "../lib/knowledgeGraph";
+import { illustrationSites, ILLUSTRATIONS, type NetworkScene } from "../lib/networkIllustrations";
 import { AuthNetwork } from "./AuthNetwork";
 
-const options = { width: 600, height: 480, spacing: 40, count: 36, seed: 8, hubCount: 6 };
+const options = {
+  width: 600,
+  height: 480,
+  spacing: 24,
+  frame: { x: 24, y: 60, width: 552, height: 400 },
+};
+const initialScene: NetworkScene = { illustrationId: "fish", seed: 38, mirror: false };
+const nextIllustration: NetworkScene = { illustrationId: "cat", seed: 38, mirror: false };
+
+function networkFor(scene = initialScene) {
+  const illustration = ILLUSTRATIONS.find(({ id }) => id === scene.illustrationId);
+  assert(illustration);
+  return buildNetwork(illustrationSites(illustration, { ...options, mirror: scene.mirror }), {
+    ...options,
+    seed: scene.seed,
+  });
+}
 
 function mount(props?: Parameters<typeof AuthNetwork>[0]) {
   const container = document.createElement("div");
@@ -49,12 +66,12 @@ describe("AuthNetwork", () => {
     expect(svg?.getAttribute("viewBox")).toBe(
       `0 0 ${NETWORK_DEFAULTS.width} ${NETWORK_DEFAULTS.height}`,
     );
-    expect(svg?.getAttribute("preserveAspectRatio")).toBe("xMidYMid slice");
+    expect(svg?.getAttribute("preserveAspectRatio")).toBe("xMidYMid meet");
     expect(container.querySelector("canvas")).toBeNull();
   });
 
   it("paints lattice dots first and network nodes above the edges", () => {
-    const container = mount({ options });
+    const container = mount({ options, initialScene });
     const svg = container.querySelector("svg");
     assert(svg);
     expect(svg.getAttribute("viewBox")).toBe("0 0 600 480");
@@ -69,17 +86,47 @@ describe("AuthNetwork", () => {
       "auth-network-edges",
       "auth-network-nodes",
     ]);
-    const dots = [...svg.querySelectorAll(".auth-network-dots > circle")];
-    expect(
-      dots.map((dot) => [Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy"))]),
-    ).toEqual(latticePoints(options).map(({ x, y }) => [x, y]));
-    const dotPositions = new Set(dots.map(position));
-    expect(nodePositions(container).every((node) => dotPositions.has(node))).toBe(true);
+    const patterns = svg.querySelectorAll("pattern");
+    expect(patterns).toHaveLength(1);
+    const [pattern] = patterns;
+    assert(pattern);
+    expect(pattern.getAttribute("patternUnits")).toBe("userSpaceOnUse");
+    const tileHeight = options.spacing * Math.sqrt(3);
+    expect(Number(pattern.getAttribute("width"))).toBe(options.spacing);
+    expect(Number(pattern.getAttribute("height"))).toBeCloseTo(tileHeight, 10);
+    const marks = [...pattern.querySelectorAll("circle")];
+    expect(marks.map(position)).toEqual(
+      expect.arrayContaining([
+        "0,0",
+        `${options.spacing},0`,
+        `0,${tileHeight}`,
+        `${options.spacing},${tileHeight}`,
+        `${options.spacing / 2},${tileHeight / 2}`,
+      ]),
+    );
+    for (const mark of marks) {
+      expect(Number(mark.getAttribute("r"))).toBeGreaterThanOrEqual(1.2);
+      expect(Number(mark.getAttribute("r"))).toBeLessThanOrEqual(1.4);
+    }
+    const rect = zoom.querySelector("rect.auth-network-dots");
+    assert(rect);
+    const dimensions = ["x", "y", "width", "height"].map((attr) => Number(rect.getAttribute(attr)));
+    expect(dimensions).toEqual([
+      -3 * options.width,
+      -3 * options.height,
+      7 * options.width,
+      7 * options.height,
+    ]);
+    expect(pattern.id).not.toBe("");
+    expect(rect.getAttribute("fill")).toBe(`url(#${pattern.id})`);
+    expect(mount().querySelector("pattern")?.id).not.toBe(pattern.id);
   });
+});
 
+describe("AuthNetwork growth", () => {
   it("draws every edge in order from the earlier node toward the new node", () => {
-    const container = mount({ options });
-    const network = buildNetwork(options);
+    const container = mount({ options, initialScene });
+    const network = networkFor();
     const lines = [...container.querySelectorAll<SVGLineElement>("line.auth-network-edge")];
     const circles = [...container.querySelectorAll<SVGCircleElement>("circle.auth-network-node")];
     const byId = new Map(network.nodes.map((node) => [node.id, node]));
@@ -107,10 +154,12 @@ describe("AuthNetwork", () => {
   });
 
   it("marks only hubs and scales radius by degree", () => {
-    const circles = [...mount({ options }).querySelectorAll("circle.auth-network-node")];
-    const { nodes } = buildNetwork(options);
+    const circles = [
+      ...mount({ options, initialScene }).querySelectorAll("circle.auth-network-node"),
+    ];
+    const { nodes } = networkFor();
     expect(circles.filter((circle) => circle.getAttribute("data-hub") === "true")).toHaveLength(
-      options.hubCount,
+      Math.max(4, Math.round(nodes.length / 40)),
     );
     const byDegree = nodes
       .map((node, index) => {
@@ -121,8 +170,7 @@ describe("AuthNetwork", () => {
       })
       .sort((a, b) => a.degree - b.degree);
     byDegree.forEach(({ degree, radius }, i) => {
-      expect(radius).toBeGreaterThanOrEqual(2.2);
-      expect(radius).toBeLessThanOrEqual(5.5);
+      expect(radius).toBeCloseTo(2.4 + degree * 0.35, 10);
       const previous = byDegree[i - 1];
       if (previous && previous.degree < degree) expect(radius).toBeGreaterThan(previous.radius);
       if (previous && previous.degree === degree) expect(radius).toBe(previous.radius);
@@ -130,8 +178,8 @@ describe("AuthNetwork", () => {
   });
 
   it("uses the accelerating schedule for nodes and their incoming edges", () => {
-    const container = mount({ options });
-    const { nodes, edges } = buildNetwork(options);
+    const container = mount({ options, initialScene });
+    const { nodes, edges } = networkFor();
     const circles = [...container.querySelectorAll<SVGCircleElement>(".auth-network-node")];
     const lines = [...container.querySelectorAll<SVGLineElement>(".auth-network-edge")];
     const delays = circles.map(time);
@@ -155,11 +203,14 @@ describe("AuthNetwork", () => {
   });
 
   it("sets each zoom keyframe from the network's zoom stops", () => {
-    const network = buildNetwork(options);
-    const zoom = mount({ options }).querySelector<SVGGElement>(".auth-network-zoom");
+    const network = networkFor();
+    const zoom = mount({ options, initialScene }).querySelector<SVGGElement>(".auth-network-zoom");
     assert(zoom);
     const stops = zoomStops(network, growthSchedule(network.nodes.length), options);
     expect(stops).toHaveLength(6);
+    expect(zoom.style.getPropertyValue("--growth-duration")).toBe("8.5s");
+    expect(zoom.style.getPropertyValue("--fade-delay")).toBe("10s");
+    expect(NETWORK_MOTION.duration).toBe(8.5);
     stops.forEach(({ scale }, index) => {
       const value = zoom.style.getPropertyValue(`--z${index}`);
       expect(Number(value)).toBe(scale);
@@ -168,18 +219,23 @@ describe("AuthNetwork", () => {
 });
 
 describe("AuthNetwork playback", () => {
-  it("renders the same coordinates for the same initial seed and varies for another seed", () => {
-    const first = nodePositions(mount({ options, initialSeed: 38 }));
-    expect(first).toEqual(nodePositions(mount({ options, initialSeed: 38 })));
-    expect(first).toEqual(
-      buildNetwork({ ...options, seed: 38 }).nodes.map(({ x, y }) => `${x},${y}`),
+  it("reproduces a scene and reflects the illustration around the centre of a symmetric lattice", () => {
+    const first = nodePositions(mount({ options, initialScene }));
+    const mirroredScene = { ...initialScene, mirror: true };
+    const mirrored = nodePositions(mount({ options, initialScene: mirroredScene }));
+    expect(first).toEqual(nodePositions(mount({ options, initialScene })));
+    expect(mirrored).toEqual(networkFor(mirroredScene).nodes.map(({ x, y }) => `${x},${y}`));
+    expect(mirrored).not.toEqual(first);
+    expect([...mirrored].sort()).toEqual(
+      networkFor()
+        .nodes.map(({ x, y }) => `${options.width - x},${y}`)
+        .sort(),
     );
-    expect(first).not.toEqual(nodePositions(mount({ options, initialSeed: 72 })));
   });
 
-  it("replaces the animation subtree with the next seed only when the graph fades out", async () => {
-    const nextSeed = vi.fn(() => 72);
-    const container = mount({ options, initialSeed: 38, nextSeed });
+  it("replaces the animation subtree with the next illustration only after the graph fades out", async () => {
+    const nextScene = vi.fn(() => nextIllustration);
+    const container = mount({ options, initialScene, nextScene });
     const zoom = container.querySelector(".auth-network-zoom");
     const graph = container.querySelector(".auth-network-graph");
     const edge = container.querySelector(".auth-network-edge");
@@ -188,14 +244,17 @@ describe("AuthNetwork playback", () => {
     edge.dispatchEvent(animationEnd("auth-network-fade"));
     node.dispatchEvent(animationEnd("auth-network-fade"));
     graph.dispatchEvent(animationEnd("auth-network-draw"));
-    expect(nextSeed).not.toHaveBeenCalled();
+    expect(nextScene).not.toHaveBeenCalled();
 
     graph.dispatchEvent(animationEnd("auth-network-fade"));
     await vi.waitFor(() => expect(container.querySelector(".auth-network-zoom")).not.toBe(zoom));
-    expect(nextSeed).toHaveBeenCalledTimes(1);
+    expect(nextScene).toHaveBeenCalledExactlyOnceWith(initialScene);
     expect(nodePositions(container)).toEqual(
-      buildNetwork({ ...options, seed: 72 }).nodes.map(({ x, y }) => `${x},${y}`),
+      networkFor(nextIllustration).nodes.map(({ x, y }) => `${x},${y}`),
     );
+    const newFirst = container.querySelector<SVGCircleElement>(".auth-network-node");
+    assert(newFirst);
+    expect(time(newFirst)).toBe(0);
   });
 
   it("does not schedule timers or animation frames", () => {
@@ -204,7 +263,7 @@ describe("AuthNetwork playback", () => {
       vi.spyOn(globalThis, "setInterval"),
       vi.spyOn(globalThis, "requestAnimationFrame"),
     ];
-    mount({ options });
+    mount({ options, initialScene });
     timers.forEach((timer) => expect(timer).not.toHaveBeenCalled());
   });
 });

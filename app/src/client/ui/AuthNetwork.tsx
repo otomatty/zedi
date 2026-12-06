@@ -1,42 +1,50 @@
-import { useState } from "hono/jsx/dom";
+import { useId, useState } from "hono/jsx/dom";
 import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import {
   buildNetwork,
   growthSchedule,
-  latticePoints,
   NETWORK_DEFAULTS,
   NETWORK_MOTION,
   zoomStops,
-  type NetworkOptions,
+  type LatticeOptions,
+  type NetworkFrame,
 } from "../lib/knowledgeGraph";
 
+import {
+  ILLUSTRATIONS,
+  illustrationSites,
+  nextScene as chooseScene,
+  type NetworkScene,
+} from "../lib/networkIllustrations";
+
 interface AuthNetworkProps {
-  options?: Partial<NetworkOptions>;
-  initialSeed?: number;
-  nextSeed?: () => number;
+  options?: Partial<LatticeOptions & { frame: NetworkFrame }>;
+  initialScene?: NetworkScene;
+  nextScene?: (previous: NetworkScene) => NetworkScene;
 }
 
-const HOLD_SECONDS = 6;
+const HOLD_SECONDS = 1.5;
 
 // Preserve the SVG attribute's case across DOM implementations.
 function normalizeLineLength(line: SVGLineElement | null) {
   line?.setAttribute("pathLength", "1");
 }
 
-function randomSeed() {
-  return Math.floor(Math.random() * 2 ** 32);
-}
-
-/** Decorative triangular lattice. CSS animates each seeded network in birth order. */
+/** Decorative triangular lattice. CSS animates each illustration in birth order. */
 export function AuthNetwork({
   options,
-  initialSeed,
-  nextSeed = randomSeed,
+  initialScene,
+  nextScene = (previous) => chooseScene(previous, Math.random),
 }: AuthNetworkProps): JSX.Element {
-  const [seed, setSeed] = useState(() => initialSeed ?? options?.seed ?? randomSeed());
-  const settings = { ...NETWORK_DEFAULTS, ...options, seed };
-  const { width, height } = settings;
-  const network = buildNetwork(settings);
+  const [scene, setScene] = useState(() => initialScene ?? chooseScene(undefined, Math.random));
+  const patternId = useId();
+  const settings = { ...NETWORK_DEFAULTS, ...options };
+  const { width, height, spacing } = settings;
+  const tileHeight = spacing * Math.sqrt(3);
+  const illustration =
+    ILLUSTRATIONS.find(({ id }) => id === scene.illustrationId) ?? ILLUSTRATIONS[0];
+  const sites = illustrationSites(illustration, { ...settings, mirror: scene.mirror });
+  const network = buildNetwork(sites, { ...settings, seed: scene.seed });
   const { nodes, edges } = network;
   const times = growthSchedule(nodes.length);
   const zoom = zoomStops(network, times, settings);
@@ -49,23 +57,34 @@ export function AuthNetwork({
 
   function restart(event: AnimationEvent) {
     if (event.target !== event.currentTarget || event.animationName !== "auth-network-fade") return;
-    const next = nextSeed();
-    setSeed(next === seed ? (seed + 1) >>> 0 : next);
+    setScene(nextScene(scene));
   }
 
   return (
-    <div
-      class="auth-network"
-      aria-hidden="true"
-      style={{ "--network-aspect": String(width / height) }}
-    >
-      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid slice">
-        <g class="auth-network-zoom" key={seed} style={zoomStyle}>
-          <g class="auth-network-dots">
-            {latticePoints(settings).map(({ site, x, y }) => (
-              <circle key={site.join()} cx={x} cy={y} r={1.5} />
-            ))}
-          </g>
+    <div class="auth-network" aria-hidden="true">
+      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <pattern id={patternId} patternUnits="userSpaceOnUse" width={spacing} height={tileHeight}>
+            <circle cx={0} cy={0} r={1.3} />
+            <circle cx={spacing} cy={0} r={1.3} />
+            <circle cx={0} cy={tileHeight} r={1.3} />
+            <circle cx={spacing} cy={tileHeight} r={1.3} />
+            <circle cx={spacing / 2} cy={tileHeight / 2} r={1.3} />
+          </pattern>
+        </defs>
+        <g
+          class="auth-network-zoom"
+          key={`${scene.illustrationId}:${scene.seed}:${scene.mirror}`}
+          style={zoomStyle}
+        >
+          <rect
+            class="auth-network-dots"
+            x={-3 * width}
+            y={-3 * height}
+            width={7 * width}
+            height={7 * height}
+            fill={`url(#${patternId})`}
+          />
           <g class="auth-network-graph" onAnimationEnd={restart}>
             <g class="auth-network-edges">
               {edges.map(({ id, from, to, order }) => {
@@ -93,7 +112,7 @@ export function AuthNetwork({
                   class="auth-network-node"
                   cx={x}
                   cy={y}
-                  r={2.2 + degree * 0.55}
+                  r={2.4 + degree * 0.35}
                   data-hub={hub ? "true" : undefined}
                   style={delay(order)}
                 />

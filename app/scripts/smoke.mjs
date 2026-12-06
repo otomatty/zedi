@@ -78,7 +78,19 @@ try {
       await page.setViewportSize({ width: 900, height: 800 });
       await page.locator(".auth-network svg").waitFor();
       assert.ok((await page.locator(".auth-network-node").count()) > 0);
-      assert.ok((await page.locator(".auth-network-dots circle").count()) >= 100);
+      assert.equal(await page.locator(".auth-network pattern").count(), 1);
+      const dots = page.locator(".auth-network-zoom rect.auth-network-dots");
+      assert.ok(await dots.isVisible());
+      const patternId = await page.locator(".auth-network pattern").getAttribute("id");
+      assert.ok(patternId);
+      assert.equal(await dots.getAttribute("fill"), `url(#${patternId})`);
+      const zoom = await page.locator(".auth-network-zoom").elementHandle();
+      assert.ok(zoom);
+      const positions = (group) =>
+        [...group.querySelectorAll(".auth-network-node")]
+          .map((node) => [node.getAttribute("cx"), node.getAttribute("cy")].join(","))
+          .sort();
+      const firstPositions = await zoom.evaluate(positions);
       const sample = (early) =>
         page.waitForFunction(
           (baseline) => {
@@ -104,8 +116,26 @@ try {
           early,
           { timeout: 8500 },
         );
+      const start = performance.now();
       const early = await (await sample(null)).jsonValue();
       await sample(early);
+      await page.waitForFunction(
+        (previous) => {
+          const current = document.querySelector(".auth-network-zoom");
+          return (
+            current &&
+            current !== previous &&
+            new DOMMatrixReadOnly(getComputedStyle(current).transform).a > 1
+          );
+        },
+        zoom,
+        { timeout: Math.max(1, 15_000 - (performance.now() - start)) },
+      );
+      assert.notDeepEqual(
+        await page.locator(".auth-network-zoom").evaluate(positions),
+        firstPositions,
+      );
+      await zoom.dispose();
       const edges = page.locator(".auth-network-edge");
       assert.ok((await edges.count()) > 0);
       assert.equal(await edges.first().getAttribute("pathLength"), "1");
