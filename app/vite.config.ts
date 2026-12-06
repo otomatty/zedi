@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { isPrecached } from "./scripts/precache.mjs";
 
 /** Files in `src/client/public` that the service worker precaches with the build assets. */
 const PUBLIC_PRECACHE = ["/manifest.webmanifest", "/icon.svg"];
@@ -19,7 +20,8 @@ function serviceWorkerManifest(): Plugin {
       if (!sw || sw.type !== "chunk") return this.error("sw.js was not built");
       const precache = [
         ...Object.keys(bundle)
-          .filter((file) => file.startsWith("assets/") && !file.endsWith(".map"))
+          // The three.js chunk is left out (see scripts/precache.mjs).
+          .filter(isPrecached)
           .sort()
           .map((file) => `/${file}`),
         ...PUBLIC_PRECACHE,

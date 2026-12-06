@@ -72,19 +72,37 @@ try {
     assert.equal((await apiFrom(page, "/api/me")).status, 401);
   });
 
-  await check("the sign-in introduction adapts at 900px and 640px", async () => {
+  await check("the sign-in introduction is a network drawing that appears from 900px", async () => {
     const viewport = page.viewportSize();
-    const headline = page.getByText(/書いたものが、/);
-    const illustration = page.locator(".auth-illustration");
+    const network = page.locator(".auth-network");
     try {
       await page.setViewportSize({ width: 900, height: 800 });
-      await headline.waitFor();
-      await illustration.waitFor();
+      await network.waitFor();
+      // Where the headless browser cannot create WebGL, the static picture is the fallback.
+      await page.waitForFunction(() => {
+        const state = document.querySelector(".auth-network")?.getAttribute("data-state");
+        return state === "running" || state === "fallback";
+      });
+      const state = await network.getAttribute("data-state");
+      if (state === "running") {
+        const canvas = network.locator("canvas");
+        assert.ok((await canvas.evaluate((c) => c.width)) > 0);
+        // Let a few nodes grow, then compare with the same area without the canvas: a canvas
+        // that stayed blank would give identical pictures.
+        await page.waitForTimeout(2500);
+        const withCanvas = await network.screenshot();
+        await canvas.evaluate((c) => (c.style.visibility = "hidden"));
+        const withoutCanvas = await network.screenshot();
+        await canvas.evaluate((c) => (c.style.visibility = ""));
+        assert.ok(!withCanvas.equals(withoutCanvas), "the network canvas stayed blank");
+      } else {
+        console.log("  (WebGL unavailable here: the fallback picture is shown)");
+        assert.equal(await page.locator(".auth-illustration").count(), 1);
+      }
+      assert.equal(await page.getByText(/書いたものが、/).count(), 0);
+      assert.equal(await page.getByText(/2 つの鍵/).count(), 0);
       await page.setViewportSize({ width: 899, height: 800 });
-      await illustration.waitFor({ state: "hidden" });
-      assert.ok(await headline.isVisible());
-      await page.setViewportSize({ width: 640, height: 800 });
-      await headline.waitFor({ state: "hidden" });
+      await page.locator(".auth-intro").waitFor({ state: "hidden" });
       assert.ok(await page.getByTestId("sign-in-test-idp").isVisible());
     } finally {
       await page.setViewportSize(viewport);
