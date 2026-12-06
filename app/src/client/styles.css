@@ -236,25 +236,80 @@ h1 {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: max-content;
+  background: var(--paper);
+  box-shadow: 0 0 0 6px var(--paper);
   font: 800 28px/1 var(--font-display);
 }
 .auth-network {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
 }
-.auth-network canvas {
+.auth-network svg {
   display: block;
   width: 100%;
   height: 100%;
 }
-.auth-network[data-state="fallback"] canvas {
-  display: none;
+.auth-network-dots {
+  fill: var(--rule-strong);
 }
-.auth-illustration {
-  display: block;
-  width: min(100%, 480px);
+.auth-network-edge {
+  stroke: var(--missing-line);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.auth-network-node {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+.auth-network-node[data-hub="true"] {
+  fill: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-network-edge {
+    stroke-dasharray: 1;
+    animation: auth-network-draw 20s linear var(--d) infinite backwards;
+  }
+  .auth-network-node {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: auth-network-pop 20s ease-out var(--d) infinite backwards;
+  }
+  @keyframes auth-network-draw {
+    0% {
+      opacity: 0;
+      stroke-dashoffset: 1;
+    }
+    3%,
+    88% {
+      opacity: 1;
+      stroke-dashoffset: 0;
+    }
+    96%,
+    100% {
+      opacity: 0;
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes auth-network-pop {
+    0% {
+      transform: scale(0);
+    }
+    2% {
+      transform: scale(1.25);
+    }
+    4%,
+    88% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    96%,
+    100% {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
 }
 .auth-panel {
   display: flex;

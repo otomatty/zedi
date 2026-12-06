@@ -208,9 +208,5 @@ export async function addSessionCookies(context, base, cookieHeader) {
  */
 export function launchBrowser() {
   const { chromium } = require("playwright");
-  return chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH || undefined,
-    // Headless Chromium has no GPU: render WebGL in software so the sign-in network can run.
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
-  });
+  return chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 }

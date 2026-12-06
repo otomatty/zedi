@@ -9,7 +9,6 @@ export const INTEGRATION_ONLY = [
   "src/client/main.tsx",
   "src/client/pages/AiChatPage.tsx",
   "src/client/session.ts",
-  "src/client/ui/authNetworkScene.ts",
   "src/client/sw/sw.ts",
   "src/testIdp/index.ts",
   "src/worker/app.tsx",

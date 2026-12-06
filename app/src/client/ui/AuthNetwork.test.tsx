@@ -1,172 +1,143 @@
 // @vitest-environment happy-dom
-import { waitFor } from "@testing-library/dom";
-import { render, useState } from "hono/jsx/dom";
-import { flushSync } from "hono/jsx/dom";
+import assert from "node:assert/strict";
+import { render } from "hono/jsx/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AuthNetwork, type NetworkSceneModule } from "./AuthNetwork";
+import { buildNetwork, latticePoints, NETWORK_DEFAULTS } from "../lib/knowledgeGraph";
+import { AuthNetwork } from "./AuthNetwork";
 
-/** A controllable `matchMedia`: each query can be switched and its listeners are notified. */
-function stubMedia(initial: Record<string, boolean>) {
-  const state = { ...initial };
-  const listeners = new Map<string, Set<() => void>>();
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    get matches() {
-      return state[query] ?? false;
-    },
-    media: query,
-    addEventListener: (_: string, fn: () => void) => {
-      if (!listeners.has(query)) listeners.set(query, new Set());
-      listeners.get(query)?.add(fn);
-    },
-    removeEventListener: (_: string, fn: () => void) => listeners.get(query)?.delete(fn),
-  }));
-  return {
-    set(query: string, value: boolean) {
-      state[query] = value;
-      for (const fn of listeners.get(query) ?? []) fn();
-    },
-    listenerCount: (query: string) => listeners.get(query)?.size ?? 0,
-  };
-}
+const options = { width: 600, height: 480, spacing: 40, count: 36, seed: 8, hubCount: 6 };
 
-const WIDE = "(width >= 900px)";
-const REDUCED = "(prefers-reduced-motion: reduce)";
-
-/** Lets hono run its effects. / hono の effect が走るのを待つ。 */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-
-let unmount: (() => void) | undefined;
-
-function mount(loadScene: () => Promise<NetworkSceneModule>) {
+function mount(props?: { options: typeof options }) {
   const container = document.createElement("div");
-  document.body.append(container);
-  function Fixture() {
-    const [mounted, setMounted] = useState(true);
-    unmount = () => flushSync(() => setMounted(false));
-    return mounted ? <AuthNetwork loadScene={loadScene} /> : null;
-  }
-  render(<Fixture />, container);
-  const root = () => container.querySelector<HTMLElement>(".auth-network");
-  return { container, root };
+  render(<AuthNetwork {...props} />, container);
+  return container;
 }
 
-afterEach(() => {
-  unmount?.();
-  unmount = undefined;
-  document.body.replaceChildren();
-  vi.unstubAllGlobals();
-});
+function time(element: SVGElement): number {
+  const delay = element.style.getPropertyValue("--d");
+  expect(delay).toMatch(/^\d+(\.\d+)?s$/);
+  return Number.parseFloat(delay);
+}
 
-/** Decorative three.js network, loaded only where it is shown. / 幅があるときだけ読み込む装飾。 */
+afterEach(() => vi.restoreAllMocks());
+
 describe("AuthNetwork", () => {
-  it("is hidden from assistive technology and holds a canvas", async () => {
-    stubMedia({ [WIDE]: false });
-    const { root } = mount(vi.fn());
-    await settle();
-    expect(root()?.getAttribute("aria-hidden")).toBe("true");
-    expect(root()?.querySelector("canvas")).not.toBeNull();
+  it("renders one decorative SVG and no canvas with the default options", () => {
+    const container = mount();
+    const root = container.querySelector(".auth-network");
+    expect(root?.getAttribute("aria-hidden")).toBe("true");
+    expect(root?.querySelectorAll("svg")).toHaveLength(1);
+    const svg = root?.querySelector("svg");
+    expect(svg?.namespaceURI).toBe("http://www.w3.org/2000/svg");
+    expect(svg?.getAttribute("viewBox")).toBe(
+      `0 0 ${NETWORK_DEFAULTS.width} ${NETWORK_DEFAULTS.height}`,
+    );
+    expect(svg?.getAttribute("preserveAspectRatio")).toBe("xMidYMid slice");
+    expect(container.querySelector("canvas")).toBeNull();
   });
 
-  it("does not load the scene when the width is too small", async () => {
-    stubMedia({ [WIDE]: false });
-    const loadScene = vi.fn();
-    const { root } = mount(loadScene);
-    await settle();
-    expect(loadScene).not.toHaveBeenCalled();
-    expect(root()?.getAttribute("data-state")).toBe("idle");
+  it("paints lattice dots first and network nodes above the edges", () => {
+    const container = mount({ options });
+    const svg = container.querySelector("svg");
+    assert(svg);
+    expect(svg.getAttribute("viewBox")).toBe("0 0 600 480");
+    expect(
+      [...svg.children].map((group) => [group.localName, group.getAttribute("class")]),
+    ).toEqual([
+      ["g", "auth-network-dots"],
+      ["g", "auth-network-edges"],
+      ["g", "auth-network-nodes"],
+    ]);
+    const dots = [...svg.querySelectorAll(".auth-network-dots > circle")];
+    expect(
+      dots.map((dot) => [Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy"))]),
+    ).toEqual(latticePoints(options).map(({ x, y }) => [x, y]));
   });
 
-  it("loads and mounts the scene on the canvas when the width is enough", async () => {
-    stubMedia({ [WIDE]: true });
-    const dispose = vi.fn();
-    const mountNetworkScene = vi.fn(() => dispose);
-    const loadScene = vi.fn(async () => ({ mountNetworkScene }));
-    const { root } = mount(loadScene);
-
-    await waitFor(() => expect(root()?.getAttribute("data-state")).toBe("running"));
-    expect(loadScene).toHaveBeenCalledTimes(1);
-    expect(mountNetworkScene).toHaveBeenCalledTimes(1);
-    expect(mountNetworkScene).toHaveBeenCalledWith(root()?.querySelector("canvas"), {
-      reducedMotion: false,
+  it("draws every edge in order from the earlier node toward the new node", () => {
+    const container = mount({ options });
+    const network = buildNetwork(options);
+    const lines = [...container.querySelectorAll<SVGLineElement>("line.auth-network-edge")];
+    const circles = [...container.querySelectorAll<SVGCircleElement>("circle.auth-network-node")];
+    const byId = new Map(network.nodes.map((node) => [node.id, node]));
+    expect(lines).toHaveLength(network.edges.length);
+    expect(circles).toHaveLength(network.nodes.length);
+    network.edges.forEach(({ from, to }, index) => {
+      const line = lines[index];
+      const start = byId.get(from);
+      const end = byId.get(to);
+      assert(line && start && end);
+      expect(line.getAttribute("pathLength")).toBe("1");
+      expect(["x1", "y1", "x2", "y2"].map((attr) => Number(line.getAttribute(attr)))).toEqual([
+        start.x,
+        start.y,
+        end.x,
+        end.y,
+      ]);
     });
-    expect(dispose).not.toHaveBeenCalled();
-  });
-
-  it("asks for a still picture when the user prefers reduced motion", async () => {
-    stubMedia({ [WIDE]: true, [REDUCED]: true });
-    const mountNetworkScene = vi.fn(() => () => {});
-    const { root } = mount(async () => ({ mountNetworkScene }));
-    await waitFor(() => expect(root()?.getAttribute("data-state")).toBe("running"));
-    expect(mountNetworkScene).toHaveBeenCalledWith(expect.anything(), { reducedMotion: true });
-  });
-
-  it("falls back to the illustration when the scene fails to load", async () => {
-    stubMedia({ [WIDE]: true });
-    const { root } = mount(async () => {
-      throw new Error("chunk failed");
+    network.nodes.forEach(({ x, y }, index) => {
+      const circle = circles[index];
+      assert(circle);
+      expect(Number(circle.getAttribute("cx"))).toBe(x);
+      expect(Number(circle.getAttribute("cy"))).toBe(y);
     });
-    await waitFor(() => expect(root()?.getAttribute("data-state")).toBe("fallback"));
-    const art = root()?.querySelector(".auth-illustration");
-    expect(art?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("falls back when mounting throws (no WebGL)", async () => {
-    stubMedia({ [WIDE]: true });
-    const { root } = mount(async () => ({
-      mountNetworkScene: () => {
-        throw new Error("no webgl");
-      },
-    }));
-    await waitFor(() => expect(root()?.getAttribute("data-state")).toBe("fallback"));
-    expect(root()?.querySelector(".auth-illustration")).not.toBeNull();
+  it("marks only hubs and scales radius by degree", () => {
+    const circles = [...mount({ options }).querySelectorAll("circle.auth-network-node")];
+    const { nodes } = buildNetwork(options);
+    expect(circles.filter((circle) => circle.getAttribute("data-hub") === "true")).toHaveLength(
+      options.hubCount,
+    );
+    const byDegree = nodes
+      .map((node, index) => {
+        const circle = circles[index];
+        assert(circle);
+        expect(circle.getAttribute("data-hub")).toBe(node.hub ? "true" : null);
+        return { degree: node.degree, radius: Number(circle.getAttribute("r")) };
+      })
+      .sort((a, b) => a.degree - b.degree);
+    byDegree.forEach(({ degree, radius }, i) => {
+      expect(radius).toBeGreaterThan(0);
+      expect(radius).toBeLessThanOrEqual(10);
+      const previous = byDegree[i - 1];
+      if (previous && previous.degree < degree) expect(radius).toBeGreaterThan(previous.radius);
+      if (previous && previous.degree === degree) expect(radius).toBe(previous.radius);
+    });
   });
 
-  it("shows no illustration while running", async () => {
-    stubMedia({ [WIDE]: true });
-    const { root } = mount(async () => ({ mountNetworkScene: () => () => {} }));
-    await waitFor(() => expect(root()?.getAttribute("data-state")).toBe("running"));
-    expect(root()?.querySelector(".auth-illustration")).toBeNull();
+  it("sets increasing node delays and starts each edge within its destination node's step", () => {
+    const container = mount({ options });
+    const { nodes, edges } = buildNetwork(options);
+    const circles = [...container.querySelectorAll<SVGCircleElement>(".auth-network-node")];
+    const lines = [...container.querySelectorAll<SVGLineElement>(".auth-network-edge")];
+    const delays = circles.map(time);
+    expect(delays[0]).toBe(0);
+    delays.slice(1).forEach((delay, i) => {
+      const previous = delays[i];
+      assert(previous !== undefined);
+      expect(delay - previous).toBeCloseTo(0.28, 8);
+    });
+    const byId = new Map(nodes.map((node) => [node.id, node.order]));
+    edges.forEach((edge, i) => {
+      const line = lines[i];
+      const destination = byId.get(edge.to);
+      assert(line && destination !== undefined);
+      const nodeDelay = delays[destination];
+      assert(nodeDelay !== undefined);
+      const start = time(line);
+      expect(start).toBeGreaterThanOrEqual(nodeDelay);
+      expect(start).toBeLessThan(nodeDelay + 0.28);
+    });
   });
 
-  it("cleans up exactly once on unmount", async () => {
-    const media = stubMedia({ [WIDE]: true });
-    const dispose = vi.fn();
-    const { root } = mount(async () => ({ mountNetworkScene: () => dispose }));
-    await waitFor(() => expect(root()?.getAttribute("data-state")).toBe("running"));
-    unmount?.();
-    expect(dispose).toHaveBeenCalledTimes(1);
-    expect(media.listenerCount(WIDE)).toBe(0);
-  });
-
-  it("does not mount a scene that finishes loading after unmount", async () => {
-    stubMedia({ [WIDE]: true });
-    let finish!: (m: NetworkSceneModule) => void;
-    const pending = new Promise<NetworkSceneModule>((resolve) => (finish = resolve));
-    const mountNetworkScene = vi.fn(() => () => {});
-    mount(() => pending);
-    await settle();
-    unmount?.();
-    finish({ mountNetworkScene });
-    await pending;
-    await Promise.resolve();
-    expect(mountNetworkScene).not.toHaveBeenCalled();
-  });
-
-  it("loads once the width grows to the threshold and cleans up when it shrinks", async () => {
-    const media = stubMedia({ [WIDE]: false });
-    const dispose = vi.fn();
-    const mountNetworkScene = vi.fn(() => dispose);
-    const loadScene = vi.fn(async () => ({ mountNetworkScene }));
-    const { root } = mount(loadScene);
-    await settle();
-    expect(loadScene).not.toHaveBeenCalled();
-
-    media.set(WIDE, true);
-    await waitFor(() => expect(root()?.getAttribute("data-state")).toBe("running"));
-    expect(mountNetworkScene).toHaveBeenCalledTimes(1);
-
-    media.set(WIDE, false);
-    expect(dispose).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(root()?.getAttribute("data-state")).toBe("idle"));
+  it("does not schedule timers or animation frames", () => {
+    const timers = [
+      vi.spyOn(globalThis, "setTimeout"),
+      vi.spyOn(globalThis, "setInterval"),
+      vi.spyOn(globalThis, "requestAnimationFrame"),
+    ];
+    mount({ options });
+    timers.forEach((timer) => expect(timer).not.toHaveBeenCalled());
   });
 });
