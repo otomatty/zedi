@@ -1,7 +1,8 @@
 import type { HtmlEscapedString } from "hono/utils/html";
-import { useId, useState } from "hono/jsx/dom";
+import { useEffect, useId, useRef, useState } from "hono/jsx/dom";
 import { qrCode } from "../lib/qrCode";
 import { Button } from "../ui/Button";
+import { Icon, type IconName } from "../ui/Icon";
 import { TextField } from "../ui/TextField";
 
 /** Splits a Base32 secret into groups of four so it can be typed by hand. */
@@ -44,7 +45,7 @@ function CodeForm({
   const id = useId();
   return (
     <form
-      class="factor-code-form"
+      class={numeric ? "factor-code-form factor-code-numeric" : "factor-code-form"}
       onSubmit={(event: Event) => {
         event.preventDefault();
         if (busy) return;
@@ -68,6 +69,28 @@ function CodeForm({
   );
 }
 
+/** A small label with an icon. / アイコンつきの小さなラベル。 */
+function Chip({ icon, children }: { icon?: IconName; children: string }) {
+  return (
+    <span class="factor-chip">
+      {icon && <Icon name={icon} size={14} />}
+      {children}
+    </span>
+  );
+}
+
+/** Saves the codes as a text file, one per line. */
+function downloadCodes(codes: string[]) {
+  const url = URL.createObjectURL(new Blob([`${codes.join("\n")}\n`], { type: "text/plain" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "zedi-recovery-codes.txt";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 /**
  * The recovery codes of a first factor, with the "saved" tick the next step waits for. Renders
  * nothing (and counts as saved) when a method is added and no codes come with it.
@@ -75,19 +98,55 @@ function CodeForm({
  */
 function useRecoveryCodes(codes: string[] | undefined) {
   const [saved, setSaved] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copy = (list: string[]) => {
+    // Copying is a convenience: without a clipboard (or when it refuses) nothing happens.
+    navigator.clipboard?.writeText(list.join("\n")).then(
+      () => {
+        setCopied(true);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setCopied(false), 2000);
+      },
+      () => {},
+    );
+  };
   const view = codes ? (
-    <>
-      <h2>復旧用コードを保存してください</h2>
-      <p>
-        確認方法を使えなくなったときに、ここに並んだコードでサインインできます。1 つにつき 1
-        回だけ使えます。このコードは今しか表示されません。
-      </p>
+    <section class="recovery-sheet">
+      <div class="recovery-head">
+        <Icon name="key" size={22} />
+        <h2>復旧用コード</h2>
+        <span class="factor-badge factor-badge-warn">今だけ表示</span>
+      </div>
+      <div class="factor-chips">
+        <Chip icon="lock">端末をなくしたときの予備</Chip>
+        <Chip icon="check">1 つにつき 1 回だけ使える</Chip>
+      </div>
       <ol aria-label="復旧用コード" class="recovery-codes" data-testid="recovery-codes">
         {codes.map((code) => (
           <li>{code}</li>
         ))}
       </ol>
-      <label class="checkbox">
+      <div class="recovery-actions">
+        <Button
+          size="sm"
+          icon={copied ? "check" : "copy"}
+          onClick={() => copy(codes)}
+          data-testid="recovery-codes-copy"
+        >
+          {copied ? "コピーしました" : "コピー"}
+        </Button>
+        <Button
+          size="sm"
+          icon="download"
+          onClick={() => downloadCodes(codes)}
+          data-testid="recovery-codes-download"
+        >
+          ダウンロード
+        </Button>
+      </div>
+      <label class="checkbox recovery-confirm">
         <input
           type="checkbox"
           checked={saved}
@@ -96,9 +155,56 @@ function useRecoveryCodes(codes: string[] | undefined) {
         />
         復旧用コードを保存しました
       </label>
-    </>
+    </section>
   ) : null;
-  return { saved: !codes || saved, view };
+  return { saved: !codes || saved, view, hasCodes: Boolean(codes) };
+}
+
+/** One choice card of the first-time screen. */
+function FactorChoice({
+  icon,
+  title,
+  name,
+  chips,
+  primary,
+  badge,
+  busy,
+  onClick,
+  testId,
+}: {
+  icon: IconName;
+  title: string;
+  name: string;
+  chips: string[];
+  primary: boolean;
+  badge?: string;
+  busy: boolean;
+  onClick: () => void;
+  testId: string;
+}) {
+  const chipsId = useId();
+  return (
+    <button
+      type="button"
+      class={primary ? "factor-choice factor-choice-primary" : "factor-choice"}
+      disabled={busy}
+      onClick={onClick}
+      aria-label={name}
+      aria-describedby={chipsId}
+      data-testid={testId}
+    >
+      <span class="factor-choice-icon">
+        <Icon name={icon} size={28} />
+      </span>
+      {badge && <span class="factor-badge factor-badge-accent">{badge}</span>}
+      <span class="factor-choice-title">{title}</span>
+      <span class="factor-chips" id={chipsId}>
+        {chips.map((chip) => (
+          <Chip>{chip}</Chip>
+        ))}
+      </span>
+    </button>
+  );
 }
 
 /** The first time: a passkey (recommended where the browser supports it) or an authenticator app. */
@@ -115,23 +221,32 @@ export function ChooseView({
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   return (
     <div class="factor-view">
-      <p>
-        Zedi では、Google のサインインに加えて 2
-        段階目の確認が必要です。確認に使う方法を登録してください。
-      </p>
-      {passkeySupported && (
-        <Button variant="primary" disabled={busy} onClick={onPasskey} data-testid="choose-passkey">
-          パスキーを登録する（おすすめ）
-        </Button>
-      )}
-      <Button
-        variant={passkeySupported ? "secondary" : "primary"}
-        disabled={busy}
-        onClick={onTotp}
-        data-testid="choose-totp"
-      >
-        認証アプリを使う
-      </Button>
+      <p class="muted">確認に使う方法を 1 つ登録します</p>
+      <div class="factor-choices">
+        {passkeySupported && (
+          <FactorChoice
+            icon="fingerprint"
+            title="パスキーを登録する"
+            name="パスキーを登録する（おすすめ）"
+            chips={["指紋", "顔", "画面ロック"]}
+            primary
+            badge="おすすめ"
+            busy={busy}
+            onClick={onPasskey}
+            testId="choose-passkey"
+          />
+        )}
+        <FactorChoice
+          icon="phone"
+          title="認証アプリを使う"
+          name="認証アプリを使う"
+          chips={["6 桁のコード"]}
+          primary={!passkeySupported}
+          busy={busy}
+          onClick={onTotp}
+          testId="choose-totp"
+        />
+      </div>
     </div>
   );
 }
@@ -153,26 +268,39 @@ export function TotpEnrollView({
   const codes = useRecoveryCodes(recoveryCodes);
   return (
     <div class="factor-view">
-      <p>
-        認証アプリ（Google Authenticator や 1Password など）でこの QR コードを読み取ってください。
-      </p>
-      <QrCode text={uri} />
-      <p class="muted">
-        読み取れないときは、次のキーを入力してください:{" "}
-        <code data-testid="totp-secret">{grouped(secret)}</code>
-      </p>
-      <p>
-        <a href={uri}>この端末の認証アプリで開く</a>
-      </p>
-      {codes.view}
-      <CodeForm
-        label="6 桁のコード"
-        button="登録する"
-        numeric
-        busy={busy || !codes.saved}
-        testId="totp-code"
-        onSubmit={onSubmit}
-      />
+      <ol class="factor-steps">
+        <li>
+          <h2>認証アプリで読み取る</h2>
+          <div class="factor-scan">
+            <QrCode text={uri} />
+            <div class="factor-scan-side">
+              <div class="factor-chips">
+                <Chip>Google Authenticator</Chip>
+                <Chip>1Password</Chip>
+              </div>
+              <a href={uri}>この端末の認証アプリで開く</a>
+              <div class="factor-key">
+                <span class="muted">手入力用のキー</span>
+                <code data-testid="totp-secret">{grouped(secret)}</code>
+              </div>
+            </div>
+          </div>
+        </li>
+        <li>
+          <h2>表示された 6 桁を入力</h2>
+          {codes.view}
+          <div class={codes.saved ? undefined : "factor-step-locked"}>
+            <CodeForm
+              label="6 桁のコード"
+              button="登録する"
+              numeric
+              busy={busy || !codes.saved}
+              testId="totp-code"
+              onSubmit={onSubmit}
+            />
+          </div>
+        </li>
+      </ol>
     </div>
   );
 }
@@ -188,14 +316,35 @@ export function PasskeyEnrollView({
   onRegister: () => void;
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   const codes = useRecoveryCodes(recoveryCodes);
+  const tiles: [IconName, string][] = [
+    ["fingerprint", "指紋"],
+    ["face", "顔"],
+    ["lock", "画面ロック"],
+  ];
   return (
     <div class="factor-view">
-      <p>
-        この端末やパスワード管理アプリにパスキーを作ります。指紋・顔認証・画面ロックなどで確認します。
-      </p>
+      <p class="muted">この端末で、いつもの解除方法を使います</p>
+      <div class="factor-tiles">
+        {tiles.map(([icon, label]) => (
+          <span class="factor-tile">
+            <Icon name={icon} size={26} />
+            {label}
+          </span>
+        ))}
+      </div>
+      {codes.hasCodes && (
+        <p class="factor-flow" aria-hidden="true">
+          <span data-done={codes.saved ? "true" : undefined}>
+            {codes.saved ? <Icon name="check" size={14} /> : "①"} コードを保存
+          </span>
+          <span>→</span>
+          <span>② パスキーを登録</span>
+        </p>
+      )}
       {codes.view}
       <Button
         variant="primary"
+        icon="fingerprint"
         disabled={busy || !codes.saved}
         onClick={onRegister}
         data-testid="passkey-register"
@@ -220,10 +369,17 @@ export function SuggestView({
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   return (
     <div class="factor-view">
-      <p>
-        確認方法をもう 1
-        つ登録しておくと、端末をなくしたときにも復旧用コードを使わずにサインインできます。
-      </p>
+      <div class="factor-tiles">
+        <span class="factor-tile factor-tile-done">
+          <Icon name="check" size={26} />
+          登録済み
+        </span>
+        <span class="factor-tile factor-tile-spare">
+          <Icon name="plus" size={26} />
+          予備
+        </span>
+      </div>
+      <p class="muted">もう 1 つあると、端末をなくしても安心です</p>
       <Button variant="primary" disabled={busy} onClick={onAdd} data-testid="suggest-add">
         {other === "passkey" ? "パスキーも登録する" : "認証アプリも登録する"}
       </Button>
@@ -237,7 +393,7 @@ export function SuggestView({
 /** One way to pass the second step. */
 export type VerifyMethod = "passkey" | "totp" | "recovery";
 
-/** Signing in again: the chosen method, and links to the user's other ones. */
+/** Signing in again: the chosen method, and buttons for the user's other ones. */
 export function VerifyView({
   method,
   available,
@@ -253,59 +409,64 @@ export function VerifyView({
   onCode: (code: string) => void;
   onSwitch: (method: VerifyMethod) => void;
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
-  const links: [VerifyMethod, string][] = [
-    ["passkey", "パスキーを使う"],
-    ["totp", "認証アプリのコードを使う"],
-    ["recovery", "復旧用コードを使う"],
+  const links: [VerifyMethod, string, IconName][] = [
+    ["passkey", "パスキーを使う", "fingerprint"],
+    ["totp", "認証アプリのコードを使う", "phone"],
+    ["recovery", "復旧用コードを使う", "key"],
   ];
+  const others = links.filter(([other]) => other !== method && available[other]);
+  const lead: Record<VerifyMethod, [IconName, string]> = {
+    passkey: ["fingerprint", "登録したパスキーで確認"],
+    totp: ["phone", "認証アプリの 6 桁を入力"],
+    recovery: ["key", "保存した復旧用コードを 1 つ入力"],
+  };
+  const [leadIcon, leadText] = lead[method];
   return (
     <div class="factor-view">
+      <div class="verify-lead">
+        <span class="verify-lead-icon">
+          <Icon name={leadIcon} size={26} />
+        </span>
+        <p>{leadText}</p>
+        {method === "recovery" && <Chip>1 回限り</Chip>}
+      </div>
       {method === "passkey" && (
-        <>
-          <p>登録したパスキーで確認してください。</p>
-          <Button
-            variant="primary"
-            disabled={busy}
-            onClick={onPasskey}
-            data-testid="passkey-verify"
-          >
-            パスキーで確認
-          </Button>
-        </>
+        <Button variant="primary" disabled={busy} onClick={onPasskey} data-testid="passkey-verify">
+          パスキーで確認
+        </Button>
       )}
       {method === "totp" && (
-        <>
-          <p>認証アプリに表示されている 6 桁のコードを入力してください。</p>
-          <CodeForm
-            label="6 桁のコード"
-            button="確認する"
-            numeric
-            busy={busy}
-            testId="totp-code"
-            onSubmit={onCode}
-          />
-        </>
+        <CodeForm
+          label="6 桁のコード"
+          button="確認する"
+          numeric
+          busy={busy}
+          testId="totp-code"
+          onSubmit={onCode}
+        />
       )}
       {method === "recovery" && (
-        <>
-          <p>保存しておいた復旧用コードを 1 つ入力してください。使ったコードは使えなくなります。</p>
-          <CodeForm
-            label="復旧用コード"
-            button="確認する"
-            numeric={false}
-            busy={busy}
-            testId="recovery-code"
-            onSubmit={onCode}
-          />
-        </>
+        <CodeForm
+          label="復旧用コード"
+          button="確認する"
+          numeric={false}
+          busy={busy}
+          testId="recovery-code"
+          onSubmit={onCode}
+        />
       )}
-      {links
-        .filter(([other]) => other !== method && available[other])
-        .map(([other, label]) => (
-          <Button variant="ghost" onClick={() => onSwitch(other)}>
-            {label}
-          </Button>
-        ))}
+      {others.length > 0 && (
+        <div class="verify-others">
+          <p class="verify-others-title">別の方法</p>
+          <div class="factor-chips">
+            {others.map(([other, label, icon]) => (
+              <Button size="sm" icon={icon} onClick={() => onSwitch(other)}>
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

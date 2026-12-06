@@ -57,4 +57,23 @@ describe("AuthLayout", () => {
       "Google で続ける",
     );
   });
+
+  it("shows the two-keys introduction on the verify step instead of the Zedi pitch", () => {
+    const container = document.createElement("div");
+    render(
+      <AuthLayout step="verify">
+        <h1>認証画面</h1>
+      </AuthLayout>,
+      container,
+    );
+
+    expect(container.querySelector(".auth-headline")?.textContent).toMatch(
+      /ノートを、\s*2 つの鍵で守る。/,
+    );
+    expect(container.textContent).not.toContain("書いたものが");
+    expect(container.textContent).not.toContain("[リンク]");
+    expect(container.querySelector(".auth-lead")).toBeNull();
+    const art = container.querySelector(".auth-illustration");
+    expect(art?.getAttribute("aria-hidden")).toBe("true");
+  });
 });

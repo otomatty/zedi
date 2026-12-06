@@ -53,6 +53,47 @@ function AuthIllustration() {
   );
 }
 
+/** Two keyholes: Google is done, the second step is the one in front of the user. */
+function VerifyIllustration() {
+  return (
+    <svg class="auth-illustration" viewBox="0 0 480 234" aria-hidden="true">
+      <g fill="var(--sheet)" stroke="var(--rule)">
+        <rect x="140" y="16" width="200" height="124" rx="11" />
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-width="4">
+        <path d="M164 42h60" stroke="var(--accent)" />
+        <path d="M164 62h152 M164 78h120 M164 94h138" stroke="var(--missing-line)" />
+      </g>
+      <path d="M150 190h180" fill="none" stroke="var(--missing-line)" stroke-width="1.4" />
+      <g stroke-width="1.4">
+        <rect
+          x="86"
+          y="158"
+          width="64"
+          height="64"
+          rx="11"
+          fill="var(--ok-soft)"
+          stroke="var(--ok)"
+        />
+        <rect
+          x="330"
+          y="158"
+          width="64"
+          height="64"
+          rx="11"
+          fill="var(--accent-soft)"
+          stroke="var(--accent)"
+        />
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2">
+        <path d="m106 190 8 8 15-16" stroke="var(--ok)" />
+        <circle cx="362" cy="184" r="7" stroke="var(--accent)" />
+        <path d="M362 192v14" stroke="var(--accent)" />
+      </g>
+    </svg>
+  );
+}
+
 /** Shares the authentication introduction and progress. / 認証画面で紹介と進行状況を共用する。 */
 export function AuthLayout({ step, children }: PropsWithChildren<{ step: AuthStep }>): JSX.Element {
   const current = authSteps.findIndex(({ id }) => id === step);
@@ -64,16 +105,28 @@ export function AuthLayout({ step, children }: PropsWithChildren<{ step: AuthSte
           <BrandMark />
           <span>Zedi</span>
         </div>
-        <p class="auth-headline">
-          書いたものが、
-          <br />
-          つながっていく。
-        </p>
-        <p class="auth-lead">
-          1 つの考えに 1 ページ。<span>[リンク]</span>{" "}
-          でつなぐと、関係のあるページが下に集まります。オフラインでも書けて、仲間と同時に編集できます。
-        </p>
-        <AuthIllustration />
+        {step === "verify" ? (
+          <>
+            <p class="auth-headline">
+              ノートを、
+              <br />2 つの鍵で守る。
+            </p>
+            <VerifyIllustration />
+          </>
+        ) : (
+          <>
+            <p class="auth-headline">
+              書いたものが、
+              <br />
+              つながっていく。
+            </p>
+            <p class="auth-lead">
+              1 つの考えに 1 ページ。<span>[リンク]</span>{" "}
+              でつなぐと、関係のあるページが下に集まります。オフラインでも書けて、仲間と同時に編集できます。
+            </p>
+            <AuthIllustration />
+          </>
+        )}
       </div>
       <div class="auth-panel">
         <ol class="auth-steps" role="list" aria-label="サインインの手順">
