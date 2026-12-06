@@ -117,20 +117,21 @@ jobs:
         run: bunx wrangler deploy --env "$TARGET_ENV"
 
       # Environment の APP_URL があるときだけ確認する。公開ホスト名が付くまではスキップする。
-      # staging は Cloudflare Access の内側に置く予定。サービストークンがあればヘッダーに付ける。
+      # staging は Worker 内の門番で守る。Secret STAGING_GATE_SECRET があれば x-staging-gate を付ける。
+      # 本番には登録しないので、本番ではヘッダーを付けない。
       # Run only when the environment has an APP_URL. Until there is a hostname, this step is skipped.
-      # Staging will be behind Cloudflare Access. Send service token headers when configured.
+      # Staging is protected by the in-Worker gate. Send x-staging-gate when STAGING_GATE_SECRET is set.
+      # Production does not register that secret, so the header is omitted there.
       - name: Smoke check
         if: vars.APP_URL != ''
         env:
           APP_URL: ${{ vars.APP_URL }}
-          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          STAGING_GATE_SECRET: ${{ secrets.STAGING_GATE_SECRET }}
         run: |
           set -euo pipefail
           args=(--silent --show-error --max-time 30 --retry 3 --retry-delay 5 --output /dev/null --write-out '%{http_code}')
-          if [ -n "${CF_ACCESS_CLIENT_ID:-}" ] && [ -n "${CF_ACCESS_CLIENT_SECRET:-}" ]; then
-            args+=(--header "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" --header "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}")
+          if [ -n "${STAGING_GATE_SECRET:-}" ]; then
+            args+=(--header "x-staging-gate: ${STAGING_GATE_SECRET}")
           fi
           code=$(curl "${args[@]}" "${APP_URL%/}/")
           if [ "$code" != "200" ]; then

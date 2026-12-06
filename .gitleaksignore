@@ -35,3 +35,12 @@ b3f347634e7af895965083d0c98b93e8855131b2:app/src/worker/secondFactor/secretBox.t
 b3f347634e7af895965083d0c98b93e8855131b2:app/src/worker/secondFactor/secretBox.test.ts:generic-api-key:28
 b3f347634e7af895965083d0c98b93e8855131b2:app/src/worker/secondFactor/secretBox.test.ts:generic-api-key:33
 b3f347634e7af895965083d0c98b93e8855131b2:app/src/worker/secondFactor/totp.test.ts:generic-api-key:5
+
+# app/src/worker/stagingGate/token.test.ts:6 in 1b3924ce assigns a pass computed from
+# the dummy passphrase ("a".repeat(32)). It is not a secret. A follow-up commit
+# stopped hard-coding that value and computes it in the test instead. This entry
+# covers only that line in the first commit.
+# token.test.ts:6 の通行証は、テスト用のダミーの合言葉（"a".repeat(32)）から計算した
+# 期待値であり、秘密ではない。後続のコミットで直書きをやめ、テストの中で計算するように
+# した。この項目は最初のコミットのその行だけを対象にする。
+1b3924ce3078044e06bd05facef50a90a868d881:app/src/worker/stagingGate/token.test.ts:generic-api-key:6

@@ -6,7 +6,7 @@
 
 ## ドメイン / Domains
 
-以下は予定のドメイン。staging は Cloudflare Access の内側に置く。
+以下は予定のドメイン。staging は Worker 内の門番（staging gate、`app/src/worker/stagingGate/`）で守る。
 
 | 用途   | production      | staging                 |
 | ------ | --------------- | ----------------------- |
@@ -48,6 +48,6 @@ GitHub Environments は `staging` と `production` を使う。旧 Environment `
 
 - **Secrets** `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を各 Environment に設定する。
 - **任意の変数** `APP_URL` を設定すると、デプロイ後にその URL を確認する。
-- **任意の Secrets** `CF_ACCESS_CLIENT_ID` と `CF_ACCESS_CLIENT_SECRET` を設定すると、確認時に Cloudflare Access のサービストークンを送る。
+- **Secrets** `STAGING_GATE_SECRET` は Environment `staging` だけに設定する。設定すると、デプロイ後の確認に `x-staging-gate` ヘッダーを付ける。本番には登録しない。
 
 旧ビルド用変数と `DATABASE_URL` / `TF_API_TOKEN` は削除済み（#1154）。
