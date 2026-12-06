@@ -2,12 +2,18 @@
 import assert from "node:assert/strict";
 import { render } from "hono/jsx/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildNetwork, latticePoints, NETWORK_DEFAULTS } from "../lib/knowledgeGraph";
+import {
+  buildNetwork,
+  growthSchedule,
+  latticePoints,
+  NETWORK_DEFAULTS,
+  zoomStops,
+} from "../lib/knowledgeGraph";
 import { AuthNetwork } from "./AuthNetwork";
 
 const options = { width: 600, height: 480, spacing: 40, count: 36, seed: 8, hubCount: 6 };
 
-function mount(props?: { options: typeof options }) {
+function mount(props?: Parameters<typeof AuthNetwork>[0]) {
   const container = document.createElement("div");
   render(<AuthNetwork {...props} />, container);
   return container;
@@ -17,6 +23,17 @@ function time(element: SVGElement): number {
   const delay = element.style.getPropertyValue("--d");
   expect(delay).toMatch(/^\d+(\.\d+)?s$/);
   return Number.parseFloat(delay);
+}
+
+function position(element: Element) {
+  return `${element.getAttribute("cx")},${element.getAttribute("cy")}`;
+}
+
+const nodePositions = (container: Element) =>
+  [...container.querySelectorAll(".auth-network-node")].map(position);
+
+function animationEnd(animationName: string) {
+  return new AnimationEvent("animationend", { animationName, bubbles: true });
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -41,17 +58,23 @@ describe("AuthNetwork", () => {
     const svg = container.querySelector("svg");
     assert(svg);
     expect(svg.getAttribute("viewBox")).toBe("0 0 600 480");
-    expect(
-      [...svg.children].map((group) => [group.localName, group.getAttribute("class")]),
-    ).toEqual([
-      ["g", "auth-network-dots"],
-      ["g", "auth-network-edges"],
-      ["g", "auth-network-nodes"],
+    const zoom = svg.querySelector(":scope > g.auth-network-zoom");
+    const graph = zoom?.querySelector(":scope > g.auth-network-graph");
+    assert(zoom && graph);
+    expect([...zoom.children].map((group) => group.getAttribute("class"))).toEqual([
+      "auth-network-dots",
+      "auth-network-graph",
+    ]);
+    expect([...graph.children].map((group) => group.getAttribute("class"))).toEqual([
+      "auth-network-edges",
+      "auth-network-nodes",
     ]);
     const dots = [...svg.querySelectorAll(".auth-network-dots > circle")];
     expect(
       dots.map((dot) => [Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy"))]),
     ).toEqual(latticePoints(options).map(({ x, y }) => [x, y]));
+    const dotPositions = new Set(dots.map(position));
+    expect(nodePositions(container).every((node) => dotPositions.has(node))).toBe(true);
   });
 
   it("draws every edge in order from the earlier node toward the new node", () => {
@@ -98,37 +121,81 @@ describe("AuthNetwork", () => {
       })
       .sort((a, b) => a.degree - b.degree);
     byDegree.forEach(({ degree, radius }, i) => {
-      expect(radius).toBeGreaterThan(0);
-      expect(radius).toBeLessThanOrEqual(10);
+      expect(radius).toBeGreaterThanOrEqual(2.2);
+      expect(radius).toBeLessThanOrEqual(5.5);
       const previous = byDegree[i - 1];
       if (previous && previous.degree < degree) expect(radius).toBeGreaterThan(previous.radius);
       if (previous && previous.degree === degree) expect(radius).toBe(previous.radius);
     });
   });
 
-  it("sets increasing node delays and starts each edge within its destination node's step", () => {
+  it("uses the accelerating schedule for nodes and their incoming edges", () => {
     const container = mount({ options });
     const { nodes, edges } = buildNetwork(options);
     const circles = [...container.querySelectorAll<SVGCircleElement>(".auth-network-node")];
     const lines = [...container.querySelectorAll<SVGLineElement>(".auth-network-edge")];
     const delays = circles.map(time);
-    expect(delays[0]).toBe(0);
+    expect(delays).toEqual(growthSchedule(nodes.length));
+    let previousGap = Infinity;
     delays.slice(1).forEach((delay, i) => {
       const previous = delays[i];
       assert(previous !== undefined);
-      expect(delay - previous).toBeCloseTo(0.28, 8);
+      const gap = delay - previous;
+      expect(gap).toBeGreaterThan(0);
+      expect(gap).toBeLessThan(previousGap);
+      previousGap = gap;
     });
     const byId = new Map(nodes.map((node) => [node.id, node.order]));
     edges.forEach((edge, i) => {
       const line = lines[i];
       const destination = byId.get(edge.to);
       assert(line && destination !== undefined);
-      const nodeDelay = delays[destination];
-      assert(nodeDelay !== undefined);
-      const start = time(line);
-      expect(start).toBeGreaterThanOrEqual(nodeDelay);
-      expect(start).toBeLessThan(nodeDelay + 0.28);
+      expect(time(line)).toBe(delays[destination]);
     });
+  });
+
+  it("sets each zoom keyframe from the network's zoom stops", () => {
+    const network = buildNetwork(options);
+    const zoom = mount({ options }).querySelector<SVGGElement>(".auth-network-zoom");
+    assert(zoom);
+    const stops = zoomStops(network, growthSchedule(network.nodes.length), options);
+    expect(stops).toHaveLength(6);
+    stops.forEach(({ scale }, index) => {
+      const value = zoom.style.getPropertyValue(`--z${index}`);
+      expect(Number(value)).toBe(scale);
+    });
+  });
+});
+
+describe("AuthNetwork playback", () => {
+  it("renders the same coordinates for the same initial seed and varies for another seed", () => {
+    const first = nodePositions(mount({ options, initialSeed: 38 }));
+    expect(first).toEqual(nodePositions(mount({ options, initialSeed: 38 })));
+    expect(first).toEqual(
+      buildNetwork({ ...options, seed: 38 }).nodes.map(({ x, y }) => `${x},${y}`),
+    );
+    expect(first).not.toEqual(nodePositions(mount({ options, initialSeed: 72 })));
+  });
+
+  it("replaces the animation subtree with the next seed only when the graph fades out", async () => {
+    const nextSeed = vi.fn(() => 72);
+    const container = mount({ options, initialSeed: 38, nextSeed });
+    const zoom = container.querySelector(".auth-network-zoom");
+    const graph = container.querySelector(".auth-network-graph");
+    const edge = container.querySelector(".auth-network-edge");
+    const node = container.querySelector(".auth-network-node");
+    assert(zoom && graph && edge && node);
+    edge.dispatchEvent(animationEnd("auth-network-fade"));
+    node.dispatchEvent(animationEnd("auth-network-fade"));
+    graph.dispatchEvent(animationEnd("auth-network-draw"));
+    expect(nextSeed).not.toHaveBeenCalled();
+
+    graph.dispatchEvent(animationEnd("auth-network-fade"));
+    await vi.waitFor(() => expect(container.querySelector(".auth-network-zoom")).not.toBe(zoom));
+    expect(nextSeed).toHaveBeenCalledTimes(1);
+    expect(nodePositions(container)).toEqual(
+      buildNetwork({ ...options, seed: 72 }).nodes.map(({ x, y }) => `${x},${y}`),
+    );
   });
 
   it("does not schedule timers or animation frames", () => {

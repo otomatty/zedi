@@ -78,6 +78,34 @@ try {
       await page.setViewportSize({ width: 900, height: 800 });
       await page.locator(".auth-network svg").waitFor();
       assert.ok((await page.locator(".auth-network-node").count()) > 0);
+      assert.ok((await page.locator(".auth-network-dots circle").count()) >= 100);
+      const sample = (early) =>
+        page.waitForFunction(
+          (baseline) => {
+            const group = document.querySelector(".auth-network-zoom");
+            const elapsed = Number(group?.getAnimations()[0]?.currentTime);
+            if (
+              !group ||
+              !Number.isFinite(elapsed) ||
+              (baseline && elapsed < baseline.elapsed + 3000)
+            ) {
+              return false;
+            }
+            const scale = new DOMMatrixReadOnly(getComputedStyle(group).transform).a;
+            const nodes = [...group.querySelectorAll(".auth-network-node")].filter(
+              (node) =>
+                node.getBoundingClientRect().width > 0 &&
+                Number(getComputedStyle(node).opacity) > 0,
+            ).length;
+            return !baseline || (scale < baseline.scale && nodes > baseline.nodes)
+              ? { elapsed, scale, nodes }
+              : false;
+          },
+          early,
+          { timeout: 8500 },
+        );
+      const early = await (await sample(null)).jsonValue();
+      await sample(early);
       const edges = page.locator(".auth-network-edge");
       assert.ok((await edges.count()) > 0);
       assert.equal(await edges.first().getAttribute("pathLength"), "1");
