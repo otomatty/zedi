@@ -11,6 +11,9 @@ declare global {
       ENVIRONMENT?: string;
       GOOGLE_CLIENT_ID?: string;
       GOOGLE_CLIENT_SECRET?: string;
+      STAGING_GATE?: string;
+      STAGING_GATE_SECRET?: string;
+      ASSETS?: Fetcher;
       TEST_IDP?: Fetcher;
     }
   }

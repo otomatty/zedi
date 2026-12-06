@@ -2,6 +2,7 @@ import { routePartykitRequest } from "partyserver";
 import { createApp } from "./app";
 import type { Env } from "./env";
 import { authorizeRealtime } from "./realtime/authorize";
+import { withStagingGate } from "./stagingGate/gate";
 
 export { PageRoom } from "./pageRoom";
 
@@ -16,4 +17,6 @@ const app = createApp({
     }),
 });
 
-export default app satisfies ExportedHandler<Env>;
+export default {
+  fetch: (request, env, ctx) => withStagingGate(request, env, () => app.fetch(request, env, ctx)),
+} satisfies ExportedHandler<Env>;

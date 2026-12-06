@@ -18,7 +18,9 @@ const SHELL_URL = "/notes";
 async function install() {
   const cache = await caches.open(SHELL_CACHE);
   await cache.addAll(PRECACHE);
-  const shell = await fetch(SHELL_URL, { cache: "reload", credentials: "omit" });
+  // The shell is a static asset with no user-specific content. Send the staging gate cookie.
+  // シェルは利用者ごとの内容を含まない静的ファイル。ステージングの門番 Cookie を送る。
+  const shell = await fetch(SHELL_URL, { cache: "reload", credentials: "same-origin" });
   if (!shell.ok) throw new Error(`app shell: ${shell.status}`);
   await cache.put(SHELL_URL, shell);
   await self.skipWaiting();

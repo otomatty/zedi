@@ -27,7 +27,7 @@ Fetch live docs via the `cloudflare-docs` MCP rather than trusting baked-in know
   独自ドメインの設定は今後行う。`workers_dev` と `preview_urls` は両環境で `false`。
 - **D1 は両環境とも作成済み。** 本番は `zedi-app`、staging は `zedi-app-staging`。
   ID は [`app/wrangler.jsonc`](../../../app/wrangler.jsonc) にあり、最上位のローカル用 `database_id` だけがプレースホルダー。
-- **ドメインの予定** は本番が `zedi-note.app`、staging が `staging.zedi-note.app`。staging は Cloudflare Access の内側に置く。
+- **ドメインの予定** は本番が `zedi-note.app`、staging が `staging.zedi-note.app`。staging は Worker 内の門番（staging gate）で守る。実装は [`app/src/worker/stagingGate/`](../../../app/src/worker/stagingGate/) にある。
   Preview（`<名前>.preview.zedi-note.app`）、管理用の Worker、探索的テストは #1157 の残作業。
 - **本番データはない。** カットオーバーはドメインを `app/` の Worker に向けるだけで、データ移行や
   デュアルライトはしない。
@@ -73,8 +73,8 @@ Fetch live docs via the `cloudflare-docs` MCP rather than trusting baked-in know
    `CLOUDFLARE_API_TOKEN`（`zedi-github-deploy`）と `CLOUDFLARE_ACCOUNT_ID` を Secrets として設定する。
    両方の Environment で、デプロイできるブランチを `main` のみに制限する。Cloudflare の API トークンは
    アカウント共通で、staging の Secrets にあるトークンでも本番の Worker と D1 を操作できるため。
-   デプロイ後の確認を有効にするには変数 `APP_URL` を設定する。Cloudflare Access 用の
-   `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` は任意の Secrets。
+   デプロイ後の確認を有効にするには変数 `APP_URL` を設定する。`STAGING_GATE_SECRET` は
+   Environment `staging` だけの Secret。
 
 ドメイン・Worker 名・バケット名の固定値は [references/naming.md](references/naming.md)。
 
@@ -91,6 +91,23 @@ Fetch live docs via the `cloudflare-docs` MCP rather than trusting baked-in know
    `inputs.environment.options` に新しい環境名を足す。既存の `staging` と `production` は残す。
 5. GitHub に同じ名前の Environment を作り、`CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を
    Secrets として設定する。デプロイできるブランチは `main` のみに制限する。
+
+## staging の合言葉 / Staging passphrase
+
+`env.staging` の `STAGING_GATE` は `"required"`。合言葉は次のとおり登録する。
+
+1. 32 文字以上の乱数を作る（例: `openssl rand -base64 48`）。
+2. `cd app && bunx wrangler secret put STAGING_GATE_SECRET --env staging` で Worker に登録する。
+3. 同じ値を GitHub の Environment `staging` の Secret `STAGING_GATE_SECRET` に登録する。
+4. 本番には `STAGING_GATE` も `STAGING_GATE_SECRET` も設定しない。
+
+合言葉を替えると、発行済みの Cookie はすべて無効になる。
+
+_On staging, `STAGING_GATE` is `"required"`. Generate at least 32 random characters
+(`openssl rand -base64 48`), store that value with
+`cd app && bunx wrangler secret put STAGING_GATE_SECRET --env staging`, and set the same value
+as the GitHub Environment `staging` secret `STAGING_GATE_SECRET`. Set neither `STAGING_GATE`
+nor `STAGING_GATE_SECRET` on production. Rotating the passphrase invalidates every issued cookie._
 
 ## 旧リソースの片付け / Cleaning up old resources
 

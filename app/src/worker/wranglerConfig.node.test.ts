@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { WORKER_ROUTES } from "./workerRoutes";
 
 const appRoot = join(import.meta.dirname, "../..");
 
@@ -47,6 +48,35 @@ describe("development mode in the Worker config", () => {
 });
 
 describe("deployment environments in the Worker config", () => {
+  it("keeps the Worker route list in sync with Wrangler", () => {
+    const { assets } = readWranglerConfig();
+    expect(assets).toMatchObject({ run_worker_first: WORKER_ROUTES });
+  });
+
+  it("requires the gate before serving any staging assets", () => {
+    const config = readWranglerConfig();
+    const { staging } = config.env as Record<string, Record<string, unknown>>;
+    expect(staging).toMatchObject({
+      vars: { STAGING_GATE: "required" },
+      assets: {
+        directory: "./dist/client",
+        binding: "ASSETS",
+        not_found_handling: "single-page-application",
+        run_worker_first: true,
+      },
+    });
+  });
+
+  it("keeps the gate flag staging-only and the secret out of Wrangler config", () => {
+    const config = readWranglerConfig();
+    const { production } = config.env as Record<string, Record<string, unknown>>;
+    expect(config.vars ?? {}).not.toHaveProperty("STAGING_GATE");
+    expect(production?.vars ?? {}).not.toHaveProperty("STAGING_GATE");
+    expect(readFileSync(join(appRoot, "wrangler.jsonc"), "utf8")).not.toContain(
+      "STAGING_GATE_SECRET",
+    );
+  });
+
   it("isolates staging and production and keeps their default URLs disabled", () => {
     // ステージングのデプロイが本番の Worker やデータに影響しないよう、リソースを分離する。
     // 同じマイグレーションを使い、独自ドメインとアクセス制御を設定するまで既定 URL を無効にする。

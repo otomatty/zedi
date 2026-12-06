@@ -29,6 +29,10 @@ Cloudflare Worker 1 本ですべてを配信します（`wrangler.jsonc`）。�
   - 本番の環境（`wrangler.jsonc` の `env.production`）には `TEST_IDP` を置きません。単体テストでこれを確かめています。
 - `wrangler.jsonc` の最上位はローカル用（`zedi-app-local`）です。デプロイする環境は `env` の下にあり、`--env` を付けたときだけ使われます。
 - デプロイするには [`deploy.yml`](../.github/workflows/deploy.yml) を `main` から手動で実行し、`staging` または `production` を選びます。
+- staging は、合言葉を知っている人だけが見られます。
+- 人は最初に合言葉を入れます。機械は `x-staging-gate` ヘッダーで合言葉を送ります。
+- 合言葉が未登録だと、staging はすべてのリクエストに 503 を返します。
+- 実装は `src/worker/stagingGate/` にあります。
 
 ### 2 段階認証
 
