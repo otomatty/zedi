@@ -25,14 +25,6 @@ updates:
     open-pull-requests-limit: 10
     labels: [dependencies]
     ignore:
-      # ルートの TypeScript は旧フロントの型チェックなどが使う。
-      # 7 にすると CI の Type Check・Mutation が落ちる（#1167。Lint の失敗は Oxlint 移行前の記録）。
-      # app/ は独自の package.json ですでに TypeScript 7 を使っている。
-      # Root TypeScript serves legacy frontend type checks and related tooling.
-      # Version 7 breaks CI Type Check and Mutation (#1167; the Lint failure predates the Oxlint migration).
-      # app/ already uses TypeScript 7 through its own package.json.
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
       # 旧フロント（src/・admin/・packages/ui）は作り直しの参照用で、ドメイン切替時に削除する。
       # メジャー更新は追わず、minor と patch は minor-and-patch で続ける。
       # リポジトリ共通の道具（oxlint、oxfmt、commitlint、
