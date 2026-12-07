@@ -31,8 +31,9 @@
   --dialog-backdrop: rgba(24, 27, 38, 0.42);
   --card-shadow: 0 10px 28px -16px rgba(30, 34, 72, 0.35);
   --menu-shadow: 0 28px 56px -24px rgba(16, 18, 32, 0.45), 0 0 0 1px rgba(30, 34, 48, 0.06);
-  --font-display: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
   --font-body: "IBM Plex Sans JP", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --font-quote: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --r-sm: 6px;
   --r-md: 10px;

@@ -71,7 +71,7 @@ CI の `app-test` で `src/worker/db/schema.worker.test.ts` が照合し、FTS5 
 
 ### クライアント
 
-`src/client/styles.css` のデザイントークンで配色、書体、角丸、カードの間隔を定義します。Shippori Mincho B1、IBM Plex Sans JP、IBM Plex Mono は Google Fonts から読み込み、オフラインではシステムフォントにフォールバックします。ヘッダー、ボタン、入力欄などには `src/client/ui/` の共通部品を使います。ホームとページの「つながり」は同じ `CardGrid` を使い、広い画面ではカード幅 150px 以上で最大 7 列まで並べ、640px 以下では等幅の 2 列にします。
+`src/client/styles.css` のデザイントークンで配色、書体、角丸、カードの間隔を定義します。見出しを含め IBM Plex Sans JP(ゴシック体)を使い、エディタ本文の引用だけ Shippori Mincho B1(明朝体)を使います。IBM Plex Sans JP、IBM Plex Mono、Shippori Mincho B1 は Google Fonts から読み込み、オフラインではシステムフォントにフォールバックします。ヘッダー、ボタン、入力欄などには `src/client/ui/` の共通部品を使います。ホームとページの「つながり」は同じ `CardGrid` を使い、広い画面ではカード幅 150px 以上で最大 7 列まで並べ、640px 以下では等幅の 2 列にします。
 
 使っている外部ライブラリはすべてフレームワーク非依存です。
 
