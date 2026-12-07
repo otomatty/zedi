@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-/**
- * Browser smoke test against a local `wrangler dev` with a fresh D1:
- * sign-in through the test IdP in the UI with the second factor (registering an authenticator
- * app, then its code on the next sign-in; a passkey on Chromium's virtual authenticator, then
- * the passkey on the next sign-in; the security page adding the app, removing the passkey and
- * switching to new recovery codes once saved), page creation, editor sync, `#tag` / `[[WikiLink]]` /
- * `/` commands, D1 projection + full-text search, infinite list, access control between
- * two users (404 → viewer, read-only), AI streaming, offline use through the service worker
- * (app shell, cached list, local page copies, pages created offline) and sign-out.
- * Run `bun run build` first.
- * 空の D1 に対して、サインインから共有・検索・サインアウトまでをブラウザで確認するスモークテスト。
- */
 import assert from "node:assert/strict";
 import {
   addSessionCookies,

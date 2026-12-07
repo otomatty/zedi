@@ -32,7 +32,6 @@ type View =
   | { kind: "suggest"; other: "passkey" | "totp" }
   | { kind: "verify"; method: VerifyMethod; available: Record<VerifyMethod, boolean> };
 
-/** The view a loaded status leads to; null once the session has passed the second step. */
 function viewFor(status: SecondFactorStatus, passkeySupported: boolean): View | null {
   if (status.verified) return null;
   const available = {
@@ -45,11 +44,6 @@ function viewFor(status: SecondFactorStatus, passkeySupported: boolean): View | 
   return { kind: "verify", method, available };
 }
 
-/**
- * Loads the session's second-factor status and turns it into the first view; `reload` loads it
- * again. A verified or expired session is handed back through `onSessionChange`.
- * 2 段階目の状態を読み込んで最初の画面を決める。確認済みや期限切れなら `onSessionChange` に返す。
- */
 function useStatusView(
   api: SecondFactorApi,
   webauthn: WebAuthnClient,
@@ -87,14 +81,7 @@ function useStatusView(
   return { view, setView, reload: () => setAttempt((n) => n + 1) };
 }
 
-/**
- * The second step after Google sign-in. The first time, the user registers a passkey
- * (recommended) or an authenticator app; its recovery codes are shown once and saved before the
- * method is confirmed, and the other method is suggested afterwards. Later sign-ins use a
- * registered method or a recovery code.
- * Google のサインインのあとの 2 段階目。初回はパスキー（おすすめ）か認証アプリを登録し、復旧用コードを
- * 確定前に一度だけ見せる。登録後はもう一方も勧める。2 回目以降は登録した方法か復旧用コードで確認する。
- */
+/** 復旧用コードは確定前に一度だけ見せ、保存を確認してから方法を確定する。 */
 export function SecondFactorPage({
   api = secondFactorApi,
   webauthn = browserWebAuthn,
@@ -103,16 +90,13 @@ export function SecondFactorPage({
 }: {
   api?: SecondFactorApi;
   webauthn?: WebAuthnClient;
-  /** Called when the session passed the second step or ran out of time; refresh it. */
   onSessionChange: () => void;
-  /** Resolves false when the sign-out did not go through. */
   onSignOut: () => Promise<boolean>;
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   const { view, setView, reload } = useStatusView(api, webauthn, onSessionChange);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  /** Runs a step; an expired session goes back to sign-in, a registered factor reloads. */
   const run = (step: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -133,7 +117,6 @@ export function SecondFactorPage({
       .finally(() => setBusy(false));
   };
 
-  /** After a method is confirmed: suggest the other one the first time, else carry on. */
   const enrolled = (first: boolean, other: "passkey" | "totp") => {
     if (first && (other === "totp" || webauthn.supported())) setView({ kind: "suggest", other });
     else onSessionChange();

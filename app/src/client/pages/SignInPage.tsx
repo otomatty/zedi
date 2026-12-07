@@ -4,7 +4,6 @@ import { AuthLayout } from "../ui/AuthLayout";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 
-/** Sign-in providers the server enables (`GET /api/sign-in-options`). */
 export interface SignInOptions {
   google: boolean;
   testIdp: boolean;
@@ -18,18 +17,13 @@ async function fetchSignInOptions(): Promise<SignInOptions> {
   return (await res.json()) as SignInOptions;
 }
 
-/** Starts the OAuth redirect; the browser leaves the app on success. */
 async function startSocialSignIn(provider: Provider): Promise<void> {
   const { authClient } = await import("../authClient");
   const { error } = await authClient.signIn.social({ provider, callbackURL: "/notes" });
   if (error) throw new Error(error.message);
 }
 
-/**
- * Sign-in with Google. Outside production the server may also enable the test IdP, which
- * stands in for Google in local runs, tests and staging.
- * Google でサインインする画面。本番以外ではテスト用 IdP も出ることがある。
- */
+/** 本番以外ではテスト用 IdP も有効になることがある。 */
 export function SignInPage({
   loadOptions = fetchSignInOptions,
   startSignIn = startSocialSignIn,

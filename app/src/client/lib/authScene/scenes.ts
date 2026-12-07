@@ -2,22 +2,18 @@ import { hash2 } from "./lattice";
 import { clamp, GROW_TIME, smooth } from "./timeline";
 
 const SCENE_IDS = ["sunrise", "tree", "galaxy"] as const;
-/** 利用できる情景。 / The available scenes. */
 export type SceneId = (typeof SCENE_IDS)[number];
 
-/** 選んだ情景と乱数の種。 / A scene selection and its seed. */
 export interface SceneChoice {
   id: SceneId;
   seed: number;
 }
 
-/** 情景の注視点と濃さの計算。 / A scene focus point and sampler. */
 export interface Scene {
   origin: { u: number; v: number };
   sample(u: number, v: number, time: number, out: Float32Array): void;
 }
 
-/** 直前と異なる情景を選ぶ。 / Randomly choose a scene other than the previous one. */
 export function nextScene(previous?: SceneChoice, random: () => number = Math.random): SceneChoice {
   const choices = SCENE_IDS.filter((id) => id !== previous?.id);
   const id = choices[Math.floor(random() * choices.length)] as SceneId;
@@ -251,7 +247,6 @@ function tree(seed: number, aspect: number): Scene {
 
 const scenes = { sunrise, tree, galaxy };
 
-/** 同じ種で再現できる情景を作る。 / Create a reproducible scene from a seed. */
 export function createScene(id: SceneId, seed: number, aspect: number): Scene {
   return scenes[id](seed, aspect);
 }
