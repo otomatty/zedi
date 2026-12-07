@@ -74,4 +74,27 @@ describe("scene timeline", () => {
     expect(nodeRadius(radiusScale(4, 1), 0, 0.25)).toBeCloseTo(max / 2);
     expect(nodeRadius(radiusScale(4, 2), 0, 1)).toBeGreaterThan(max);
   });
+
+  it("pans the focus along the zoom curve so the origin drifts to the center", () => {
+    const half = cameraFor(3.2, 100, -80, 0.5);
+    expect(half.zoom).toBeCloseTo(5.8630197, 6);
+    expect(half.focusX).toBeCloseTo(85.4291545, 5);
+    expect(half.focusY).toBeCloseTo(-68.3433236, 5);
+    const quarter = cameraFor(3.2, 100, -80, 0.25);
+    expect(quarter.zoom).toBeCloseTo(14.1965243, 5);
+    expect(quarter.focusX).toBeCloseTo(95.7412215, 5);
+    expect(quarter.focusY).toBeCloseTo(-76.5929772, 5);
+    // A pitch of 110 gives no zoom, so the focus moves linearly with the progress.
+    expect(cameraFor(110, 100, -80, 0.25)).toEqual({ zoom: 1, focusX: 75, focusY: -60 });
+  });
+
+  it("bounds the visible sites by the half extent plus a two-site margin", () => {
+    const grid = buildLattice(500, 400, 3.2);
+    expect(visibleRange(grid, { zoom: 10, focusX: 30, focusY: -20 })).toEqual({
+      c0: 78,
+      c1: 101,
+      r0: 57,
+      r1: 76,
+    });
+  });
 });

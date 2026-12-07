@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createScene, nextScene, type Scene, type SceneId } from "./scenes";
 
@@ -141,4 +142,43 @@ describe("auth scenes", () => {
       expect(nextScene({ id, seed: 0 }, () => 0).seed).not.toBe(0);
     }
   });
+});
+
+interface ReferenceCase {
+  scene: SceneId;
+  seed: number;
+  aspect: number;
+  time: number;
+  origin: [number, number];
+  values: number[];
+}
+
+const reference = JSON.parse(
+  readFileSync(new URL("./scenes.reference.json", import.meta.url), "utf8"),
+) as { grid: number; cases: ReferenceCase[] };
+
+describe("auth scenes against the approved mock", () => {
+  it.each(reference.cases.map((c) => [`${c.scene} seed ${c.seed} t=${c.time}`, c] as const))(
+    "%s matches the reference samples",
+    (_name, c) => {
+      const scene = createScene(c.scene, c.seed, c.aspect);
+      expect(scene.origin.u).toBeCloseTo(c.origin[0] / 10000, 4);
+      expect(scene.origin.v).toBeCloseTo(c.origin[1] / 10000, 4);
+      const n = reference.grid;
+      expect(c.values).toHaveLength(n * n * 2);
+      let worst = 0;
+      for (let row = 0; row < n; row++) {
+        for (let col = 0; col < n; col++) {
+          const k = (row * n + col) * 2;
+          const [tone, accent] = sample(scene, (col + 0.5) / n, (row + 0.5) / n, c.time);
+          worst = Math.max(
+            worst,
+            Math.abs(tone - (c.values[k] as number) / 10000),
+            Math.abs(accent - (c.values[k + 1] as number) / 10000),
+          );
+        }
+      }
+      expect(worst).toBeLessThan(1e-4);
+    },
+  );
 });
