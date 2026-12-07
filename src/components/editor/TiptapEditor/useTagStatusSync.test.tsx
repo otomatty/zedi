@@ -38,13 +38,6 @@ vi.mock("@/hooks/pages/usePageQueries", () => ({
   ),
 }));
 
-/**
- * Mock a Tiptap editor with a single tag Mark so we can observe attribute
- * updates. Mirrors the shape used in `useWikiLinkStatusSync.test.tsx`.
- *
- * タグ Mark を 1 つ持つ Tiptap エディタのモック。`useWikiLinkStatusSync` の
- * テストと同じ雛形で属性更新を観測する。
- */
 function createMockEditor() {
   const tagMark = {
     type: { name: "tag" },

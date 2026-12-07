@@ -4,115 +4,33 @@ import { TAG_NAME_CHAR_CLASS } from "@zedi/shared/tagCharacterClass";
 import { tagSuggestionPluginKey } from "./tagSuggestionPlugin";
 
 /**
- * Regex matching hashtag patterns `#name` in pasted text.
- *
- * 貼り付けテキスト中のハッシュタグ `#name` にマッチする正規表現。
- *
- * Preconditions to match:
- * - `#` must not be preceded by a word character, `/`, or another `#`
- *   (excludes `abc#tag`, URL fragments like `/page#anchor`, and `##`).
- * - The name must consist of characters in {@link TAG_NAME_CHAR_CLASS}
- *   (Latin letters/digits, underscore, hyphen, Hiragana, Katakana, CJK
- *   Unified/Extension A). The character class lives in `@zedi/shared` so
- *   the server's `VALID_TAG_NAME_REGEX` cannot drift from it.
- * - Trailing punctuation (`、。,.!?:;` 等) terminates the name.
- *
- * Tiptap's `markPasteRule` applies the mark to the *last* capture group and
- * deletes the rest of the match — the same caveat `WikiLinkExtension`
- * documents. To keep the leading `#` inside the mark we intentionally omit
- * capture groups so `match[match.length - 1]` equals `match[0]` (the full
- * `#name` literal). The tag name is extracted afterwards via
- * {@link extractTagName}.
- *
- * Tiptap の `markPasteRule` は最後のキャプチャグループにのみマークを適用し、
- * それ以外を削除する仕様（`WikiLinkExtension` と同様）。先頭の `#` を
- * マーク範囲に含めるため、敢えてキャプチャグループを使わず `match[0]` を
- * そのままマーク対象とし、タグ名は {@link extractTagName} で後付け抽出する。
- * 文字クラス本体は `@zedi/shared` の `TAG_NAME_CHAR_CLASS` を共有することで、
- * サーバ側 (`VALID_TAG_NAME_REGEX`) との二重定義によるドリフトを防ぐ。
- *
- * Fine-grained exclusions (numeric-only, 6/8-char hex colors) are applied in
- * `getAttributes` via {@link isExcludedTagName} so reject reasons sit next to
- * the data shape rather than in regex alternations.
- *
- * 数字のみ・6/8 桁純 hex のような細かな除外は {@link isExcludedTagName} で
- * 行い、理由とデータ形状をまとめて管理する。
+ * キャプチャグループを使わない。`markPasteRule` は最後のキャプチャにだけマークを付け外側を削除するため、
+ * 先頭の `#` をマークに含めるには `match[0]` 全体を対象にする。タグ名は {@link extractTagName} で取り出す。
+ * 文字クラスは `@zedi/shared` と共有し、サーバ側 `VALID_TAG_NAME_REGEX` とドリフトさせない。
+ * 数字のみ・6/8 桁 hex の除外は `getAttributes` の {@link isExcludedTagName} で行う。
  */
 export const TAG_PASTE_REGEX = new RegExp(`(?<![\\w/#])#[${TAG_NAME_CHAR_CLASS}]+`, "g");
 
 /**
- * Regex matching a hashtag pattern `#name` followed by a terminator character
- * while the user is typing. Used by {@link Tag.addInputRules} to convert
- * `#name` into the styled mark in real time.
- *
- * 入力規則用のハッシュタグ `#name` 検出正規表現。ユーザーが「タグ名に使えない
- * 任意の文字」（半角空白 / 改行 / 句読点 / 括弧 / 引用符 など）まで打ち切った
- * 時点で `#name` をリアルタイムにタグマーク化するために
- * {@link Tag.addInputRules} から使用する。
- *
- * Preconditions to match:
- * - `#` must not be preceded by a word character, `/`, or another `#`
- *   (mirrors {@link TAG_PASTE_REGEX} so paste / typed paths agree).
- * - The name must consist of {@link TAG_NAME_CHAR_CLASS} characters.
- * - The match ends with **any character outside `TAG_NAME_CHAR_CLASS`** —
- *   whitespace, ASCII / CJK punctuation, parentheses, brackets, quotes, etc.
- *   This mirrors how mainstream products (Twitter / GitHub) close hashtags
- *   and keeps `(#tag)` / `"#tag"` / `[#tag]` working.
- *
- * The leading boundary and the terminator are intentionally **outside** any
- * capture group — the only capture (`match[1]`) is the literal `#name`. The
- * input-rule handler computes the document range from `match[1]` and applies
- * the mark to that range only, leaving the user-typed terminator in place
- * (unlike `markInputRule`, which would delete non-capture trailing text).
- * Tiptap 3.33 inserts ordinary typed characters before calling the handler,
- * but Enter reaches the input rule without inserting its newline. Restore
- * the terminator only when it is not already present in the document.
- *
- * 先頭境界・終端文字は **キャプチャに含めない**。唯一のキャプチャ `match[1]` は
- * `#name` 本体で、入力規則ハンドラはこの範囲だけにマークを付け、ユーザーが
- * 直前に打鍵した終端文字（空白・句読点・括弧・引用符など）はそのまま残す。
- * `markInputRule` を使うと終端文字が削除されて打ち直しが必要になるため、
- * 独自ハンドラで範囲のみマーク化する。
- * Tiptap 3.33 の通常入力では終端文字が挿入済みだが、Enter の入力規則では
- * 改行がまだ挿入されていない。文書に終端文字がない場合だけ補う。
+ * 唯一のキャプチャ `match[1]` が `#name` 本体。先頭境界と終端文字はキャプチャに含めず、
+ * ハンドラが `match[1]` の範囲だけにマークを付けて終端文字を残す（`markInputRule` は終端文字を削除する）。
+ * Tiptap 3.33 では Enter の入力規則に改行が未挿入のため、文書に終端文字がないときだけ補う。
  */
 export const TAG_INPUT_REGEX = new RegExp(
   `(?:^|[^\\w/#])(#[${TAG_NAME_CHAR_CLASS}]+)[^${TAG_NAME_CHAR_CLASS}]$`,
 );
 
-/**
- * Regex for extracting a tag name from a single `#name` literal (non-global).
- * 単一の `#name` 文字列からタグ名を取り出すための正規表現（非グローバル）。
- */
 const TAG_NAME_REGEX = new RegExp(`^#([${TAG_NAME_CHAR_CLASS}]+)`);
 
-/**
- * Pattern matching a string of pure hexadecimal digits (any length).
- * 任意長の純 hex 文字列。長さ判定と組み合わせて色リテラルを除外する。
- */
 const PURE_HEX_REGEX = /^[0-9A-Fa-f]+$/;
 
-/**
- * Extract the trimmed name from a `#name` literal, or `null` if no valid name
- * follows the `#`.
- *
- * `#name` 形式の文字列からトリム済みのタグ名を取り出す。`#` の直後に
- * 有効な名前が続かなければ `null`。
- */
 export function extractTagName(fullMatch: string): string | null {
   const m = fullMatch.match(TAG_NAME_REGEX);
   const name = (m?.[1] ?? "").trim();
   return name || null;
 }
 
-/**
- * Return true when a tag name should be rejected (treated as non-tag text).
- *
- * タグとして扱うべきでない名前のとき `true` を返す。除外対象:
- * - 空または空白のみ / empty or whitespace-only
- * - 数字のみ（`#1`, `#42`）／ purely numeric
- * - 6 桁または 8 桁の純 hex（CSS カラーコード）／ 6- or 8-char pure hex
- */
+/** 空・数字のみ・6/8 桁の純 hex（CSS カラーコード）を除外する。 */
 export function isExcludedTagName(name: string): boolean {
   const trimmed = name.trim();
   if (!trimmed) return true;
@@ -123,19 +41,8 @@ export function isExcludedTagName(name: string): boolean {
   return false;
 }
 
-/**
- * Options for the Tag mark extension.
- * タグマーク拡張のオプション。
- */
 export interface TagOptions {
   HTMLAttributes: Record<string, unknown>;
-  /**
-   * Invoked when the user clicks a rendered tag. The tag name (without `#`)
-   * is passed so the caller can navigate to the corresponding page.
-   *
-   * 描画されたタグをクリックした際に呼ばれる。`#` を除いた名前が渡されるので、
-   * 呼び出し側で対応するページ遷移を行う。
-   */
   onTagClick?: (name: string) => void;
 }
 
@@ -144,15 +51,7 @@ export interface TagOptions {
 // - exists=false, referenced=true: No page yet, but the same tag is used elsewhere
 // - exists=false, referenced=false: Brand-new tag, ghost-only
 
-/**
- * Tiptap mark extension for hashtags (`#name`). Shares the underlying data
- * model with `WikiLink`; `linkType` is set to `'tag'` when syncing to the
- * `links` / `ghost_links` tables. See issue #725.
- *
- * ハッシュタグ（`#name`）用の Tiptap マーク拡張。データモデルは WikiLink と
- * 共有し、`links` / `ghost_links` 同期時に `linkType = 'tag'` として扱う。
- * Issue #725 を参照。
- */
+/** データモデルは WikiLink と共有し、`links` / `ghost_links` 同期時に `linkType = 'tag'` として扱う（issue #725）。 */
 export const Tag = Mark.create<TagOptions>({
   name: "tag",
 
@@ -193,19 +92,7 @@ export const Tag = Mark.create<TagOptions>({
           "data-referenced": String(attributes.referenced),
         }),
       },
-      /**
-       * 解決済みターゲットページの UUID。`useTagStatusSync` がリンク解決時に
-       * 埋め、リネーム伝播（issue #737 / `ydocRenameRewrite`）がタグ名文字列
-       * ではなく ID 一致で対象を特定できるようにする。未解決や旧データでは
-       * `null` で、その場合の伝播は名前文字列でフォールバックする
-       * （後方互換のため）。
-       *
-       * Resolved target page UUID. Populated by `useTagStatusSync` once the
-       * tag resolves to an existing page so rename propagation
-       * (issue #737 / `ydocRenameRewrite`) matches by id instead of by name
-       * string. `null` for unresolved or pre-issue-#737 marks; the rewriter
-       * falls back to name matching in that case (lazy migration).
-       */
+      /** `null`（未解決・旧データ）のときリネーム伝播は名前文字列にフォールバックする（issue #737）。 */
       targetId: {
         default: null,
         parseHTML: (element) => {

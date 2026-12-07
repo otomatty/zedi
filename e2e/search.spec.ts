@@ -1,26 +1,10 @@
-/**
- * E2E: グローバル検索（ヘッダー検索バー + フル検索ページ）。
- *
- * 旧「検索ダイアログ」UI は廃止済み。現行仕様は常時表示のヘッダー検索バー
- * （combobox + Popover listbox）と `/search?q=` のフル検索ページ。
- * バックエンド無し環境で動くよう、`GET /api/search` と note/page 系 API を
- * `page.route` でモックする（issue #1036）。
- *
- * E2E for global search. The old "search dialog" UI is gone; the current spec
- * is an always-visible header search bar (combobox + Popover listbox) plus the
- * full search page at `/search?q=`. Runs without a backend: `GET /api/search`
- * and the note/page APIs are mocked via `page.route` (issue #1036).
- *
- * waitForTimeout 新規使用禁止（issue #1036）。状態ベースの待機のみ使うこと。
- * Do NOT add new `waitForTimeout` calls (issue #1036). Use state-based waits only.
- */
+/** `waitForTimeout` の新規使用は禁止(issue #1036)。状態ベースの待機だけを使う。 */
 import { test, expect } from "./auth-mock";
 import type { Page, Route } from "@playwright/test";
 
 const NOTE_ID = "55555555-5555-4555-8555-555555555555";
 const PAGE_ID = "66666666-6666-4666-8666-666666666666";
 
-/** Wire-format note row for /api/notes/me and /api/notes/:noteId. */
 const NOTE_ROW = {
   id: NOTE_ID,
   slug: "search-note",
@@ -34,16 +18,9 @@ const NOTE_ROW = {
   updated_at: "2026-01-01T00:00:00.000Z",
 };
 
-/**
- * Title of the title-match hit. Contains the query "photo" verbatim
- * (lowercase) so the title-match classification cannot miss it.
- *
- * タイトルマッチ行のタイトル。クエリ "photo" を小文字そのままで含み、
- * タイトルマッチ判定が取りこぼさないようにする。
- */
+/** クエリ "photo" を小文字のまま含め、タイトルマッチ判定が取りこぼさないようにする。 */
 const TITLE_HIT_TITLE = "photo journal 2026";
 
-/** Wire-format page row for /api/pages/:pageId (navigation target). */
 const PAGE_ROW = {
   id: PAGE_ID,
   note_id: NOTE_ID,
@@ -57,13 +34,7 @@ const PAGE_ROW = {
   updated_at: "2026-01-01T00:00:00.000Z",
 };
 
-/**
- * Wire-format search hit (GET /api/search). Title contains the query "photo"
- * but the preview does not, so the full search page shows the `タイトル` badge.
- *
- * 検索ヒット行。タイトルのみにクエリ "photo" を含めることで、フル検索
- * ページのマッチ種別バッジが `タイトル` に確定する。
- */
+/** タイトルだけがクエリ "photo" を含み、フル検索ページのバッジが `タイトル` に確定する。 */
 const HIT_TITLE_ONLY = {
   kind: "page",
   id: PAGE_ID,
@@ -75,13 +46,7 @@ const HIT_TITLE_ONLY = {
   updated_at: "2026-01-02T00:00:00.000Z",
 };
 
-/**
- * Second hit: empty title (renders as `無題のページ`) and the query only in
- * the body, so the badge is `本文` and the snippet highlights "photo".
- *
- * 2 件目のヒット。タイトル空（`無題のページ` 表示）+ 本文のみマッチで、
- * バッジは `本文`、スニペットに `<mark>photo</mark>` が出る。
- */
+/** タイトル空(`無題のページ` 表示)で本文だけがマッチし、バッジは `本文`、スニペットに `<mark>photo</mark>` が出る。 */
 const HIT_BODY_ONLY = {
   kind: "page",
   id: "77777777-7777-4777-8777-777777777777",
@@ -93,16 +58,7 @@ const HIT_BODY_ONLY = {
   updated_at: "2026-01-03T00:00:00.000Z",
 };
 
-/**
- * Install the app-shell API mocks (note resolution + navigation target).
- * The catch-all is registered FIRST so it is checked LAST (Playwright matches
- * routes in reverse registration order). Predicate form so Vite module URLs
- * like /src/lib/api/... are NOT intercepted.
- *
- * アプリシェル描画と遷移先ページ用のモック。catch-all は最初に登録する
- * （Playwright は登録の逆順でマッチするため、最後に評価される）。述語形式
- * にして Vite のモジュール URL (/src/lib/api/...) を巻き込まない。
- */
+/** catch-all は最初に登録する(Playwright は登録の逆順でマッチするため最後に評価される)。Vite のモジュール URL(/src/lib/api/...)を巻き込まないよう述語形式にする。 */
 async function installAppMocks(page: Page): Promise<void> {
   await page.route(
     (url) => url.pathname.startsWith("/api/"),
@@ -136,7 +92,6 @@ async function installAppMocks(page: Page): Promise<void> {
   );
 }
 
-/** Install the GET /api/search mock returning the given hits. */
 async function installSearchMock(
   page: Page,
   results: unknown[],
@@ -155,7 +110,6 @@ async function installSearchMock(
   );
 }
 
-/** Navigate to /home (resolved to /notes/:noteId) and wait for the search bar. */
 async function gotoAppShell(page: Page): Promise<ReturnType<Page["getByPlaceholder"]>> {
   await page.goto("/home");
   const searchInput = page.getByPlaceholder("ページを検索...");

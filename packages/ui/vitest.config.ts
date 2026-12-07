@@ -3,13 +3,7 @@ import { defineConfig } from "vitest/config";
 import { createCoverageConfig } from "../../vitest.coverage.shared";
 
 /**
- * Vitest config for `@zedi/ui` package.
- * - Uses jsdom for DOM-touching hooks/components (sidebar, toast, mobile detection).
- * - Aligns React/react-dom with the workspace root so Radix and our package use the same instance.
- *
- * `@zedi/ui` パッケージ用の vitest 設定。
- * - DOM を触るフック・コンポーネント（sidebar, toast, モバイル判定）のため jsdom を使う。
- * - Radix と本パッケージが同一 React インスタンスを共有するよう、ワークスペースルートの react を参照する。
+ * Radix と本パッケージが同一の React インスタンスを共有するよう、ワークスペースルートの react を参照する。
  */
 export default defineConfig({
   root: import.meta.dirname,

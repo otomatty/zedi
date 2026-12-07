@@ -78,9 +78,6 @@ function handleSearchKeyDown(
   }
 }
 
-/**
- *
- */
 export function HeaderSearchBar() {
   const { query, setQuery, searchResults, hasQuery, handleSelect, handleSearchSubmit } =
     useGlobalSearchContext();

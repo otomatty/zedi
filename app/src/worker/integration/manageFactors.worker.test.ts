@@ -16,7 +16,6 @@ import {
 } from "./helpers";
 import { SoftAuthenticator } from "./softAuthenticator";
 
-/** Sends a request to a second-factor endpoint with the jar's cookies. */
 async function send(method: string, path: string, jar: CookieJar) {
   const res = await SELF.fetch(`${BASE}/api/second-factor${path}`, {
     method,
@@ -39,7 +38,6 @@ async function methods(jar: CookieJar): Promise<Methods> {
   return (await res.json()) as Methods;
 }
 
-/** A user who registered the authenticator app first; the session just passed the second step. */
 async function appUser(label: string) {
   const email = uniqueEmail(label);
   const jar = await signInFirstFactor(email);
@@ -47,7 +45,6 @@ async function appUser(label: string) {
   return { email, jar };
 }
 
-/** Adds a software passkey to a session that may add one. */
 async function addPasskey(jar: CookieJar): Promise<SoftAuthenticator> {
   const start = await postSecondFactor("/passkey/registration", jar);
   expect(start.status).toBe(200);
@@ -60,7 +57,6 @@ async function addPasskey(jar: CookieJar): Promise<SoftAuthenticator> {
   return passkey;
 }
 
-/** A user whose only factor is a passkey; the session just registered it. */
 async function passkeyUser(label: string) {
   const email = uniqueEmail(label);
   const jar = await signInFirstFactor(email);
@@ -68,7 +64,7 @@ async function passkeyUser(label: string) {
   return { email, jar, passkey };
 }
 
-/** Makes the session's last second step `minutes` old (the rule reads it from D1). */
+/** ルールは D1 から読むので、D1 の時刻を書き換える。 */
 async function ageSecondFactor(jar: CookieJar, minutes: number) {
   const token = decodeURIComponent(jar.get("better-auth.session_token") ?? "").split(".")[0];
   await env.DB.prepare("UPDATE session SET second_factor_at = ?1 WHERE token = ?2")
@@ -221,7 +217,6 @@ async function offerCodes(jar: CookieJar): Promise<Offered> {
   return (await res.json()) as Offered;
 }
 
-/** Tries a recovery code at the second step of a fresh sign-in. */
 async function recoveryCodeWorks(email: string, code: string): Promise<boolean> {
   const next = await signInFirstFactor(email);
   return (await postSecondFactor("/recovery-code/verify", next, { code })).status === 200;

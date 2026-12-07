@@ -1,22 +1,4 @@
-/**
- * リンク機能のクリティカルジャーニー E2E（issue #1036 で全面書き直し）。
- * バックエンド無し環境（Vite dev サーバのみ）で、REST は support/mockBackend、
- * Hocuspocus は support/mockRealtime でモックして走らせる。
- *
- * ジャーニー 1: /home → FAB で新規作成 → タイトル debounce 保存（PUT 観測）→
- *              本文入力 → `[[` サジェスト → Enter 確定で wiki-link マーク →
- *              閉じた `[[...]]` 内ではサジェストが出ない。
- * ジャーニー 2: public-links モックでリンクカード / ゴーストカードを表示 →
- *              カードクリックで遷移 / ゴーストクリックで POST 作成 → 新ページへ。
- *
- * Critical-journey E2E for the linking features (rewritten for issue #1036).
- * Runs against a backend-less environment: REST is mocked by
- * support/mockBackend and Hocuspocus by support/mockRealtime.
- *
- * 注意: waitForTimeout 新規使用禁止（issue #1036）。状態ベースの待機のみ使う。
- * NOTE: adding new waitForTimeout calls is forbidden (issue #1036). Use
- * state-based waits only.
- */
+/** `waitForTimeout` の新規使用は禁止(issue #1036)。状態ベースの待機だけを使う。 */
 import { test, expect } from "./auth-mock";
 import { installMockBackend } from "./support/mockBackend";
 import { mockRealtime } from "./support/mockRealtime";

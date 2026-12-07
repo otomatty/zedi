@@ -1,13 +1,3 @@
-/**
- * Dialog for promoting a chat conversation to wiki page(s).
- * チャット会話を Wiki ページに昇格させるダイアログ。
- *
- * Flow:
- * 1. User clicks "Wiki に残す" on an assistant message
- * 2. Dialog opens — sends conversation to LLM for entity extraction
- * 3. User selects entities to create as wiki pages
- * 4. Selected entities are created as new pages via the existing create-page flow
- */
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Loader2, X } from "lucide-react";
 import { Button, useToast } from "@zedi/ui";
@@ -24,37 +14,21 @@ import { useCreatePage } from "@/hooks/pages/usePageQueries";
 import { convertMarkdownToTiptapContent } from "@/lib/markdownToTiptap";
 import { EntityRow } from "./EntityRow";
 
-/**
- * Props for the PromoteToWikiDialog.
- * PromoteToWikiDialog のプロパティ。
- */
 interface PromoteToWikiDialogProps {
-  /** Whether the dialog is open. / ダイアログが開いているか */
   open: boolean;
-  /** Close handler. / 閉じるハンドラー */
   onClose: () => void;
-  /** Serialized conversation text for entity extraction. / エンティティ抽出用シリアライズ済み会話テキスト */
   conversationText: string;
-  /** Known page titles for isNew determination. / 既存ページタイトル一覧 */
   existingTitles: string[];
 }
 
 type DialogBodyProps = Omit<PromoteToWikiDialogProps, "open">;
 
-/**
- * Outer wrapper that avoids running hooks (including `useNavigate`) when the
- * dialog is closed — keeps non-Router callers and test environments working.
- * ダイアログ非表示時はフック未実行にし、Router 非配下の呼び出しやテスト環境でも動くようにする。
- */
+/** 閉じている間は useNavigate を含むフックを実行しない(Router 非配下の呼び出しやテストのため)。 */
 export function PromoteToWikiDialog({ open, ...rest }: PromoteToWikiDialogProps) {
   if (!open) return null;
   return <PromoteToWikiDialogBody {...rest} />;
 }
 
-/**
- * Builds a `callAIService`-compatible handler set that parses entities on completion.
- * エンティティ抽出用のコールバックセットを組み立てる。
- */
 function createExtractionHandlers(
   onEntities: (entities: ExtractedEntity[]) => void,
   onError: (err: Error) => void,
@@ -76,29 +50,9 @@ function createExtractionHandlers(
 }
 
 /**
- * Runs the extraction LLM call once per open cycle.
- * ダイアログを開くたびに 1 回だけ抽出 LLM を呼ぶ。
- *
- * Effect deps を `[]` に固定する理由:
- * - 親 (`AIChatPanelContent`) が `existingTitles = pageContext?.recentPageTitles ?? []`
- *   のように毎レンダー新しい配列を生成しており、deps に含めると再レンダー毎に
- *   cleanup が走り `controller.abort()` が in-flight 抽出を中断する。
- * - 一方、再エントリは `attemptedRef` で防いでいるため、abort 後に新しい
- *   抽出が始まらず、`isExtracting` が `true` で固定されたまま停止する。
- * - ダイアログ open 中の `conversationText` / `existingTitles` / `onEntities`
- *   は意味的に固定なので、最新値は ref 経由で取得するに留め、effect は
- *   マウント時のみ実行する形に統一する。
- *
- * Why deps are pinned to `[]`:
- * - The parent (`AIChatPanelContent`) recreates `existingTitles` each render
- *   (`pageContext?.recentPageTitles ?? []`). Including it in deps caused the
- *   cleanup to fire on every parent re-render, aborting the in-flight
- *   extraction.
- * - Re-entry is gated by `attemptedRef`, so after the abort no new extraction
- *   ever starts, leaving `isExtracting` stuck at `true`.
- * - The dialog body is mounted only while `open=true` and the extraction is
- *   semantically tied to that open cycle, so we read the latest values via
- *   refs and only run the effect on mount.
+ * effect の deps を `[]` に固定する理由: 親が `existingTitles` を毎レンダー新しい配列で渡すため、
+ * deps に含めると再レンダーごとに cleanup で abort され、`attemptedRef` により再実行もされず
+ * `isExtracting` が true のまま止まる。最新値は ref 経由で読み、マウント時のみ実行する。
  */
 function useEntityExtraction(
   conversationText: string,
@@ -185,11 +139,7 @@ function useEntityExtraction(
   return { isExtracting, error };
 }
 
-/**
- * Inner dialog body — only mounted when `open=true`, so `useNavigate` and data
- * hooks are only evaluated with a live Router / provider context.
- * 本体コンポーネント。`open=true` のときのみマウントされるので、Router / プロバイダの実体が必ず存在する。
- */
+/** `open=true` のときだけマウントされるので、Router / プロバイダが必ず存在する。 */
 
 function PromoteToWikiDialogBody({ onClose, conversationText, existingTitles }: DialogBodyProps) {
   const { t } = useTranslation();

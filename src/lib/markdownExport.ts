@@ -15,9 +15,6 @@ interface TiptapMark {
   attrs?: Record<string, unknown>;
 }
 
-/**
- * Convert Tiptap JSON content to Markdown string
- */
 export function tiptapToMarkdown(content: string): string {
   if (!content) return "";
 
@@ -213,30 +210,18 @@ function applyMarks(text: string, marks: TiptapMark[]): string {
   return result;
 }
 
-/**
- * Markdown エクスポートのオプション。ファイル名や引用元ラベルを指定可能。
- * Options for Markdown export. Configures filename, attribution label, etc.
- */
 export interface MarkdownExportOptions {
-  /** Default title when empty (for filename) */
   defaultTitle?: string;
-  /** Label for source attribution block (e.g. "📎 引用元:") */
   attributionLabel?: string;
 }
 
-/**
- * Build source attribution block for Markdown export (optional).
- * Uses angle-bracket autolink for URLs to avoid Markdown parsing issues with parens/brackets.
- */
+/** URL は括弧・角括弧で Markdown 解釈が壊れないよう、山括弧の autolink にする。 */
 function buildSourceAttribution(sourceUrl?: string | null, attributionLabel?: string): string {
   if (!sourceUrl?.trim()) return "";
   const label = attributionLabel?.trim() || "📎 Source:";
   return `> ${label} <${sourceUrl.trim()}>\n\n`;
 }
 
-/**
- * Download content as a Markdown file
- */
 export function downloadMarkdown(
   title: string,
   content: string,
@@ -265,13 +250,7 @@ export function downloadMarkdown(
   URL.revokeObjectURL(url);
 }
 
-/**
- * ダウンロードファイル名で使えない文字を `_` に置換し、長さを 100 文字に制限する。
- * Markdown / PDF 等エクスポート系コード間で共有する純粋関数。
- *
- * Replace characters that are invalid in filenames with `_` and clamp the
- * length to 100 chars. Shared across export utilities (Markdown / PDF).
- */
+/** ファイル名に使えない文字を `_` に置換し、100 文字に制限する。 */
 export function sanitizeFilename(name: string): string {
   return name
     .replace(/[<>:"/\\|?*]/g, "_")
@@ -279,9 +258,6 @@ export function sanitizeFilename(name: string): string {
     .slice(0, 100); // Limit filename length
 }
 
-/**
- * Copy Markdown content to clipboard
- */
 export async function copyMarkdownToClipboard(
   title: string,
   content: string,

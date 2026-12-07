@@ -1,13 +1,3 @@
-/**
- * `useInfiniteNotePages` unit tests (issue #860 Phase 3).
- *
- * keyset cursor を辿る経路、`next_cursor: null` 終端、include / pageSize の
- * クエリ反映、フラット化したサマリの順序を検証する。
- *
- * Verifies the keyset-cursor pagination flow, terminal `next_cursor: null`
- * handling, propagation of `include` / `pageSize` to the API client, and the
- * flattened summary ordering returned by the hook.
- */
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";

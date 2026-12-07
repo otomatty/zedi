@@ -3,18 +3,16 @@ import { expect } from "vitest";
 import { totpCode, totpStep } from "../secondFactor/totp";
 import { TEST_IDP_PASSWORD } from "./testIdpPassword";
 
-/** Origin used for every request in the workerd integration tests. */
 export const BASE = "http://zedi.test";
 
 let counter = 0;
-/** A fresh test-IdP address per call so tests in the same file never share a user. */
+/** 同じファイル内のテストがユーザーを共有しないよう、毎回新しいテスト IdP のアドレスを作る。 */
 export const uniqueEmail = (label: string): string =>
   `${label}-${Date.now()}-${(counter += 1)}@test.zedi-note.app`;
 
-/** A browser's cookies, by name. */
 export type CookieJar = Map<string, string>;
 
-/** Applies a response's Set-Cookie headers to a cookie jar (empty values delete). */
+/** 空の値は削除する。 */
 export function storeCookies(jar: CookieJar, res: Response): void {
   for (const header of res.headers.getSetCookie()) {
     const pair = header.split(";")[0] ?? "";
@@ -26,15 +24,9 @@ export function storeCookies(jar: CookieJar, res: Response): void {
   }
 }
 
-/** The Cookie header for a cookie jar. */
 export const cookieHeader = (jar: CookieJar): string =>
   [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
 
-/**
- * Runs the OAuth flow against the test IdP up to its redirect back to the app (start → IdP
- * sign-in form). Returns the callback URL and the cookies the browser holds at that point.
- * テスト用 IdP の手順を、アプリへ戻る直前まで進める。戻り先の URL と、その時点の Cookie を返す。
- */
 export async function startSignIn(
   email: string,
   origin = BASE,
@@ -60,11 +52,6 @@ export async function startSignIn(
   return { callbackUrl: authorize.headers.get("location") ?? "", jar };
 }
 
-/**
- * The first step only: signs in through the test IdP and returns the cookies of a session
- * that has not passed the second factor yet.
- * 1 段階目だけを済ませ、2 段階目が未確認のセッションの Cookie を返す。
- */
 export async function signInFirstFactor(email: string, origin = BASE): Promise<CookieJar> {
   const { callbackUrl, jar } = await startSignIn(email, origin);
   const callback = await SELF.fetch(callbackUrl, {
@@ -77,7 +64,6 @@ export async function signInFirstFactor(email: string, origin = BASE): Promise<C
   return jar;
 }
 
-/** POSTs JSON to a second-factor endpoint with the jar's cookies, and keeps the cookies it sets. */
 export async function postSecondFactor(
   path: string,
   jar: CookieJar,
@@ -93,10 +79,8 @@ export async function postSecondFactor(
   return res;
 }
 
-/** The authenticator app and recovery codes the tests hold for each user they enrolled. */
 const factors = new Map<string, { secret: string; recoveryCodes: string[]; lastStep: number }>();
 
-/** The second factors `signIn` registered for `email`. */
 export function enrolledFactors(email: string): {
   secret: string;
   recoveryCodes: string[];
@@ -107,12 +91,7 @@ export function enrolledFactors(email: string): {
   return enrolled;
 }
 
-/**
- * Passes the second step for a session: registers an authenticator app the first time, and
- * afterwards enters a code the user has not used yet (a recovery code once the app's codes
- * for the current time are spent).
- * 2 段階目を済ませる。初回は認証アプリを登録し、以後はまだ使っていないコードを入れる。
- */
+/** 初回は認証アプリを登録し、以後はまだ使っていないコードを入れる(現在時刻のコードを使い切ったら回復コード)。 */
 export async function passSecondFactor(
   email: string,
   jar: CookieJar,
@@ -155,18 +134,13 @@ export async function passSecondFactor(
   expect((await postSecondFactor("/recovery-code/verify", jar, { code }, origin)).status).toBe(200);
 }
 
-/**
- * Signs in through the real OAuth flow against the test IdP and passes the second factor,
- * returning the Cookie header for subsequent requests.
- * テスト用 IdP でサインインし、2 段階目も済ませて、以降のリクエスト用の Cookie を返す。
- */
 export async function signIn(email: string, origin = BASE): Promise<string> {
   const jar = await signInFirstFactor(email, origin);
   await passSecondFactor(email, jar, origin);
   return cookieHeader(jar);
 }
 
-/** JSON request helper that sends the session cookie and a same-origin Origin header. */
+/** セッション cookie と同一オリジンの Origin ヘッダを付ける。 */
 export function api(
   path: string,
   cookie: string | null,
@@ -182,7 +156,6 @@ export function api(
   });
 }
 
-/** Current user + default note for a session. */
 export async function me(
   cookie: string,
 ): Promise<{ user: { id: string; email: string }; defaultNoteId: string }> {

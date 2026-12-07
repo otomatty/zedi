@@ -10,19 +10,10 @@ import { useTranslation } from "react-i18next";
 interface ContentWithAIChatProps {
   children: React.ReactNode;
   floatingAction?: React.ReactNode;
-  /**
-   * Whether to render a page-local AI chat panel within this component
-   * (used by standalone layouts like PageEditor). When false, the wrapper
-   * only supplies the flex layout for children and the floating action.
-   * このコンポーネント内でページローカルなAIパネルを描画するかどうか。
-   */
+  /** false のときラッパーは flex レイアウトと FAB だけを提供する。 */
   useLocalPanel?: boolean;
 }
 
-/**
- * Layout wrapper that optionally renders a page-local AI chat panel and a FAB.
- * AIチャットパネル（ページローカル）とオプションのFABを提供するレイアウト。
- */
 export function ContentWithAIChat({
   children,
   floatingAction,

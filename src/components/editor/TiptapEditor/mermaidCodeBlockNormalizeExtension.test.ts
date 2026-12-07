@@ -4,13 +4,6 @@ import StarterKit from "@tiptap/starter-kit";
 import { Mermaid } from "../extensions/MermaidExtension";
 import { MermaidCodeBlockNormalize } from "./mermaidCodeBlockNormalizeExtension";
 
-/**
- * `MermaidCodeBlockNormalize` は、エディタロード時に `codeBlock` +
- * `language: "mermaid"` を `mermaid` ノードへ自動変換することを検証する。
- *
- * `MermaidCodeBlockNormalize` should rewrite legacy `codeBlock` nodes with
- * `language: "mermaid"` into dedicated `mermaid` nodes on editor load.
- */
 describe("MermaidCodeBlockNormalize", () => {
   const editors: Editor[] = [];
 
@@ -21,14 +14,6 @@ describe("MermaidCodeBlockNormalize", () => {
     editors.length = 0;
   });
 
-  /**
-   * 共通のエディタ生成ヘルパー。`MermaidNodeView` は React に依存するため、
-   * NodeView を取り外したテスト用 Mermaid 拡張を用意して使う。
-   *
-   * Builds an Editor with `MermaidCodeBlockNormalize` plus a NodeView-less
-   * Mermaid node (the real NodeView relies on React rendering inside the DOM,
-   * which isn't needed for these unit tests).
-   */
   function createEditor(content: Content): Editor {
     const el = document.createElement("div");
     const editor = new Editor({

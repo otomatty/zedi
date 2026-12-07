@@ -1,12 +1,8 @@
-/** Shortest term the FTS5 trigram tokenizer can match. */
+/** FTS5 trigram が照合できる最短の語長。 */
 const MIN_TRIGRAM_CHARS = 3;
 const MAX_TERMS = 8;
 
-/**
- * How to search pages: an FTS5 MATCH expression for long terms plus LIKE patterns
- * (escaped with `\`) for terms the trigram index cannot match.
- * 検索方法。3 文字以上は FTS5 trigram の MATCH、それ未満は LIKE（`\` でエスケープ）。
- */
+/** 3 文字以上は FTS5 の MATCH、それ未満は trigram で拾えないので LIKE(`\\` でエスケープ)。 */
 export interface SearchPlan {
   match: string | null;
   likes: string[];
@@ -15,10 +11,7 @@ export interface SearchPlan {
 const quoteFtsTerm = (term: string) => `"${term.replaceAll('"', '""')}"`;
 const escapeLike = (term: string) => term.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-/**
- * Splits a user query into whitespace-separated terms (AND semantics) and plans the search.
- * ユーザー入力を空白区切りの語（AND）に分け、検索方法を決める。
- */
+/** 空白区切りの語を AND で扱う。 */
 export function buildSearchPlan(query: string): SearchPlan | null {
   const terms = [...new Set(query.trim().split(/\s+/u).filter(Boolean))].slice(0, MAX_TERMS);
   if (terms.length === 0) return null;

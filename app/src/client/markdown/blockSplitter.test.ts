@@ -2,7 +2,6 @@ import { marked } from "marked";
 import { describe, expect, it } from "vitest";
 import { createBlockSplitter } from "./blockSplitter";
 
-/** Feeds `text` in chunks of `size` and returns every completed block plus the flushed rest. */
 function split(text: string, size = text.length): string[] {
   const splitter = createBlockSplitter();
   const blocks: string[] = [];

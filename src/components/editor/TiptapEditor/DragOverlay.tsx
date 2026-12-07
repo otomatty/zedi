@@ -5,13 +5,7 @@ interface DragOverlayProps {
   isVisible: boolean;
 }
 
-/**
- *
- */
-export /**
- *
- */
-const DragOverlay: React.FC<DragOverlayProps> = ({ isVisible }) => {
+export const DragOverlay: React.FC<DragOverlayProps> = ({ isVisible }) => {
   if (!isVisible) return null;
 
   return (

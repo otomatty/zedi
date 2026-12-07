@@ -1,42 +1,21 @@
-/**
- * E2E Test Helpers with Custom Fixtures
- *
- * Authentication is handled by VITE_E2E_TEST environment variable
- * which causes the app to use MockAuthProvider.
- */
 import { test as base, expect, Page } from "@playwright/test";
 import { MOCK_USER_ID } from "../src/components/auth/MockAuthProvider";
 
-/** Default onboarding so signed-in E2E users stay on /home (not redirected to /onboarding). */
+/** サインイン済みの E2E ユーザーが /onboarding へ飛ばされず /home に留まるようにする。 */
 const E2E_DEFAULT_ONBOARDING = {
   hasCompletedSetupWizard: true,
 };
 
-/** per-user cache key matching `src/lib/onboardingState.ts`. */
+/** `src/lib/onboardingState.ts` のキーと一致させる。 */
 const E2E_ONBOARDING_CACHE_KEY = `zedi-onboarding-cache:${MOCK_USER_ID}`;
 
-/**
- * Helper functions for E2E tests.
- */
 const helpers = {
-  /**
-   * Navigate to the home page and wait for it to load.
-   */
   async goToHome(page: Page): Promise<void> {
     await page.goto("/home");
     await page.waitForLoadState("networkidle");
   },
 
-  /**
-   * Create a new page from the home FAB and return its note/page id pair.
-   *
-   * Issue #889 Phase 3 で `/pages/:id` ルートを撤去したため、作成後は必ず
-   * `/notes/:noteId/:pageId` に遷移する。テスト側もこの URL を待つように更新する。
-   *
-   * Issue #889 Phase 3 retired `/pages/:id`, so pages always land on
-   * `/notes/:noteId/:pageId` after creation. This helper waits on that URL and
-   * returns both ids; callers that only care about the page id can destructure.
-   */
+  /** Issue #889 Phase 3 で `/pages/:id` を撤去したため、作成後は必ず `/notes/:noteId/:pageId` に遷移する。 */
   async createNewPage(page: Page): Promise<{ noteId: string; pageId: string }> {
     await page.goto("/home");
     await page.waitForLoadState("networkidle");
@@ -64,35 +43,23 @@ const helpers = {
     return { noteId: match[1], pageId: match[2] };
   },
 
-  /**
-   * Wait for the editor to be ready.
-   */
   async waitForEditor(page: Page): Promise<void> {
     await expect(page.locator(".tiptap")).toBeVisible({ timeout: 10000 });
   },
 
-  /**
-   * Type into the editor.
-   */
   async typeInEditor(page: Page, text: string): Promise<void> {
     const editor = page.locator(".tiptap");
     await editor.click();
     await editor.pressSequentially(text, { delay: 50 });
   },
 
-  /**
-   * Get the editor content.
-   */
   async getEditorContent(page: Page): Promise<string> {
     const editor = page.locator(".tiptap");
     return (await editor.textContent()) ?? "";
   },
 };
 
-/**
- * Custom test fixture with helpers.
- * Seeds onboarding so Home renders (FAB, grid) for mock signed-in users.
- */
+/** オンボーディングを済ませた状態にして、モックのサインイン済みユーザーで Home(FAB、グリッド)が描画されるようにする。 */
 export const test = base.extend<{ helpers: typeof helpers }>({
   page: async ({ page }, continueFixture) => {
     await page.addInitScript(
@@ -103,7 +70,7 @@ export const test = base.extend<{ helpers: typeof helpers }>({
     );
     await continueFixture(page);
   },
-  /** Depends on `page` only to satisfy Playwright's destructuring requirement (no empty `{}`). */
+  /** Playwright の分割代入の要件を満たすためだけに `page` に依存する(空の `{}` は不可)。 */
   helpers: async ({ page: _page }, continueFixture) => {
     void _page;
     await continueFixture(helpers);

@@ -1,9 +1,3 @@
-/**
- * Unit tests for IndexedDBStorageAdapter focused on the resetDatabase
- * abort-on-pageIds-failure behavior introduced for #608.
- *
- * IndexedDBStorageAdapter#resetDatabase の「pageIds 取得失敗時は中断」挙動 (#608) を検証する。
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IndexedDBStorageAdapter, ResetDatabasePageIdsReadError } from "./IndexedDBStorageAdapter";
 
@@ -22,13 +16,6 @@ interface MockDeleteRequest {
   onblocked: (() => void) | null;
 }
 
-/**
- * Build a minimal mock IDBDatabase whose `transaction("my_pages", ...)` always
- * throws synchronously. Used to simulate a corrupted / unreadable main DB.
- *
- * `my_pages` への transaction が同期的に throw する IDBDatabase モック。
- * 主 DB が破損し読めない状況を再現する。
- */
 function makeUnreadableDb(): IDBDatabase {
   return {
     transaction: vi.fn(() => {
@@ -139,19 +126,9 @@ describe("IndexedDBStorageAdapter.resetDatabase (issue #608)", () => {
   });
 });
 
-/**
- * `my_pages` ストアだけを持つ最小のインメモリ IDBDatabase モック。
- * `getAll` / `openCursor` (+`cursor.update`) を実装し、Issue #1020 の
- * レガシー `noteId: null` 行の移行・除外ロジックを検証する。
- *
- * Minimal in-memory IDBDatabase mock exposing only `my_pages` with `getAll`
- * and `openCursor` (+ `cursor.update`), enough to exercise the issue #1020
- * legacy `noteId: null` migration / exclusion logic.
- */
 function makePagesDb(rows: Array<Record<string, unknown>>): {
   db: IDBDatabase;
   data: Map<string, Record<string, unknown>>;
-  /** `openCursor` の呼び出し回数（高速パス検証用）。Cursor-scan call count. */
   cursorScans: { count: number };
 } {
   const data = new Map(rows.map((r) => [r.id as string, { ...r }]));
@@ -297,11 +274,6 @@ describe("IndexedDBStorageAdapter legacy noteId:null rows (issue #1020)", () => 
   const originalIndexedDB = (globalThis as { indexedDB?: IDBFactory }).indexedDB;
   let userCounter = 0;
 
-  /**
-   * モック DB を `indexedDB.open` に差し込み、ユニークな userId で初期化済みの
-   * adapter を返す。Install the mock DB behind `indexedDB.open` and return an
-   * adapter initialized with a unique user id.
-   */
   async function setupAdapter(rows: Array<Record<string, unknown>>) {
     const { db, data, cursorScans } = makePagesDb(rows);
     (globalThis as { indexedDB?: IDBFactory }).indexedDB = {

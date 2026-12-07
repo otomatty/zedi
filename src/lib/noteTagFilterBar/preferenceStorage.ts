@@ -1,30 +1,12 @@
 import type { NoteFilterPreference, NoteFilterPreferencesMap } from "@/types/noteFilterPreferences";
 
 /**
- * ノートごとのフィルタバー表示上書きを localStorage に保存・読み出すヘルパー。
- * Helpers for persisting per-note filter-bar visibility overrides to localStorage.
- *
- * 保存形は `{ [noteId]: { showTagFilterBar?: boolean } }` の JSON。`undefined`
- * フィールドは削除キーとして扱い、空オブジェクトになったエントリ自体を取り除く。
- * 選択中タグ自体は **URL に永続化** するため、ここでは扱わない (真実のソースを
- * 一本化するため)。
- *
- * Stored as `{ [noteId]: { showTagFilterBar?: boolean } }` JSON. `undefined`
- * removes the field; an entry whose object becomes empty is removed entirely.
- * The selected tags themselves live in the URL — never duplicated here.
+ * 保存形は `{ [noteId]: { showTagFilterBar?: boolean } }` の JSON。
+ * 選択中タグは URL を唯一の真実のソースとするため、ここでは保存しない。
  */
 
-/**
- * localStorage キー。`zedi-` プレフィックスは既存のキー (`zedi-general-settings`
- * 等) と整合させる。 / localStorage key, matching the `zedi-` prefix used by
- * the rest of the app.
- */
 export const NOTE_FILTER_PREFERENCES_STORAGE_KEY = "zedi-note-filter-preferences";
 
-/**
- * 全ノート分のフィルタ上書きを読み込む。パース失敗・未保存は空マップ。
- * Load every per-note override; corrupt or absent storage yields an empty map.
- */
 export function loadNoteFilterPreferences(): NoteFilterPreferencesMap {
   try {
     const stored = readStorage(NOTE_FILTER_PREFERENCES_STORAGE_KEY);
@@ -49,10 +31,6 @@ export function loadNoteFilterPreferences(): NoteFilterPreferencesMap {
   }
 }
 
-/**
- * 全ノート分のフィルタ上書きを保存する。空オブジェクトを持つエントリは削除する。
- * Persist every per-note override; entries whose object is empty are dropped.
- */
 export function saveNoteFilterPreferences(prefs: NoteFilterPreferencesMap): void {
   try {
     const compacted: NoteFilterPreferencesMap = {};
@@ -70,16 +48,6 @@ export function saveNoteFilterPreferences(prefs: NoteFilterPreferencesMap): void
   }
 }
 
-/**
- * 指定ノートの「フィルタバーを表示する」上書きを設定または解除する。
- * `value === undefined` のときは上書きを削除して「ノート既定に従う」に戻す。
- *
- * Set or clear the per-note "show filter bar" override. Passing `undefined`
- * deletes the override, reverting to the note's DB default.
- *
- * @returns 更新後の全ノート分プレファレンスマップ (呼び出し元での参照用)。
- *   The updated preferences map after the change.
- */
 export function setShowTagFilterBarOverride(
   noteId: string,
   value: boolean | undefined,
@@ -107,10 +75,6 @@ export function setShowTagFilterBarOverride(
   return next;
 }
 
-/**
- * 指定ノートの上書き値を 1 件取り出す (キー欠如時は `undefined`)。
- * Read a single note's override, or `undefined` when missing.
- */
 export function getShowTagFilterBarOverride(noteId: string): boolean | undefined {
   if (!noteId) return undefined;
   const map = loadNoteFilterPreferences();

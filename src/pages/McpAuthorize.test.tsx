@@ -1,11 +1,3 @@
-/**
- * McpAuthorize: when the consent API returns 401, send the user to /sign-in with a
- * safe returnTo pointing back to the current consent URL (path+query only, so that
- * SignIn's safety check accepts it).
- *
- * McpAuthorize: 認可 API が 401 を返したら、現在の同意画面の URL（パス+クエリのみ）
- * を returnTo として /sign-in に遷移させる。
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";

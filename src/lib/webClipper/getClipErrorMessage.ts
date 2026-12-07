@@ -1,19 +1,7 @@
-/**
- * クリップエラーをユーザー向けメッセージに変換する。
- * Converts clip errors to user-friendly messages.
- *
- * 上流のエラー文言は呼び出し元のロケールに依存しないよう、日本語・英語の
- * 両方の代表的なフラグメントとマシン可読トークンの双方をマッチングする。
- * Match both Japanese / English fragments and machine-readable tokens so the
- * upstream message language does not change the classification.
- */
+/** 上流の文言のロケールに依存しないよう、日本語・英語のフラグメントとマシン可読トークンの両方でマッチする。 */
 
 import i18n from "@/i18n";
 
-/**
- * クリップエラーをユーザーフレンドリーなメッセージに変換する。
- * Converts clip error to a user-friendly message.
- */
 export function getClipErrorMessage(error: unknown): string {
   if (error instanceof Error) {
     const msg = error.message;

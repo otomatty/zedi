@@ -1,16 +1,16 @@
 ---
 name: Lint/Format 実装方針
-about: ESLint・Prettier に基づく今後の実装方針の追跡用
-title: "[方針] ESLint/Prettier に基づく今後の実装方針"
+about: Oxlint・Oxfmt に基づく今後の実装方針の追跡用
+title: "[方針] Oxlint/Oxfmt に基づく今後の実装方針"
 labels: documentation, enhancement, good first issue
 assignees: ""
 ---
 
 ## 概要
 
-複数コントリビューターでの一貫した実装のため、ESLint と Prettier のルールを強化しました。本 Issue は、そのルールに沿った**今後の実装方針**と、段階的に取り組むタスクを記述するものです。
+複数コントリビューターでの一貫した実装のため、Oxlint と Oxfmt のルールを強化しました。本 Issue は、そのルールに沿った**今後の実装方針**と、段階的に取り組むタスクを記述するものです。
 
-詳細は eslint.config.js / AGENTS.md を参照してください。
+詳細は `.oxlintrc.json` / AGENTS.md を参照してください。
 
 ---
 
@@ -27,7 +27,7 @@ assignees: ""
 ### Phase 1: 警告の解消（優先）
 
 - [ ] **未使用 import の一括削除**  
-      `bun run lint -- --fix` で自動修正可能（約 36 件）。定期的に実行し、PR 単位でも `--fix` を習慣化する。
+      `bun run lint -- --fix` で自動修正可能。定期的に実行し、PR 単位でも `--fix` を習慣化する。
 - [ ] **未使用変数・引数の解消**  
       使用するか、意図的に未使用なら `_` プレフィックス（例: `_unused`）を付与する。
 - [ ] **src 配下の `console.log` 削減**  
@@ -35,15 +35,15 @@ assignees: ""
 
 ### Phase 2: 厳格ルールの error 化（段階的）
 
-以下のルールは現在 **warn**。該当箇所を修正したうえで、`eslint.config.js` で **error** に変更する。
+以下のルールは現在 **warn**。該当箇所を修正したうえで、`.oxlintrc.json` で **error** に変更する。
 
-- [ ] `@typescript-eslint/no-non-null-assertion`  
+- [ ] `typescript/no-non-null-assertion`  
       `!` を避け、optional chaining や型ガードで null/undefined を明示する。
-- [ ] `@typescript-eslint/no-extraneous-class`  
+- [ ] `typescript/no-extraneous-class`  
       コンストラクタだけの class は関数やオブジェクトに置き換える。
-- [ ] `@typescript-eslint/no-useless-constructor`  
+- [ ] `typescript/no-useless-constructor`  
       空のコンストラクタを削除する。
-- [ ] `@typescript-eslint/no-dynamic-delete`  
+- [ ] `typescript/no-dynamic-delete`  
       動的キー削除を、オブジェクトの再生成など安全な方法に変更する。
 
 ### Phase 3: 複雑度・可読性の改善（中長期）
@@ -56,12 +56,12 @@ assignees: ""
 ### Phase 4: TypeScript の厳格化（任意）
 
 - [ ] `tsconfig.app.json` で `strict: true` を有効化する。
-- [ ] `noUnusedLocals` / `noUnusedParameters` を有効化し、型と ESLint の未使用検出を揃える。
+- [ ] `noUnusedLocals` / `noUnusedParameters` を有効化し、型と Oxlint の未使用検出を揃える。
 - [ ] 有効化時に出る型エラーは、影響範囲の小さいものから順に修正する。
 
 ### 運用ルール（常に適用）
 
-- 新規コードは **ESLint error 0・Prettier 準拠** でマージする。
+- 新規コードは **Oxlint error 0・Oxfmt 準拠** でマージする。
 - PR では `bun run lint` と `bun run format:check`（または `format`）が通っていることを確認する。
 - 既存の warn を増やさないことを推奨し、可能な範囲で warn 解消に寄せる。
 
@@ -69,5 +69,5 @@ assignees: ""
 
 ## 参照
 
-- ルール一覧・コマンド: eslint.config.js / AGENTS.md
-- 設定ファイル: `eslint.config.js`, `.prettierrc`
+- ルール一覧・コマンド: `.oxlintrc.json` / AGENTS.md
+- 設定ファイル: `.oxlintrc.json`, `.oxfmtrc.json`

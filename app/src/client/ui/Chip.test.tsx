@@ -4,7 +4,6 @@ import { render } from "hono/jsx/dom";
 import { describe, expect, it, vi } from "vitest";
 import { Chip } from "./Chip";
 
-/** Chip selection and count display. / チップの選択状態と件数表示。 */
 describe("Chip", () => {
   it("displays a supplied zero count and delegates presses to the caller", () => {
     const container = document.createElement("div");

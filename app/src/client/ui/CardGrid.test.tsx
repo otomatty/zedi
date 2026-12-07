@@ -4,7 +4,6 @@ import { render } from "hono/jsx/dom";
 import { describe, expect, it } from "vitest";
 import { CardGrid, CardGridItem } from "./CardGrid";
 
-/** Shared page grid and native list semantics. / 共通ページグリッドとリストの意味付け。 */
 describe("CardGrid", () => {
   it("exposes a named list and preserves the order of its list items", () => {
     const container = document.createElement("div");

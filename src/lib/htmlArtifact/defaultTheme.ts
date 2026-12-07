@@ -1,12 +1,4 @@
-/**
- * Claude アーティファクト HTML で使用される CSS 変数のデフォルト値。
- * Claude のテーマシステムと互換性を保つために定義する。
- *
- * Default CSS variable values used in Claude artifact HTML.
- * Defined to maintain compatibility with Claude's theme system.
- */
-
-/** ライトモード用の CSS 変数 / Light mode CSS variables */
+/** Claude のテーマシステムと互換にするためのデフォルト値。 */
 export const LIGHT_THEME_VARS: Record<string, string> = {
   "--color-text-primary": "#1a1a1a",
   "--color-text-secondary": "#6b7280",
@@ -25,7 +17,6 @@ export const LIGHT_THEME_VARS: Record<string, string> = {
   "--font-sans": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
 };
 
-/** ダークモード用の CSS 変数 / Dark mode CSS variables */
 export const DARK_THEME_VARS: Record<string, string> = {
   "--color-text-primary": "#f3f4f6",
   "--color-text-secondary": "#9ca3af",
@@ -39,20 +30,12 @@ export const DARK_THEME_VARS: Record<string, string> = {
   "--color-accent": "#3b82f6",
 };
 
-/**
- * CSS 変数マップを :root セレクタ用の CSS 文字列に変換する。
- * Converts a CSS variable map to a CSS string for the :root selector.
- */
 export function buildCssVarBlock(vars: Record<string, string>): string {
   return Object.entries(vars)
     .map(([key, value]) => `  ${key}: ${value};`)
     .join("\n");
 }
 
-/**
- * Claude SVG ダイアグラムで使用されるクラス定義。
- * Class definitions used in Claude SVG diagrams.
- */
 export const SVG_DIAGRAM_STYLES = `
 /* Claude SVG diagram class definitions */
 .c-blue rect { fill: #dbeafe; stroke: #3b82f6; }

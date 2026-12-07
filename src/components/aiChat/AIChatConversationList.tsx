@@ -9,21 +9,12 @@ interface AIChatConversationListProps {
   onDelete: (id: string) => void;
 }
 
-/**
- *
- */
 export function AIChatConversationList({
   conversations,
   onSelect,
   onDelete,
 }: AIChatConversationListProps) {
-  /**
-   *
-   */
   const { t } = useTranslation();
-  /**
-   *
-   */
   const { activeConversationId, toggleConversationList } = useAIChatStore();
 
   return (

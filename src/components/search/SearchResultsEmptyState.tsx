@@ -5,9 +5,6 @@ interface SearchResultsEmptyStateProps {
   description?: string;
 }
 
-/**
- *
- */
 export function SearchResultsEmptyState({ title, description }: SearchResultsEmptyStateProps) {
   return (
     <div className="py-12 text-center">

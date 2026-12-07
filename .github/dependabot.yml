@@ -24,31 +24,15 @@ updates:
         patterns: ["vitest", "@vitest/*"]
     open-pull-requests-limit: 10
     labels: [dependencies]
-    # ESLint 10: wait until typescript-eslint and plugins support it (closed PR #407).
-    # ESLint 10: typescript-eslint / 各プラグイン対応まで保留（PR #407 参照）。
     ignore:
-      - dependency-name: "eslint"
-        update-types: ["version-update:semver-major"]
-      # @eslint/js 10 は eslint 10 を要求するので、eslint と一緒に上げる（#1168）。
-      # @eslint/js 10 requires eslint 10; upgrade them together (#1168).
-      - dependency-name: "@eslint/js"
-        update-types: ["version-update:semver-major"]
-      # ルートの TypeScript は旧フロントの型チェックと、app/ を含むリポジトリ全体の
-      # typescript-eslint が使う。7 にすると CI の Type Check・Lint・Mutation が落ちる（#1167）。
-      # app/ は独自の package.json ですでに TypeScript 7 を使っている。
-      # Root TypeScript serves legacy frontend type checks and repository-wide typescript-eslint,
-      # including app/. Version 7 breaks CI Type Check, Lint and Mutation (#1167).
-      # app/ already uses TypeScript 7 through its own package.json.
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
       # 旧フロント（src/・admin/・packages/ui）は作り直しの参照用で、ドメイン切替時に削除する。
       # メジャー更新は追わず、minor と patch は minor-and-patch で続ける。
-      # リポジトリ共通の道具（eslint のプラグイン、typescript-eslint、prettier、commitlint、
+      # リポジトリ共通の道具（oxlint、oxfmt、commitlint、
       # husky、lint-staged、knip、vitest、playwright）は app/ にも効くので除外する。
       # Sentry 11（#1166）と jsdom 30（#1171）のメジャー更新を閉じた経緯を反映する。
       # The legacy frontend (src/, admin/, packages/ui) stays only as a rebuild reference
       # and will be removed at domain cutover. Skip majors; keep minors and patches in minor-and-patch.
-      # Repository-wide tools (eslint plugins, typescript-eslint, prettier, commitlint, husky,
+      # Repository-wide tools (oxlint, oxfmt, commitlint, husky,
       # lint-staged, knip, vitest, playwright) also serve app/, so exclude them from this list.
       # This follows the closed major updates for Sentry 11 (#1166) and jsdom 30 (#1171).
       # ランタイム依存。

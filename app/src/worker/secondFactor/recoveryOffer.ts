@@ -1,9 +1,8 @@
 import { openSecret, sealSecret } from "./secretBox";
 
-/** How long an offer of new recovery codes can be confirmed: time to save them. */
+/** ミリ秒。コードを保存する時間。 */
 export const OFFER_TTL_MS = 10 * 60_000;
 
-/** The codes an offer switches to, as their hashes, under a new enrollment batch. */
 export interface RecoveryOffer {
   batch: string;
   hashes: string[];
@@ -30,12 +29,7 @@ const isSealed = (value: unknown): value is Sealed => {
   );
 };
 
-/**
- * Seals an offer of new recovery codes for one user's session. Nothing is stored: the offer is
- * handed to the browser with the codes and comes back when the user has saved them, so a lost
- * answer at either step loses no codes.
- * 新しい復旧用コードの提案を暗号化する。保存はせず、ブラウザに渡して保存後に戻してもらう。
- */
+/** 何も保存しない。提案はコードとともにブラウザへ渡し、保存後に戻してもらうので、どちらの応答が失われてもコードは失われない。 */
 export async function sealOffer(
   authSecret: string,
   offer: RecoveryOffer & { userId: string; sessionId: string; now: number },
@@ -50,11 +44,7 @@ export async function sealOffer(
   return sealSecret(authSecret, JSON.stringify(payload), "recovery-code-offer");
 }
 
-/**
- * Opens an offer for the session that asked for it, before it expires; null otherwise (another
- * user or session, expired, changed, or not an offer at all).
- * 提案を開く。頼んだセッションで、期限内のときだけ。
- */
+/** 頼んだセッション以外・期限切れ・改ざんは null。 */
 export async function openOffer(
   authSecret: string,
   sealed: string,

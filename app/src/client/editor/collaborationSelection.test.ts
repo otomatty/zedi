@@ -41,7 +41,6 @@ function createCollabEditor(doc: Y.Doc, paragraphs: number): Editor {
   return editor;
 }
 
-/** Links two documents the way a provider does: updates from the peer carry a remote origin. */
 function connect(a: Y.Doc, b: Y.Doc): void {
   a.on("update", (update: Uint8Array, origin: unknown) => {
     if (origin !== "remote") Y.applyUpdate(b, update, "remote");
@@ -57,14 +56,12 @@ const undoManager = (editor: Editor): Y.UndoManager => {
   return state.undoManager;
 };
 
-/** What a pause in typing does: the next change starts a new undo step. */
 const startNewUndoStep = (editor: Editor) => undoManager(editor).stopCapturing();
 
 const type = (editor: Editor, text: string) => {
   for (const char of text) editor.view.dispatch(editor.state.tr.insertText(char));
 };
 
-/** Text on both sides of the caret, used to check the caret stayed on the same characters. */
 const aroundCaret = (editor: Editor) => {
   const { from } = editor.state.selection;
   const $pos = editor.state.doc.resolve(from);
@@ -72,7 +69,6 @@ const aroundCaret = (editor: Editor) => {
   return { before: text.slice(0, $pos.parentOffset), after: text.slice($pos.parentOffset) };
 };
 
-/** Document position right after `needle` inside the paragraph whose text is `paragraph`. */
 const positionAfter = (editor: Editor, paragraph: string, needle: string) => {
   let found = -1;
   editor.state.doc.descendants((node, pos) => {

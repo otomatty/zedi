@@ -1,10 +1,6 @@
 /** @jsxImportSource hono/jsx */
 import type { FC } from "hono/jsx";
 
-/**
- * Server-rendered landing page (hono/jsx on the Worker, no client JS).
- * Worker 上で hono/jsx により描画する公開ページ（クライアント JS なし）。
- */
 export const Landing: FC = () => (
   <html lang="ja">
     <head>

@@ -1,8 +1,3 @@
-/**
- * Markdown → Tiptap 変換用ヘルパー（parseInlineContent, sanitizeLinkUrl）
- * markdownToTiptap.ts と共有。
- */
-
 export type TiptapTextNode = {
   type: "text";
   text?: string;
@@ -13,9 +8,7 @@ type TiptapMark = { type: string; attrs?: Record<string, unknown> };
 
 const SAFE_LINK_PROTOCOLS = new Set(["https:", "http:", "mailto:", "tel:"]);
 
-/**
- * リンクURLをサニタイズ（javascript:, data: 等を拒否）
- */
+/** `javascript:` / `data:` 等の危険なスキームを拒否する。 */
 export function sanitizeLinkUrl(url: string): string | null {
   const trimmed = url.trim();
   if (!trimmed) return null;
@@ -230,9 +223,6 @@ function parseInlineContentRecursive(text: string): TiptapTextNode[] {
   return content;
 }
 
-/**
- * インライン要素（WikiLink, リンク, 太字, 斜体）をパースして Tiptap テキストノード配列に変換
- */
 export function parseInlineContent(text: string): TiptapTextNode[] {
   const content = parseInlineContentRecursive(text);
   if (content.length > 0) return content;

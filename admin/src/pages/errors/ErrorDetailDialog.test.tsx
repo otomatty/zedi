@@ -105,10 +105,6 @@ describe("ErrorDetailDialog", () => {
     onUpdateStatus.mockClear();
   });
 
-  /**
-   * キャンセルで閉じたあと同じ行を再度開いたとき、未保存のステータス選択が残らないこと。
-   * Cancel clears pending status so reopening the same row does not show a stale draft.
-   */
   it("discards pending status when Cancel is clicked so reopen shows server status", async () => {
     const row = { ...baseRow, status: "open" as const };
     const { rerender } = render(

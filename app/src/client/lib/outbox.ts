@@ -1,13 +1,11 @@
-/** A page created on this device that the server has not confirmed yet. */
 export interface PendingPage {
-  /** Client-generated UUID; the server creates the page under this id exactly once. */
+  // サーバーはこの id でちょうど 1 回だけページを作る。
   id: string;
   noteId: string;
   title: string;
   createdAt: number;
 }
 
-/** Result of one flush: pages the server accepted and pages it refused for good. */
 export interface FlushResult {
   sent: PendingPage[];
   refused: PendingPage[];
@@ -15,14 +13,6 @@ export interface FlushResult {
 
 type KeyValueStorage = Pick<Storage, "getItem" | "setItem">;
 
-/**
- * Queue of page creations that survives reloads, so pages can be created offline and sent
- * when the connection is back. Creating a page always goes through it, online or not.
- * A failure that may succeed later (network, 5xx) stops the flush and keeps the queue;
- * a refusal (`isPermanent`) drops that page and is reported.
- * リロードをまたいで残るページ作成キュー。オンラインでも必ずここを通し、接続が戻ったら送る。
- * 再試行で成功しうる失敗では止めて保持し、恒久的な拒否はそのページを外して報告する。
- */
 export function createPageOutbox(
   storage: KeyValueStorage,
   options: { key?: string; isPermanent: (error: unknown) => boolean },
@@ -81,14 +71,12 @@ export function createPageOutbox(
   };
 
   return {
-    /** Every pending page; the same array until the queue changes. */
+    // キューが変わるまで同じ配列を返す。
     all: read,
     list: (noteId?: string) => read().filter((p) => noteId === undefined || p.noteId === noteId),
     get: (id: string) => read().find((p) => p.id === id),
     add: (page: PendingPage) => write([...readStorage().filter((p) => p.id !== page.id), page]),
-    /** Forgets every pending page (sign-out). */
     clear: () => write([]),
-    /** Re-reads storage after another tab changed it. */
     reload() {
       cache = null;
       notify();
@@ -97,7 +85,7 @@ export function createPageOutbox(
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    /** Sends queued pages in order; overlapping calls share one run. */
+    // 重なった呼び出しは 1 回の実行を共有する。
     flush(send: (page: PendingPage) => Promise<void>): Promise<FlushResult> {
       inFlight ??= run(send).finally(() => {
         inFlight = null;

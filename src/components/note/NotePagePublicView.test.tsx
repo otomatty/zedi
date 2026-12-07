@@ -71,13 +71,6 @@ vi.mock("./PageEditorContent", () => ({
   },
 }));
 
-/**
- * Build a `Page` fixture for tests. Only the fields read by `NotePagePublicView`
- * are realistic — others are filled with safe defaults.
- *
- * テスト用 `Page` フィクスチャ。`NotePagePublicView` から参照されないフィールドは
- * 既定値で埋める。
- */
 function buildPage(overrides: Partial<Page> = {}): Page {
   return {
     id: "page-1",
@@ -93,13 +86,6 @@ function buildPage(overrides: Partial<Page> = {}): Page {
   };
 }
 
-/**
- * Wrap the unit-under-test in a fresh `QueryClient` so that error / retry
- * behavior settles without leaking state across tests.
- *
- * テストごとに新しい `QueryClient` を切ってラップする。`retry: false` で
- * エラーケースが即時確定し、`gcTime: 0` で前テストの結果がリークしない。
- */
 function renderView(page: Page = buildPage()) {
   const client = new QueryClient({
     defaultOptions: {

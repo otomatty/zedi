@@ -1,20 +1,3 @@
-/**
- * Tests for the `#name` tag suggestion ProseMirror plugin (issue #767, Phase 2).
- * `#name` タグサジェスト用 ProseMirror プラグインのテスト（issue #767, Phase 2）。
- *
- * The plugin tracks `#`-triggered queries the same way `wikiLinkSuggestionPlugin`
- * tracks `[[...]]` queries, but with the boundary rules and character class of
- * `TagExtension` so behaviour stays in lock-step with the input/paste rules.
- * These tests build a minimal ProseMirror schema + state and feed transactions
- * directly so we can pin trigger conditions without spinning up a full Tiptap
- * editor (the same pattern as `slashSuggestionPlugin.test.ts`).
- *
- * `wikiLinkSuggestionPlugin` の `[[...]]` 検出と同じ構造で `#name` クエリを
- * 追跡する。`TagExtension` の境界ルール・文字クラスと整合させ、入力規則 /
- * 貼り付け規則とブレが出ないように固定する。最小スキーマと直接トランザクション
- * 適用で振る舞いを固定する（`slashSuggestionPlugin.test.ts` と同じ手法）。
- */
-
 import type { Plugin } from "@tiptap/pm/state";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { Schema } from "@tiptap/pm/model";
@@ -56,11 +39,6 @@ const schema = new Schema({
   },
 });
 
-/**
- * Pulls the bare ProseMirror plugin out of the Tiptap extension wrapper so we
- * can install it on a hand-built `EditorState`.
- * Tiptap 拡張ラッパーから素の ProseMirror プラグインを取り出す。
- */
 function getPlugin(onStateChange?: (s: TagSuggestionState) => void): Plugin {
   const extension = TagSuggestionPlugin.configure({ onStateChange });
   const addPlugins = extension.config.addProseMirrorPlugins;
@@ -69,13 +47,6 @@ function getPlugin(onStateChange?: (s: TagSuggestionState) => void): Plugin {
   return plugins[0];
 }
 
-/**
- * Creates a state with `text` inside a single paragraph and a collapsed cursor
- * placed `caretFromEnd` characters before the end of the text (default 0).
- *
- * 1 段落のドキュメントを生成し、キャレットをテキスト末尾から
- * `caretFromEnd` 文字戻した位置に置く（既定 0 = 末尾）。
- */
 function makeParagraphState(text: string, plugin: Plugin, caretFromEnd = 0): EditorState {
   const doc = schema.node("doc", null, [
     schema.node("paragraph", null, text ? [schema.text(text)] : []),
@@ -86,13 +57,6 @@ function makeParagraphState(text: string, plugin: Plugin, caretFromEnd = 0): Edi
   return state.apply(tr);
 }
 
-/**
- * Creates a state where `text` lives inside a `code_block` node. Used to
- * verify the plugin does not fire while the cursor is in a code block.
- *
- * `text` を `code_block` 内に置いた状態を作る。コードブロック内では
- * サジェストが起動しないことを検証する。
- */
 function makeCodeBlockState(text: string, plugin: Plugin): EditorState {
   const doc = schema.node("doc", null, [
     schema.node("code_block", null, text ? [schema.text(text)] : []),
@@ -102,14 +66,6 @@ function makeCodeBlockState(text: string, plugin: Plugin): EditorState {
   return state.apply(tr);
 }
 
-/**
- * Creates a state with a single paragraph whose entire content is wrapped in
- * an inline `code` mark, then puts the cursor at the end. Used to verify
- * inline-code suppression.
- *
- * 段落の全文に inline `code` マークを掛けた状態を作る。インラインコード内
- * では起動しない仕様の検証に使う。
- */
 function makeInlineCodeState(text: string, plugin: Plugin): EditorState {
   const codeMark = schema.marks.code.create();
   const doc = schema.node("doc", null, [

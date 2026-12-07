@@ -1,8 +1,5 @@
 // ストレージプロバイダーのインターフェース定義
 
-/**
- * アップロードオプション
- */
 export interface UploadOptions {
   fileName?: string;
   folder?: string;
@@ -10,59 +7,32 @@ export interface UploadOptions {
   signal?: AbortSignal;
 }
 
-/**
- * アップロード進捗
- */
 export interface UploadProgress {
   loaded: number;
   total: number;
   percentage: number;
 }
 
-/**
- * 接続テスト結果
- */
 export interface ConnectionTestResult {
   success: boolean;
   message: string;
   error?: string;
 }
 
-/**
- * ストレージプロバイダーインターフェース
- */
 export interface StorageProviderInterface {
-  /**
-   * プロバイダー名
-   */
   readonly name: string;
 
-  /**
-   * 画像をアップロードしてURLを返す
-   */
   uploadImage(file: File, options?: UploadOptions): Promise<string>;
 
-  /**
-   * 接続テストを実行
-   */
   testConnection(): Promise<ConnectionTestResult>;
 
-  /**
-   * 画像を削除（オプション）
-   */
   deleteImage?(url: string): Promise<void>;
 }
 
-/**
- * 画像ファイルかどうかを判定
- */
 export function isImageFile(file: File): boolean {
   return file.type.startsWith("image/");
 }
 
-/**
- * ファイル名を生成（タイムスタンプ + ランダム文字列）
- */
 export function generateFileName(file: File): string {
   const timestamp = Date.now();
   const random = Math.random().toString(36).substring(2, 8);
@@ -70,9 +40,6 @@ export function generateFileName(file: File): string {
   return `zedi-${timestamp}-${random}.${extension}`;
 }
 
-/**
- * ファイルをBase64に変換
- */
 export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

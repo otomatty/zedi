@@ -7,16 +7,6 @@ import { useApiErrors } from "./useApiErrors";
 
 const PAGE_SIZE = 50;
 
-/**
- * 管理画面「エラー一覧」のコンテナ。`useApiErrors` でポーリング取得しつつ、
- * 詳細ダイアログ・ステータス更新を組み合わせる。
- *
- * Container for the admin errors page. Pulls list data with `useApiErrors`
- * (Phase 1 polling) and orchestrates the detail dialog + status mutations.
- *
- * @see https://github.com/otomatty/zedi/issues/616
- * @see https://github.com/otomatty/zedi/issues/804
- */
 export default function Errors() {
   const [statusFilter, setStatusFilter] = useState<ApiErrorStatus | "all">("all");
   const [severityFilter, setSeverityFilter] = useState<ApiErrorSeverity | "all">("all");

@@ -10,55 +10,12 @@ import { PageEditorContent } from "./PageEditorContent";
 
 const NOOP = (): void => undefined;
 
-/**
- * `NotePagePublicView` の Props。
- * Props for {@link NotePagePublicView}.
- */
 export interface NotePagePublicViewProps {
-  /**
-   * 表示対象ページの ID。
-   * Page id being displayed (read-only).
-   */
   pageId: string;
-  /**
-   * 親 `NotePageView` が既に取得済みのページメタデータ。
-   * タイトルや `sourceUrl` を即時描画するために使用する。
-   *
-   * Page metadata already fetched by the parent `NotePageView`. Used to
-   * render the title and source URL badge immediately while the public
-   * content endpoint resolves.
-   */
   page: Page;
 }
 
-/**
- * `!canEdit` (guest / viewer) なユーザー向けの読み取り専用ページビュー。
- * Phase 1 で追加した `GET /api/pages/:id/public-content` を用いて
- * Y.Doc / WebSocket を一切張らずに本文を表示する。
- *
- * Read-only page view for non-editor visitors (guest and viewer roles).
- * Loads the plain-text body via the public content endpoint added in
- * Phase 1, avoiding any Y.Doc or WebSocket connection.
- *
- * NOTE: `content_text` is a plain-text projection produced by the
- * Hocuspocus side (`extractPlainTextFromYXmlFragment`). Inline marks
- * (bold/italic/link) and complex nodes are lost at extraction time, so
- * this view renders paragraphed plain text. If higher fidelity is
- * required the public endpoint should be extended to return Tiptap JSON.
- *
- * 注意: `content_text` は Hocuspocus 側 (`extractPlainTextFromYXmlFragment`)
- * が生成したプレーンテキスト射影で、太字 / リンク等のマークや複合ノードは
- * 既に欠落している。高フィデリティな読み取りビューが必要になったら
- * 公開エンドポイントを Tiptap JSON 返却へ拡張する。
- *
- * @remarks `useCollaboration` API は触らない。`NotePageView` 側で
- * `canEdit === false` 時は `enabled: false` でフックを呼ぶため、
- * このコンポーネントは WebSocket を全く張らずに描画する。
- *
- * @remarks This component intentionally does not call `useCollaboration`.
- * The parent `NotePageView` already disables collaboration when
- * `canEdit === false`, so no WebSocket is opened on the read-only path.
- */
+/** content_text は Hocuspocus 側が作るプレーンテキスト射影で、太字・リンク等のマークは欠落している。再現度が必要なら公開エンドポイントを Tiptap JSON 返却へ拡張する。useCollaboration は呼ばない(WebSocket を張らない)。 */
 export const NotePagePublicView: React.FC<NotePagePublicViewProps> = ({ pageId, page }) => {
   const { t } = useTranslation();
 

@@ -20,7 +20,6 @@ const timestamps = {
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 };
 
-/** Better Auth: users. */
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -30,7 +29,6 @@ export const user = sqliteTable("user", {
   ...timestamps,
 });
 
-/** Better Auth: sessions (looked up by token from the session cookie). */
 export const session = sqliteTable(
   "session",
   {
@@ -42,14 +40,13 @@ export const session = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** When the session passed the second step; null right after Google sign-in. */
+    /** Google サインイン直後は null(2 段階目を終えた時刻)。 */
     secondFactorAt: integer("second_factor_at", { mode: "timestamp_ms" }),
     ...timestamps,
   },
   (t) => [index("session_user_id").on(t.userId)],
 );
 
-/** Better Auth: linked accounts (OAuth providers). */
 export const account = sqliteTable(
   "account",
   {
@@ -71,7 +68,6 @@ export const account = sqliteTable(
   (t) => [index("account_user_id").on(t.userId)],
 );
 
-/** Better Auth: verification values (OAuth state and the like). */
 export const verification = sqliteTable(
   "verification",
   {
@@ -84,7 +80,7 @@ export const verification = sqliteTable(
   (t) => [index("verification_identifier").on(t.identifier)],
 );
 
-/** Notes: the sharing boundary. `page_count` is maintained by triggers (no COUNT(*) scans). */
+/** `page_count` はトリガーで維持する(COUNT(*) で数えない)。 */
 export const notes = sqliteTable(
   "notes",
   {
@@ -107,7 +103,6 @@ export const notes = sqliteTable(
   ],
 );
 
-/** Note members other than the owner. */
 export const noteMembers = sqliteTable(
   "note_members",
   {
@@ -122,11 +117,7 @@ export const noteMembers = sqliteTable(
   (t) => [primaryKey({ columns: [t.noteId, t.userId] }), index("note_members_user").on(t.userId)],
 );
 
-/**
- * Pages. `seq` is the INTEGER PRIMARY KEY (a stable rowid) that the external-content FTS5
- * index references; a plain rowid on a TEXT-keyed table may change on VACUUM.
- * ページ。FTS5 が参照する安定した rowid として `seq` を INTEGER PRIMARY KEY にする。
- */
+/** `seq` は FTS5(external-content)が参照する安定した rowid。TEXT キーの表の素の rowid は VACUUM で変わりうる。 */
 export const pages = sqliteTable(
   "pages",
   {
@@ -150,7 +141,6 @@ export const pages = sqliteTable(
   ],
 );
 
-/** Outgoing WikiLinks per page. / ページごとの WikiLink。 */
 export const pageLinks = sqliteTable(
   "page_links",
   {
@@ -169,7 +159,6 @@ export const pageLinks = sqliteTable(
   ],
 );
 
-/** Tags per page. / ページごとのタグ。 */
 export const pageTags = sqliteTable(
   "page_tags",
   {
@@ -188,11 +177,7 @@ export const pageTags = sqliteTable(
   ],
 );
 
-/**
- * One authenticator app per user. `secret` is encrypted; `confirmedAt` stays null until the
- * user enters a first code, and `lastUsedStep` stops a code from being used twice.
- * 利用者ごとの認証アプリ。秘密鍵は暗号化して保存し、使ったステップを覚えて同じコードを拒む。
- */
+/** `secret` は暗号化して保存する。`confirmedAt` は最初のコードを入力するまで null。`lastUsedStep` で同じコードの再利用を拒む。 */
 export const totpFactors = sqliteTable("totp_factors", {
   userId: text("user_id")
     .primaryKey()
@@ -201,11 +186,11 @@ export const totpFactors = sqliteTable("totp_factors", {
   confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
   lastUsedStep: integer("last_used_step"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-  /** The recovery codes issued with this enrollment when it is the first factor. */
+  /** 最初の要素として登録するとき、この登録で発行した回復コード。 */
   recoveryBatch: text("recovery_batch"),
 });
 
-/** Recovery codes as SHA-256 hashes; each can be used once. */
+/** SHA-256 ハッシュで保存する。各コードは 1 回だけ使える。 */
 export const recoveryCodes = sqliteTable(
   "recovery_codes",
   {
@@ -215,13 +200,13 @@ export const recoveryCodes = sqliteTable(
     codeHash: text("code_hash").notNull(),
     usedAt: integer("used_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-    /** The enrollment that issued the code; confirming it keeps only its batch. */
+    /** このコードを発行した登録。確定すると、その batch のものだけが残る。 */
     batch: text("batch"),
   },
   (t) => [primaryKey({ columns: [t.userId, t.codeHash] })],
 );
 
-/** Attempts at the second step per user within the current window (brute-force limit). */
+/** ユーザーごとの、現在の窓内での 2 段階目の試行回数(総当たり対策)。 */
 export const secondFactorAttempts = sqliteTable("second_factor_attempts", {
   userId: text("user_id")
     .primaryKey()
@@ -230,7 +215,7 @@ export const secondFactorAttempts = sqliteTable("second_factor_attempts", {
   windowStartedAt: integer("window_started_at", { mode: "timestamp_ms" }).notNull(),
 });
 
-/** Passkeys (WebAuthn credentials); `id` is the credential ID, `publicKey` the COSE key. */
+/** `id` は credential ID、`publicKey` は COSE 鍵。 */
 export const passkeys = sqliteTable(
   "passkeys",
   {
@@ -240,7 +225,7 @@ export const passkeys = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     publicKey: text("public_key").notNull(),
     counter: integer("counter").notNull(),
-    /** JSON array of transports the browser reported. */
+    /** ブラウザが報告した transports の JSON 配列。 */
     transports: text("transports"),
     name: text("name").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
@@ -249,7 +234,7 @@ export const passkeys = sqliteTable(
   (t) => [index("passkeys_user").on(t.userId)],
 );
 
-/** The WebAuthn challenge a session is answering, one per purpose; used once. */
+/** セッションが応答中の WebAuthn チャレンジ。用途ごとに 1 つで、1 回だけ使える。 */
 export const webauthnChallenges = sqliteTable(
   "webauthn_challenges",
   {
@@ -258,7 +243,7 @@ export const webauthnChallenges = sqliteTable(
       .references(() => session.id, { onDelete: "cascade" }),
     purpose: text("purpose", { enum: ["register", "authenticate"] }).notNull(),
     challenge: text("challenge").notNull(),
-    /** The recovery codes issued with a first passkey's registration options. */
+    /** 最初のパスキーの登録オプションと一緒に発行した回復コード。 */
     recoveryBatch: text("recovery_batch"),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   },

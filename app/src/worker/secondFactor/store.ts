@@ -1,21 +1,13 @@
-/**
- * D1 access for the second factor. Each check-and-change is a single statement, so two
- * requests racing for the same code or enrollment cannot both win.
- * 2 段階目の D1 操作。確認と更新を 1 文で行い、同じコードや登録を同時に取り合っても片方しか通らない。
- */
+/** 確認と更新を 1 文で行い、同じコードや登録を同時に取り合っても片方しか通らない。 */
 
-/** Attempts allowed per user within one window before the second step is refused. */
 export const MAX_ATTEMPTS = 5;
-/** Length of the attempt window. */
 export const ATTEMPT_WINDOW_MS = 15 * 60_000;
 
-/** A stored authenticator app; unconfirmed until the user entered its first code. */
 export interface TotpFactor {
   sealedSecret: string;
   confirmed: boolean;
 }
 
-/** The user's authenticator app (pending or confirmed), if any. */
 export async function findTotp(db: D1Database, userId: string): Promise<TotpFactor | null> {
   const row = await db
     .prepare("SELECT secret, confirmed_at FROM totp_factors WHERE user_id = ?1")
@@ -24,7 +16,6 @@ export async function findTotp(db: D1Database, userId: string): Promise<TotpFact
   return row ? { sealedSecret: row.secret, confirmed: row.confirmed_at !== null } : null;
 }
 
-/** How many unused recovery codes the user has. */
 export async function countRecoveryCodes(db: D1Database, userId: string): Promise<number> {
   const row = await db
     .prepare("SELECT COUNT(*) AS n FROM recovery_codes WHERE user_id = ?1 AND used_at IS NULL")
@@ -33,13 +24,11 @@ export async function countRecoveryCodes(db: D1Database, userId: string): Promis
   return row?.n ?? 0;
 }
 
-/** User ?1 has a confirmed authenticator app or a passkey. */
 const ENROLLED = `(EXISTS (SELECT 1 FROM totp_factors WHERE user_id = ?1 AND confirmed_at IS NOT NULL)
   OR EXISTS (SELECT 1 FROM passkeys WHERE user_id = ?1))`;
-/** User ?1 has no second factor yet (guards writes only the first enrollment may make). */
+/** 最初の登録だけが書ける更新の条件に使う。 */
 const NOT_ENROLLED = `NOT ${ENROLLED}`;
 
-/** Whether the user has any second factor: a confirmed authenticator app or a passkey. */
 export async function hasFactor(db: D1Database, userId: string): Promise<boolean> {
   const row = await db
     .prepare(`SELECT ${ENROLLED} AS enrolled`)
@@ -48,11 +37,7 @@ export async function hasFactor(db: D1Database, userId: string): Promise<boolean
   return row?.enrolled === 1;
 }
 
-/**
- * Statements that store a first enrollment's recovery codes under `batch`, only while the user
- * has no factor. Other sessions' pending batches are left alone; confirming an enrollment keeps
- * only its own batch (see `confirmTotp` and `savePasskey`).
- */
+/** 他のセッションの未確定の batch には触れない。確定時は自分の batch だけを残す(`confirmTotp`、`savePasskey`)。 */
 function issueCodeStatements(
   db: D1Database,
   userId: string,
@@ -70,12 +55,7 @@ function issueCodeStatements(
   );
 }
 
-/**
- * Stores the recovery codes handed out with a first passkey's registration options; like the
- * authenticator app's, they only work once that registration is confirmed. Does nothing once the
- * user has a factor.
- * 最初のパスキーの登録で渡す復旧用コードを保存する。確認方法がすでにあれば何もしない。
- */
+/** 最初のパスキー登録で渡す復旧用コード。登録を確定するまで使えない。確認方法がすでにあれば何もしない。 */
 export async function issueRecoveryCodes(
   db: D1Database,
   userId: string,
@@ -86,13 +66,7 @@ export async function issueRecoveryCodes(
   await db.batch(issueCodeStatements(db, userId, codeHashes, batch, now));
 }
 
-/**
- * Stores a new pending secret, replacing an earlier pending enrollment, and (for a user with no
- * factor yet) its recovery codes under `batch`. Returns false, and changes nothing, when the user
- * already has a confirmed app. The codes are handed out with the secret so a lost confirmation
- * response loses nothing; they only work once this enrollment is confirmed.
- * 未確定の秘密鍵と（最初の確認方法なら）復旧用コードを保存する。確定済みのアプリがあれば何も変えず false。
- */
+/** 復旧用コードは秘密鍵と同時に渡す(確認の応答が失われても何も失わない)。この登録を確定するまで使えない。確定済みのアプリがあれば何も変えず false。 */
 export async function savePendingEnrollment(
   db: D1Database,
   userId: string,
@@ -115,13 +89,7 @@ export async function savePendingEnrollment(
   return (saved?.meta.changes ?? 0) > 0;
 }
 
-/**
- * Confirms the pending secret the code was checked against. Fails when it was confirmed or
- * replaced in the meantime. As the first factor it also fails when a passkey was registered
- * meanwhile (checked in the same statement), and keeps only this enrollment's recovery codes.
- * 確かめた未確定の秘密鍵を確定する。最初の確認方法としてなら、その間にパスキーが登録されていれば失敗し、
- * この登録で渡した復旧用コードだけを残す。
- */
+/** その間に確定・差し替えされていれば失敗する。最初の確認方法としては、その間にパスキーが登録されても失敗し(同じ文で確かめる)、この登録の復旧用コードだけを残す。 */
 export async function confirmTotp(
   db: D1Database,
   userId: string,
@@ -152,7 +120,6 @@ export async function confirmTotp(
   return (confirmed?.meta.changes ?? 0) > 0;
 }
 
-/** Records `step` as used; false when it (or a later step) was used already. */
 export async function useTotpStep(db: D1Database, userId: string, step: number): Promise<boolean> {
   const result = await db
     .prepare(
@@ -164,10 +131,7 @@ export async function useTotpStep(db: D1Database, userId: string, step: number):
   return result.meta.changes > 0;
 }
 
-/**
- * Uses up a recovery code; false when it does not exist, was used, or belongs to an enrollment
- * that was never finished (no confirmed app and no passkey).
- */
+/** 存在しない・使用済み・未完了の登録(確認済みのアプリもパスキーもない)の分なら false。 */
 export async function useRecoveryCode(
   db: D1Database,
   userId: string,
@@ -184,11 +148,7 @@ export async function useRecoveryCode(
   return result.meta.changes > 0;
 }
 
-/**
- * Counts an attempt at the second step before the code is checked, so parallel requests
- * cannot slip past the limit. Returns how long to wait when the limit is reached.
- * コードを確かめる前に試行を数える（同時のリクエストでも上限を超えない）。上限なら待つ時間を返す。
- */
+/** コードを確かめる前に数える(同時のリクエストでも上限を超えない)。上限なら待つ時間を返す。 */
 export async function reserveAttempt(
   db: D1Database,
   userId: string,
@@ -208,12 +168,11 @@ export async function reserveAttempt(
   return { allowed: false, retryAfterMs: row.window_started_at + ATTEMPT_WINDOW_MS - now };
 }
 
-/** Clears the attempt count after a successful second step. */
 export async function clearAttempts(db: D1Database, userId: string): Promise<void> {
   await db.prepare("DELETE FROM second_factor_attempts WHERE user_id = ?1").bind(userId).run();
 }
 
-/** When the session last passed the second step (ms), read from D1 rather than the cookie cache. */
+/** ミリ秒。Cookie キャッシュではなく D1 から読む。 */
 export async function secondFactorAt(db: D1Database, sessionId: string): Promise<number | null> {
   const row = await db
     .prepare("SELECT second_factor_at FROM session WHERE id = ?1")
@@ -222,7 +181,6 @@ export async function secondFactorAt(db: D1Database, sessionId: string): Promise
   return row?.second_factor_at ?? null;
 }
 
-/** A stored passkey, in the shape SimpleWebAuthn verifies against. */
 export interface StoredPasskey {
   id: string;
   publicKey: string;
@@ -230,7 +188,6 @@ export interface StoredPasskey {
   transports: string[];
 }
 
-/** The user's passkeys. */
 export async function listPasskeys(db: D1Database, userId: string): Promise<StoredPasskey[]> {
   const { results } = await db
     .prepare("SELECT id, public_key, counter, transports FROM passkeys WHERE user_id = ?1")
@@ -244,14 +201,7 @@ export async function listPasskeys(db: D1Database, userId: string): Promise<Stor
   }));
 }
 
-/**
- * Stores a registered passkey; false when the credential ID is already registered. As the first
- * factor (`firstFactor`), it is stored only if the user still has no factor, checked in the
- * same statement so a confirmation racing in another session cannot let Google alone add one,
- * and only the recovery codes issued with this registration (`batch`) are kept.
- * 登録したパスキーを保存する。最初の確認方法としてなら、まだ確認方法がないことを同じ文で確かめ、
- * この登録で渡した復旧用コードだけを残す。
- */
+/** 最初の確認方法としては、まだ確認方法がないことを同じ文で確かめる(別セッションの確定と競っても Google だけでは足せない)。この登録(`batch`)の復旧用コードだけを残す。 */
 export async function savePasskey(
   db: D1Database,
   userId: string,
@@ -287,7 +237,6 @@ export async function savePasskey(
   return (inserted?.meta.changes ?? 0) > 0;
 }
 
-/** A passkey as the settings page lists it. */
 export interface PasskeySummary {
   id: string;
   name: string;
@@ -295,7 +244,6 @@ export interface PasskeySummary {
   lastUsedAt: number | null;
 }
 
-/** The user's passkeys for the settings page, oldest first. */
 export async function describePasskeys(db: D1Database, userId: string): Promise<PasskeySummary[]> {
   const { results } = await db
     .prepare(
@@ -312,12 +260,7 @@ export async function describePasskeys(db: D1Database, userId: string): Promise<
   }));
 }
 
-/**
- * Removes one of the user's passkeys, only if another method is left (another passkey or a
- * confirmed app). The condition is part of the statement, so two removals racing cannot leave
- * the user with none.
- * パスキーを消す。ほかの確認方法が残るときだけで、その条件は同じ文の中で確かめる。
- */
+/** ほかの確認方法が残るときだけ消す。条件は同じ文の中で確かめるので、同時の削除で 0 件にならない。 */
 export async function deletePasskey(db: D1Database, userId: string, id: string): Promise<boolean> {
   const result = await db
     .prepare(
@@ -330,7 +273,7 @@ export async function deletePasskey(db: D1Database, userId: string, id: string):
   return result.meta.changes > 0;
 }
 
-/** Removes the user's confirmed app, only if a passkey is left (checked in the statement). */
+/** パスキーが残るときだけ消す(同じ文で確かめる)。 */
 export async function deleteTotp(db: D1Database, userId: string): Promise<boolean> {
   const result = await db
     .prepare(
@@ -342,12 +285,7 @@ export async function deleteTotp(db: D1Database, userId: string): Promise<boolea
   return result.meta.changes > 0;
 }
 
-/**
- * Switches the user to the recovery codes of `batch`, in one transaction: every code of another
- * batch goes (used or not) and the new ones are added. Running it again for the same batch
- * changes nothing, so a retried confirmation keeps a code already used from the new set used.
- * 復旧用コードを `batch` のものに切り替える。同じ batch でもう一度実行しても何も変わらない。
- */
+/** 1 トランザクションで、別の batch のコードを(使用済みかを問わず)消して新しいものを足す。同じ batch での再実行は何も変えないので、再送された確認で使用済みのコードが復活しない。 */
 export async function replaceRecoveryCodes(
   db: D1Database,
   userId: string,
@@ -370,11 +308,7 @@ export async function replaceRecoveryCodes(
   ]);
 }
 
-/**
- * Records a sign-in with a passkey: the new signature counter, only if the stored one is still
- * the one the assertion was checked against (two sign-ins racing cannot both pass).
- * パスキーでの確認を記録する。確かめたときのカウンターのままのときだけ更新する。
- */
+/** 確かめたときのカウンターのままのときだけ更新する(同時の確認が両方通らないようにする)。 */
 export async function usePasskey(
   db: D1Database,
   userId: string,
@@ -393,13 +327,9 @@ export async function usePasskey(
   return result.meta.changes > 0;
 }
 
-/** How long a WebAuthn challenge stays valid. */
 export const CHALLENGE_TTL_MS = 5 * 60_000;
 
-/**
- * Stores the challenge the session must answer for `purpose`, replacing an earlier one, with the
- * recovery codes' batch when it registers a first passkey.
- */
+/** 以前のものは置き換える。最初のパスキーを登録するときは復旧用コードの batch も保存する。 */
 export async function saveChallenge(
   db: D1Database,
   sessionId: string,
@@ -419,7 +349,7 @@ export async function saveChallenge(
     .run();
 }
 
-/** Takes (deletes and returns) the session's unexpired challenge for `purpose`. */
+/** 取り出すと同時に削除する。 */
 export async function takeChallenge(
   db: D1Database,
   sessionId: string,
@@ -438,7 +368,6 @@ export async function takeChallenge(
     : null;
 }
 
-/** Marks the session as having passed the second step now; false when it no longer exists. */
 export async function markSessionVerified(
   db: D1Database,
   sessionId: string,
@@ -451,7 +380,6 @@ export async function markSessionVerified(
   return result.meta.changes > 0;
 }
 
-/** Deletes a session (an unverified one that ran out of time). */
 export async function deleteSession(db: D1Database, sessionId: string): Promise<void> {
   await db.prepare("DELETE FROM session WHERE id = ?1").bind(sessionId).run();
 }

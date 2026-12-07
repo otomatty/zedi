@@ -6,15 +6,10 @@ import type { CurrentSession } from "./session";
 import { recentlyVerified } from "./state";
 import * as store from "./store";
 
-/** Hono environment of the second-factor routes: the request's session is resolved first. */
 export type SecondFactorEnv = { Bindings: Env; Variables: { current: CurrentSession } };
-/** Request context of the second-factor routes. */
 export type SecondFactorContext = Context<SecondFactorEnv>;
 
-/**
- * Parses a JSON body as an object; anything else reads as `{}`, so validation answers 400.
- * JSON 本文をオブジェクトとして読む。それ以外は `{}` にする。
- */
+/** JSON のオブジェクト以外は `{}` として扱い、検証側で 400 にする。 */
 export async function readJsonObject(c: SecondFactorContext): Promise<Record<string, unknown>> {
   const body: unknown = await c.req.json().catch(() => null);
   return typeof body === "object" && body !== null && !Array.isArray(body)
@@ -22,11 +17,9 @@ export async function readJsonObject(c: SecondFactorContext): Promise<Record<str
     : {};
 }
 
-/** Hashes recovery codes for storage (generated codes always parse). */
 export const hashAll = async (codes: string[]): Promise<string[]> =>
   (await Promise.all(codes.map(hashRecoveryCode))) as string[];
 
-/** Counts the attempt; returns the 429 response when the user has run out of attempts. */
 export async function limitAttempts(c: SecondFactorContext): Promise<Response | null> {
   const reserved = await store.reserveAttempt(c.env.DB, c.get("current").user.id, Date.now());
   if (reserved.allowed) return null;
@@ -34,12 +27,7 @@ export async function limitAttempts(c: SecondFactorContext): Promise<Response | 
   return c.json({ error: "too_many_attempts" }, 429);
 }
 
-/**
- * Sensitive changes (removing a method, new recovery codes) need a session that passed the
- * second step within the last five minutes, read from D1 rather than the cookie cache. Returns
- * the refusal, or null when the change may go ahead.
- * 大事な変更には、5 分以内に 2 段階目を通ったセッションが要る（D1 から読む）。拒否の応答か null を返す。
- */
+/** 5 分以内に 2 段階目を通ったセッションが要る。Cookie キャッシュではなく D1 から読む。 */
 export async function requireRecentSecondFactor(c: SecondFactorContext): Promise<Response | null> {
   const { state, sessionId } = c.get("current");
   if (state !== "verified") return c.json({ error: "second_factor_required" }, 403);
@@ -48,13 +36,7 @@ export async function requireRecentSecondFactor(c: SecondFactorContext): Promise
   return null;
 }
 
-/**
- * Who may register a second-factor method: anyone signed in with Google while the user has
- * none (the first one, which also issues the recovery codes), and otherwise only a session
- * that passed the second step within the last five minutes, read from D1. Google alone gets
- * 409 `already_enrolled`; an older verified session 403 `reverification_required`.
- * 確認方法を登録できるのは、まだ 1 つもないとき（最初の 1 つ）か、5 分以内に 2 段階目を通ったセッションだけ。
- */
+/** 最初の 1 つはまだ確認方法がないときだけ Google のみで登録できる。以降は 5 分以内に 2 段階目を通った D1 上のセッションが要る(409 `already_enrolled` / 403 `reverification_required`)。 */
 export async function enrollmentGate(
   c: SecondFactorContext,
 ): Promise<{ firstFactor: boolean } | Response> {
@@ -66,11 +48,7 @@ export async function enrollmentGate(
   return { firstFactor: false };
 }
 
-/**
- * Marks the session verified and re-reads it from D1, so the session cookie cache (which the
- * gates read) carries the new state at once.
- * セッションを確認済みにし、D1 から読み直して Cookie キャッシュにもすぐ反映する。
- */
+/** Cookie キャッシュ(ゲートが読む)にもすぐ反映するため、D1 から読み直す。 */
 export async function finishVerification(
   c: SecondFactorContext,
   body: Record<string, unknown>,

@@ -1,6 +1,3 @@
-/**
- *
- */
 export function SearchResultsLoadingSkeleton() {
   return (
     <div className="max-w-3xl space-y-4">

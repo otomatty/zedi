@@ -39,41 +39,22 @@ function resolveStatusMeta(
   }
 }
 
-/**
- * Props for {@link PlanStatusCard}.
- * {@link PlanStatusCard} の props。
- */
 export interface PlanStatusCardProps {
-  /** Subscription plan on the contract ("pro" even while canceled). */
+  /** 解約済みでも期限内は "pro"。 */
   plan: "free" | "pro";
-  /** Subscription status string from the backend. */
   status: string;
-  /** Current billing cadence (null when no subscription exists). */
   billingInterval: "monthly" | "yearly" | null;
-  /** Current period end as an ISO string, used for the next-billing date. */
+  /** ISO 8601 文字列。次回請求日の表示に使う。 */
   currentPeriodEnd: string | null;
-  /** Usage metrics displayed in the inline usage meter. */
   usage: {
     consumedUnits: number;
     budgetUnits: number;
     remainingUnits: number;
     usagePercent: number;
   };
-  /**
-   * Shows the "access until end-date" note when the subscription is canceled.
-   * 解約済みの場合に期限日付の案内文を表示するかどうか。
-   */
   showCanceledNote?: boolean;
 }
 
-/**
- * Unified current-plan summary card shown at the top of `/pricing` when the
- * viewer is signed in. Renders plan name, status badge (Pro only), next
- * billing date, and an inline usage meter.
- *
- * ログイン済みユーザー向けに `/pricing` の先頭に表示する現行プランのサマリカード。
- * プラン名・ステータスバッジ（Pro のみ）・次回請求日・使用量メーターをまとめて表示する。
- */
 export const PlanStatusCard: React.FC<PlanStatusCardProps> = ({
   plan,
   status,

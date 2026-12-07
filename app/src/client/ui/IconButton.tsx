@@ -12,7 +12,6 @@ interface IconButtonProps {
   variant?: "ghost" | "filled" | "round";
 }
 
-/** Renders an icon-only action with an accessible name. / 読み上げ用の名前を持つアイコンボタン。 */
 export function IconButton({
   icon,
   label,

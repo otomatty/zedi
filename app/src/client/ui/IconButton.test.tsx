@@ -4,7 +4,6 @@ import { render } from "hono/jsx/dom";
 import { describe, expect, it, vi } from "vitest";
 import { IconButton } from "./IconButton";
 
-/** Named icon controls and optional ARIA state. / 名前付きアイコン操作と省略可能な ARIA 状態。 */
 describe("IconButton", () => {
   it("provides an accessible name and reports explicit true and false states", () => {
     const container = document.createElement("div");

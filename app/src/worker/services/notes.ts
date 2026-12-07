@@ -11,7 +11,6 @@ import { addCost, firstWithCost, type D1Cost } from "./cost";
 
 export type { NoteRole };
 
-/** Note details returned by the API. / API が返すノートの詳細。 */
 interface NoteDetail {
   id: string;
   title: string;
@@ -19,7 +18,6 @@ interface NoteDetail {
   role: NoteRole;
 }
 
-/** Lists the caller's own and shared notes. / 所有・参加しているノートを一覧する。 */
 export async function listNotes(
   db: D1Database,
   userId: string,
@@ -40,7 +38,6 @@ export async function listNotes(
   return { items: result.results.map((row) => ({ ...row, isDefault: row.isDefault === 1 })) };
 }
 
-/** Returns the owner followed by current members. / オーナーに続けて現在のメンバーを返す。 */
 export async function listMembers(
   db: D1Database,
   noteId: string,
@@ -63,10 +60,6 @@ export async function listMembers(
   return { items: result.results };
 }
 
-/**
- * Changes an existing member's role or deletes their membership.
- * 既存メンバーの権限を更新するか、メンバーから外す。
- */
 export async function changeMember(
   db: D1Database,
   noteId: string,
@@ -87,10 +80,6 @@ export async function changeMember(
   return result.meta.changes > 0;
 }
 
-/**
- * Returns the note details and the caller's role when they can read it.
- * 閲覧できるノートの詳細と、リクエストしたユーザーの権限を返す。
- */
 export async function getNote(
   db: D1Database,
   userId: string,
@@ -102,10 +91,6 @@ export async function getNote(
   return { id: access.noteId, title, visibility, role };
 }
 
-/**
- * Updates visibility while the note still belongs to the caller.
- * 呼び出し元がノートのオーナーである場合に公開範囲を更新する。
- */
 export async function setNoteVisibility(
   db: D1Database,
   ownerId: string,
@@ -119,10 +104,7 @@ export async function setNoteVisibility(
   return updated !== null;
 }
 
-/**
- * Creates the user's default note; a partial unique index keeps it to one per user.
- * ユーザーの既定ノートを作る（部分ユニーク索引で 1 人 1 つに制限）。
- */
+/** 部分ユニーク索引で 1 人 1 つに制限される。 */
 export async function createDefaultNote(db: D1Database, userId: string): Promise<void> {
   await db
     .prepare(
@@ -132,10 +114,6 @@ export async function createDefaultNote(db: D1Database, userId: string): Promise
     .run();
 }
 
-/**
- * Returns the id of the user's default note, creating it if missing.
- * 既定ノートの ID を返す（なければ作る）。
- */
 export async function getDefaultNoteId(
   db: D1Database,
   userId: string,
@@ -154,10 +132,6 @@ export async function getDefaultNoteId(
   return created.id;
 }
 
-/**
- * Adds or updates a member by e-mail. Returns false when no user has that e-mail.
- * メールアドレスでメンバーを追加・更新する。該当ユーザーがいなければ false。
- */
 export async function upsertMember(
   db: D1Database,
   noteId: string,

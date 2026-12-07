@@ -13,16 +13,8 @@ import {
 import { useTranslation } from "react-i18next";
 import type { NoteMemberInvitation, NoteMemberRole, NoteMemberStatus } from "@/types/note";
 
-/**
- * バッジ表示時の派生状態。
- * Derived badge variant (invitation lifecycle + legacy statuses).
- */
 type BadgeVariant = "pending" | "expired" | "accepted" | "declined";
 
-/**
- * バッジ派生状態ごとの Tailwind クラス。
- * Tailwind classes per derived badge variant.
- */
 const badgeStyles: Record<BadgeVariant, string> = {
   pending: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
   expired: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
@@ -34,10 +26,6 @@ const MS_PER_MINUTE = 60 * 1000;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 const MS_PER_DAY = 24 * MS_PER_HOUR;
 
-/**
- * 招待行から派生するバッジ状態を決定する。
- * Decide the badge variant from status + invitation expiry.
- */
 function deriveBadgeVariant(
   status: NoteMemberStatus,
   invitation: NoteMemberInvitation | null,
@@ -49,10 +37,6 @@ function deriveBadgeVariant(
   return "pending";
 }
 
-/**
- * 直近送信からの経過時間を i18n キーと値で返す。
- * Pick the appropriate "sent N ago" i18n key based on elapsed time.
- */
 function formatSentAgo(
   t: (key: string, opts?: Record<string, unknown>) => string,
   lastEmailSentAt: number | null,
@@ -70,10 +54,6 @@ function formatSentAgo(
   return t("notes.invitationSentDaysAgo", { count: Math.floor(elapsed / MS_PER_DAY) });
 }
 
-/**
- * 有効期限までの残り時間を i18n キーと値で返す。
- * Pick the appropriate "N remaining" i18n key based on remaining time.
- */
 function formatRemaining(
   t: (key: string, opts?: Record<string, unknown>) => string,
   expiresAt: number,
@@ -88,10 +68,6 @@ function formatRemaining(
   });
 }
 
-/**
- * メンバー管理セクションの Props。
- * Props for the member management section.
- */
 export interface NoteMembersManageSectionProps {
   members: Array<{
     memberEmail: string;
@@ -109,33 +85,13 @@ export interface NoteMembersManageSectionProps {
   onUpdateRole: (email: string, role: NoteMemberRole) => Promise<void>;
   onRemoveMember: (email: string) => Promise<void>;
   onResendInvitation: (email: string) => Promise<void>;
-  /**
-   * 現在時刻の注入ポイント（テスト用）。未指定なら `Date.now()`。
-   * Injection point for tests; defaults to `Date.now()`.
-   */
   now?: () => number;
   /**
-   * read-only モードで描画するか。editor / viewer 向けに `NoteMembersManageSection`
-   * のメンバー一覧だけ閲覧させたいときに `true` を渡す。
-   * - 招待フォーム（Email / Role / Add）は非表示
-   * - 各メンバー行の Role セレクトは disabled
-   * - 再送信 / 取り消し ボタンと、accepted 行の削除ボタンは非表示
-   * - `deriveBadgeVariant()` のステータスバッジ（declined 含む）は引き続き表示する
-   *
-   * Render `NoteMembersManageSection` in read-only mode (editor / viewer
-   * browsing the member list only).
-   * - Hides the invite form (email / role / add)
-   * - Disables each member row's Role select
-   * - Hides resend / cancel buttons and the remove button on accepted rows
-   * - Keeps `deriveBadgeVariant()` status badges visible, including declined
+   * `true` で招待フォーム、再送・取り消し、accepted 行の削除を隠し、ロール選択を disabled にする。
    */
   readOnly?: boolean;
 }
 
-/**
- * メンバー管理セクション。
- * Member management section with status badges, resend, and cancel invitation.
- */
 export function NoteMembersManageSection({
   members,
   isMembersLoading,

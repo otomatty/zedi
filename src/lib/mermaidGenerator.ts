@@ -8,7 +8,6 @@ import { loadAISettings } from "./aiSettings";
 import i18n from "@/i18n";
 
 // ダイアグラムタイプの定義
-/** Supported Mermaid diagram kinds for the generator. */
 export type MermaidDiagramType =
   | "flowchart"
   | "sequence"
@@ -19,7 +18,6 @@ export type MermaidDiagramType =
   | "pie"
   | "mindmap";
 
-/** Metadata for one diagram type (label, description, example). */
 export interface DiagramTypeInfo {
   id: MermaidDiagramType;
   name: string;
@@ -27,10 +25,6 @@ export interface DiagramTypeInfo {
   example: string;
 }
 
-/**
- * UI・プロンプトで処理する図の順序。固定ID。
- * / Stable order and ids for diagram types.
- */
 export const MERMAID_DIAGRAM_TYPE_ORDER: readonly MermaidDiagramType[] = [
   "flowchart",
   "sequence",
@@ -42,10 +36,6 @@ export const MERMAID_DIAGRAM_TYPE_ORDER: readonly MermaidDiagramType[] = [
   "mindmap",
 ] as const;
 
-/**
- * 現在 i18n 言語のラベル・例付き図定義。旧 `DIAGRAM_TYPES` の代わり。
- * / Diagram type metadata in the current UI locale. Replaces static `DIAGRAM_TYPES`.
- */
 export function getMermaidDiagramTypes(): DiagramTypeInfo[] {
   const t = i18n.getFixedT(i18n.language);
   return MERMAID_DIAGRAM_TYPE_ORDER.map((id) => ({
@@ -56,10 +46,6 @@ export function getMermaidDiagramTypes(): DiagramTypeInfo[] {
   }));
 }
 
-/**
- * 選択された図IDと本文から LLM 用ユーザープロンプトを組み立てる。
- * / Builds the Mermaid user prompt for the current locale.
- */
 export function buildMermaidGeneratorUserPrompt(
   selectedDiagramTypes: MermaidDiagramType[],
   sourceText: string,
@@ -80,22 +66,17 @@ export function buildMermaidGeneratorUserPrompt(
   return withTypes.replace("__ZEDI_MERMAID_SOURCE__", sourceText);
 }
 
-/** Result of a successful Mermaid generation. */
 export interface MermaidGeneratorResult {
   code: string;
   diagramType: MermaidDiagramType;
 }
 
-/** Streaming / completion callbacks for Mermaid generation. */
 export interface MermaidGeneratorCallbacks {
   onComplete: (result: MermaidGeneratorResult) => void;
   onError: (error: Error) => void;
 }
 
-/**
- * AI設定を取得し、設定されているか確認
- * api_serverモードではシステムプロバイダーが利用可能なため常にOK
- */
+/** api_server モードではシステムプロバイダーが使えるため常に OK。 */
 export async function getAISettingsOrThrow(): Promise<AISettings> {
   const settings = await loadAISettings();
 
@@ -119,9 +100,6 @@ export async function getAISettingsOrThrow(): Promise<AISettings> {
   return settings;
 }
 
-/**
- * OpenAIでMermaid生成
- */
 async function generateWithOpenAI(
   settings: AISettings,
   text: string,
@@ -156,9 +134,6 @@ async function generateWithOpenAI(
   }
 }
 
-/**
- * AnthropicでMermaid生成
- */
 async function generateWithAnthropic(
   settings: AISettings,
   text: string,
@@ -192,9 +167,6 @@ async function generateWithAnthropic(
   }
 }
 
-/**
- * Google AIでMermaid生成
- */
 async function generateWithGoogle(
   settings: AISettings,
   text: string,
@@ -227,9 +199,6 @@ async function generateWithGoogle(
   }
 }
 
-/**
- * 生成されたコードからダイアグラムタイプを検出
- */
 function detectDiagramType(code: string, requestedTypes: MermaidDiagramType[]): MermaidDiagramType {
   const lowerCode = code.toLowerCase();
 
@@ -262,11 +231,7 @@ function detectDiagramType(code: string, requestedTypes: MermaidDiagramType[]): 
   return requestedTypes[0] || "flowchart";
 }
 
-/**
- * Mermaidダイアグラムを生成
- * api_serverモード: callAIService経由でサーバーに委譲
- * user_api_keyモード: 直接SDKで呼び出し（既存動作）
- */
+/** api_server モードは callAIService 経由でサーバーに委譲し、user_api_key モードは SDK を直接呼ぶ。 */
 export async function generateMermaidDiagram(
   text: string,
   diagramTypes: MermaidDiagramType[],

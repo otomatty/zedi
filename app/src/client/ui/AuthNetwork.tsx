@@ -19,10 +19,6 @@ function readColors(canvas: HTMLCanvasElement): SceneColors {
   };
 }
 
-/**
- * 画面の倍率が変わるたびに `onChange` を呼ぶ。戻り値で登録を外す。
- * Calls `onChange` each time devicePixelRatio changes; the returned function stops watching.
- */
 function watchPixelRatio(onChange: () => void): () => void {
   let query: MediaQueryList | undefined;
   const handle = () => {
@@ -187,7 +183,6 @@ function runScene(
   };
 }
 
-/** 認証画面の装飾用の情景。 / Decorative scenes for the shared authentication layout. */
 export function AuthNetwork({ random = Math.random }: { random?: () => number }): JSX.Element {
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {

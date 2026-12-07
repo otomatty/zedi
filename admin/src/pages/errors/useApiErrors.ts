@@ -8,86 +8,33 @@ import type {
 import { getApiErrors } from "@/api/admin";
 import { getApiUrl } from "@/api/client";
 
-/**
- * SSE が利用できない環境（古いブラウザ、ネットワーク制限）でのフォールバック
- * ポーリング間隔 (ms)。EventSource が確立した後はサーバーから push されるため
- * このタイマーは抑制される。
- *
- * Fallback polling interval (ms) used when the SSE stream is unavailable
- * (older browsers, network restrictions, server 503 from subscriber cap). Once
- * a SSE connection is healthy this timer is suppressed because updates arrive
- * via push.
- */
+/** SSE が使えない環境でのフォールバックのポーリング間隔 (ms)。SSE 接続中は抑制される。 */
 export const API_ERRORS_POLL_INTERVAL_MS = 30_000;
 
-/**
- * SSE 切断時の再接続バックオフの初期値 (ms) と上限 (ms)。
- * 連続失敗で指数バックオフし、上限に到達したらそのまま継続。
- *
- * Initial / max backoff (ms) used when the SSE connection drops. We grow the
- * delay exponentially up to the cap so a flaky network or server hiccup does
- * not cause a reconnect storm.
- */
+/** SSE 切断時の再接続バックオフの初期値と上限 (ms)。指数的に伸ばして再接続の連打を防ぐ。 */
 const SSE_RECONNECT_INITIAL_MS = 1_000;
 const SSE_RECONNECT_MAX_MS = 30_000;
 
-/**
- * `useApiErrors` の入力。
- * Inputs accepted by the hook.
- */
 export interface UseApiErrorsParams {
   status?: ApiErrorStatus;
   severity?: ApiErrorSeverity;
   limit?: number;
   offset?: number;
-  /**
-   * フォールバックポーリング間隔 (ms)。0 を渡すとポーリングを完全無効化する
-   * （テスト用途、もしくは SSE 専用にしたい場合）。
-   * Fallback polling interval in ms; pass 0 to disable polling entirely
-   * (useful for tests or SSE-only environments).
-   */
+  /** ポーリング間隔 (ms)。0 でポーリングを無効化する。 */
   intervalMs?: number;
-  /**
-   * SSE エンドポイントを購読しない場合 false。テストや診断用途。
-   * Disable the SSE subscription (default: true). Tests can opt out to keep
-   * EventSource off the wire.
-   */
   enableStream?: boolean;
 }
 
-/**
- * `useApiErrors` の戻り値。
- * Hook return shape.
- */
 export interface UseApiErrorsResult {
   errors: ApiErrorRow[];
   total: number;
   loading: boolean;
   error: string | null;
-  /** SSE が確立しているか（テスト・UI 表示用） / Whether the SSE link is up */
   streamConnected: boolean;
-  /** 即時再取得（リクエスト中のレースは内部で処理） / Force refresh (race-safe) */
   refetch: () => Promise<void>;
 }
 
-/**
- * SSE で受信した 1 行を既存の `errors` 配列にマージする。
- *
- * - 既存の ID が見つかった場合は元の位置から取り除いて先頭へ移動する。
- *   サーバー側のデフォルト順序が `last_seen_at DESC` なので、更新（再発生・
- *   AI 解析完了・状態変更）があった行を先頭に置く方が REST 再取得時の順序
- *   と整合する。
- * - 未知の ID なら先頭に追加し、`total` をインクリメントする。
- * - `offset > 0` のページではこの単純マージが完全には正しくないが、
- *   現状 UI は単一ページのみ表示するため許容（将来ページネーション導入時に
- *   再考）。
- *
- * Merge an SSE-pushed row into the list. Existing ids are *moved* to the
- * front (matching the server's `last_seen_at DESC` ordering on a re-fetch),
- * and brand-new ids are prepended with `total` bumping by one. Pagination
- * (`offset > 0`) isn't fully consistent under this merge, but the current
- * UI shows a single page so we accept the trade-off.
- */
+/** 既存 ID は先頭へ移す（サーバーの `last_seen_at DESC` 順に合わせる）。未知の ID は先頭に追加し `total` を増やす。`offset > 0` では完全には整合しないが、現状の UI は単一ページのみ。 */
 function mergeRow(prev: GetApiErrorsResponse | null, row: ApiErrorRow): GetApiErrorsResponse {
   if (!prev) {
     return { errors: [row], total: 1, limit: 1, offset: 0 };
@@ -101,12 +48,6 @@ function mergeRow(prev: GetApiErrorsResponse | null, row: ApiErrorRow): GetApiEr
   };
 }
 
-/**
- * SSE でフィルタに一致しない更新が来たとき、一覧から該当 ID を落とす。
- *
- * Drop a row id from the cached list when an SSE update no longer matches the
- * active filter (so filtered views do not keep stale rows after status churn).
- */
 function dropRowById(
   prev: GetApiErrorsResponse | null,
   rowId: string,
@@ -121,14 +62,7 @@ function dropRowById(
   };
 }
 
-/**
- * フィルタ条件と SSE で push された行が合致するかを判定する。
- * 合致しないものは UI に出さない（一覧の意味的な整合を保つ）。
- *
- * Decide whether an SSE-pushed row matches the active filter. Mismatches are
- * dropped client-side so a status/severity filter doesn't suddenly surface
- * rows that wouldn't appear in a fresh REST query.
- */
+/** フィルターに合わない行は出さない（新規に REST 取得したときに出ない行を表示しないため）。 */
 function matchesFilter(
   row: ApiErrorRow,
   status: ApiErrorStatus | undefined,
@@ -139,21 +73,7 @@ function matchesFilter(
   return true;
 }
 
-/**
- * `getApiErrors` で初回・フォールバック取得しつつ、`/api/admin/errors/stream`
- * を `EventSource` で購読してリアルタイム更新するフック (Epic #616 Phase 2 /
- * issue #807)。
- *
- * - 接続成功中は `intervalMs` のポーリングを抑制する。
- * - 切断時は exponential backoff で再接続する。可視タブのみ。
- * - アンマウント時は EventSource を必ず close する（fd リーク防止）。
- *
- * Bootstrap the list via REST and subscribe to `/api/admin/errors/stream` for
- * push updates (Epic #616 Phase 2 / issue #807). While the SSE link is up the
- * fallback poller is suppressed; on disconnect we exponentially back off and
- * reconnect (visible tabs only). The EventSource is always closed on unmount
- * to prevent file-descriptor leaks.
- */
+/** 接続中は `intervalMs` のポーリングを抑制し、切断時は指数バックオフで再接続する（可視タブのみ）。アンマウント時は EventSource を必ず close する（fd リーク防止）。 */
 export function useApiErrors(params: UseApiErrorsParams = {}): UseApiErrorsResult {
   const {
     status,

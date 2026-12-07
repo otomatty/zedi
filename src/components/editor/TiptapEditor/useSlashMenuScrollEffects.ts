@@ -1,14 +1,5 @@
-/**
- * Scrolls the active slash menu row into view.
- * スラッシュメニューの選択行をビュー内にスクロールする。
- */
-
 import { useEffect, type RefObject } from "react";
 
-/**
- * Keeps the selected row button scrolled into view.
- * 選択中の行ボタンが見えるようスクロールする。
- */
 export function useSlashMenuScrollEffects(
   listRef: RefObject<HTMLDivElement | null>,
   selectedIndex: number,

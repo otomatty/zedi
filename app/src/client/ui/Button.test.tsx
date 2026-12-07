@@ -4,7 +4,6 @@ import { render } from "hono/jsx/dom";
 import { describe, expect, it, vi } from "vitest";
 import { Button, LinkButton } from "./Button";
 
-/** Native button and navigation behavior. / ネイティブボタンとナビゲーションの振る舞い。 */
 describe("Button and LinkButton", () => {
   it("uses button type by default and forwards ARIA attributes", () => {
     const container = document.createElement("div");

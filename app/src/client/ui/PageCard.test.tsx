@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { Avatar } from "./Avatar";
 import { PageCard } from "./PageCard";
 
-/** Page previews and marker precedence. / ページのプレビューとマーカーの優先順位。 */
 describe("PageCard", () => {
   it("links to the page and uses a decorative thumbnail in place of the excerpt", () => {
     const container = document.createElement("div");

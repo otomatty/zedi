@@ -1,15 +1,3 @@
-/**
- * Tests for the `/` slash suggestion ProseMirror plugin.
- * `/` スラッシュサジェスト用 ProseMirror プラグインのテスト。
- *
- * The plugin tracks slash queries triggered at the start of a line or after a
- * space, and notifies subscribers when its state changes. These tests build a
- * minimal ProseMirror schema + state and feed transactions directly so we can
- * pin the trigger conditions without a full Tiptap editor.
- * 行頭またはスペース直後の `/` を検知する。最小スキーマ + 直接トランザクション
- * 適用でトリガ条件を固定する。
- */
-
 import type { Plugin } from "@tiptap/pm/state";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { Schema } from "@tiptap/pm/model";
@@ -46,11 +34,6 @@ const schema = new Schema({
   },
 });
 
-/**
- * Pulls the bare ProseMirror plugin out of the Tiptap extension wrapper so we
- * can install it on a hand-built `EditorState`.
- * Tiptap 拡張ラッパーから素の ProseMirror プラグインを取り出す。
- */
 function getPlugin(onStateChange?: (s: SlashSuggestionState) => void): Plugin {
   const extension = SlashSuggestionPlugin.configure({ onStateChange });
   const addPlugins = extension.config.addProseMirrorPlugins;
@@ -61,11 +44,6 @@ function getPlugin(onStateChange?: (s: SlashSuggestionState) => void): Plugin {
   return plugins[0];
 }
 
-/**
- * Creates an editor state seeded with `text` inside a single paragraph and a
- * collapsed cursor at the end of that text.
- * 1 段落のみのドキュメントを生成し、キャレットを末尾に置く。
- */
 function makeState(text: string, plugin: Plugin): EditorState {
   const doc = schema.node("doc", null, [
     schema.node("paragraph", null, text ? [schema.text(text)] : []),
@@ -77,10 +55,6 @@ function makeState(text: string, plugin: Plugin): EditorState {
   return state.apply(tr);
 }
 
-/**
- * Inline `code` mark over full paragraph text; caret at end (matches tag plugin tests).
- * 段落全文にインライン `code` を掛け、キャレットを末尾へ。
- */
 function makeInlineCodeState(text: string, plugin: Plugin): EditorState {
   const codeMark = schema.marks.code.create();
   const doc = schema.node("doc", null, [
@@ -91,7 +65,6 @@ function makeInlineCodeState(text: string, plugin: Plugin): EditorState {
   return state.apply(tr);
 }
 
-/** Caret at end of text inside a `code_block`. / code_block 内末尾にキャレット */
 function makeCodeBlockState(text: string, plugin: Plugin): EditorState {
   const doc = schema.node("doc", null, [
     schema.node("code_block", null, text ? [schema.text(text)] : []),

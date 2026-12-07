@@ -1,10 +1,6 @@
-/** D1 allows at most 100 bound parameters per SQL statement. */
+/** D1 は 1 文あたりのバインドパラメータが最大 100。 */
 export const D1_MAX_BOUND_PARAMS = 100;
 
-/**
- * Splits rows for multi-row INSERTs so each statement binds at most `maxParams` values.
- * 複数行 INSERT を、1 文あたりのバインド数が `maxParams` 以下になるよう分割する。
- */
 export function chunkForParams<T>(
   rows: readonly T[],
   columnsPerRow: number,

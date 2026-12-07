@@ -41,9 +41,6 @@ const DonationOption: React.FC<DonationOptionProps> = ({
   );
 };
 
-/**
- *
- */
 const Donate: React.FC = () => {
   const { t } = useTranslation();
   // TODO: 実際の寄付リンクに置き換える

@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-/**
- * Run Vitest with coverage for every workspace that participates in the
- * monorepo test matrix. Exits non-zero if any workspace fails.
- *
- * モノレポのテスト対象ワークスペースすべてで Vitest coverage を実行する。
- * いずれかが失敗したら非ゼロで終了する。
- */
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

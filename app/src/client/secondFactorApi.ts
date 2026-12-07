@@ -5,17 +5,13 @@ import type {
   RegistrationResponseJSON,
 } from "./lib/webauthn";
 
-/** Where the session stands on the second factor (`GET /api/second-factor`). */
 export interface SecondFactorStatus {
   verified: boolean;
-  /** Whether an authenticator app is registered. */
   totp: boolean;
-  /** How many passkeys are registered. */
   passkeys: number;
   recoveryCodesRemaining: number;
 }
 
-/** A registered passkey as the settings page lists it. */
 export interface PasskeySummary {
   id: string;
   name: string;
@@ -23,17 +19,14 @@ export interface PasskeySummary {
   lastUsedAt: number | null;
 }
 
-/** The user's methods for the settings page (`GET /api/second-factor/methods`). */
 export interface SecondFactorMethods {
   passkeys: PasskeySummary[];
-  /** Whether an authenticator app is registered. */
   totp: boolean;
   recoveryCodesRemaining: number;
-  /** Whether the session passed the second step recently enough to change them. */
+  /** 変更できる程度に直近で 2 段階目を通ったか。 */
   recentlyVerified: boolean;
 }
 
-/** Why the server refused a second-factor request. */
 export type SecondFactorRefusal =
   | "invalid_code"
   | "too_many_attempts"
@@ -66,9 +59,8 @@ const KNOWN = new Set<string>([
   "invalid_offer",
 ]);
 
-/** A refused second-factor request; `retryAfterSeconds` is set for `too_many_attempts`. */
 export class SecondFactorError extends Error {
-  /** `reason` is the server's error code; `retryAfterSeconds` comes from `Retry-After`. */
+  /** `retryAfterSeconds` は `Retry-After` の値（秒）。 */
   constructor(
     readonly reason: SecondFactorRefusal,
     readonly retryAfterSeconds?: number,
@@ -77,10 +69,7 @@ export class SecondFactorError extends Error {
   }
 }
 
-/**
- * Sends a request: a GET without `body`, a JSON POST with one, or `method` (DELETE) as given.
- * An empty 204 resolves to `{}`.
- */
+/** 本文なしは GET、あれば JSON の POST。空の 204 は `{}` として解決する。 */
 async function call<T>(
   path: string,
   body?: Record<string, unknown>,
@@ -109,16 +98,9 @@ async function call<T>(
   );
 }
 
-/**
- * The second-factor endpoints (`/api/second-factor/*`).
- * 2 段階目の API。
- */
 export const secondFactorApi = {
   status: (): Promise<SecondFactorStatus> => call<SecondFactorStatus>(""),
-  /**
-   * For the first factor, the recovery codes come with the secret, before the first code
-   * confirms it; adding an app to a passkey brings none.
-   */
+  /** 1 つ目の要素では、最初のコードで確定する前に秘密鍵と一緒に復旧用コードを返す。パスキーへ認証アプリを足すときは返さない。 */
   startEnrollment: (): Promise<{ secret: string; uri: string; recoveryCodes?: string[] }> =>
     call<{ secret: string; uri: string; recoveryCodes?: string[] }>("/totp/enrollment", {}),
   confirmEnrollment: (code: string): Promise<Record<string, never>> =>
@@ -127,7 +109,7 @@ export const secondFactorApi = {
     call<Record<string, never>>("/totp/verify", { code }),
   verifyRecoveryCode: (code: string): Promise<{ recoveryCodesRemaining: number }> =>
     call<{ recoveryCodesRemaining: number }>("/recovery-code/verify", { code }),
-  /** Registration options; recovery codes too when the passkey is the first factor. */
+  /** 1 つ目の要素がパスキーのときは、復旧用コードも返す。 */
   startPasskeyRegistration: (): Promise<{
     options: PublicKeyCredentialCreationOptionsJSON;
     recoveryCodes?: string[];
@@ -144,24 +126,20 @@ export const secondFactorApi = {
     call<{ options: PublicKeyCredentialRequestOptionsJSON }>("/passkey/authentication", {}),
   verifyPasskey: (response: AuthenticationResponseJSON): Promise<Record<string, never>> =>
     call<Record<string, never>>("/passkey/authentication/verify", { response }),
-  /** What the settings page lists. Changing it needs `recentlyVerified`. */
+  /** 変更には `recentlyVerified` が要る。 */
   methods: (): Promise<SecondFactorMethods> => call<SecondFactorMethods>("/methods"),
-  /** Refused with `last_factor` when the passkey is the only method left. */
+  /** パスキーが最後の方法なら `last_factor` で拒否される。 */
   deletePasskey: (id: string): Promise<Record<string, never>> =>
     call<Record<string, never>>(`/passkeys/${encodeURIComponent(id)}`, undefined, "DELETE"),
-  /** Refused with `last_factor` when the app is the only method left. */
+  /** 認証アプリが最後の方法なら `last_factor` で拒否される。 */
   deleteTotp: (): Promise<Record<string, never>> =>
     call<Record<string, never>>("/totp", undefined, "DELETE"),
-  /** New recovery codes and the offer that switches to them; nothing changes yet. */
+  /** 提示されたコードに切り替えるまでは何も変わらない。 */
   newRecoveryCodes: (): Promise<{ recoveryCodes: string[]; offer: string }> =>
     call<{ recoveryCodes: string[]; offer: string }>("/recovery-codes", {}),
-  /**
-   * Switches to the offered codes; the old ones stop working. Sending the same offer again
-   * changes nothing, so it can be retried. Refused with `invalid_offer` once it ran out.
-   */
+  /** 同じ offer を再送しても何も変わらないので再試行できる。期限切れは `invalid_offer` で拒否される。 */
   confirmRecoveryCodes: (offer: string): Promise<Record<string, never>> =>
     call<Record<string, never>>("/recovery-codes/confirm", { offer }),
 };
 
-/** The client the second-factor screen uses (swapped for a fake in its tests). */
 export type SecondFactorApi = typeof secondFactorApi;

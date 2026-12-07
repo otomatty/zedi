@@ -1,14 +1,10 @@
 import { createTestIdp } from "./app";
 
-/**
- * Bindings of the test IdP Worker (`wrangler.test-idp.jsonc`). The app reaches it only through
- * a service binding, plus the `/test-idp/authorize` page the app proxies.
- * テスト用 IdP の Worker のバインディング。アプリからはサービスバインディングでだけ呼ばれる。
- */
+/** アプリからはサービスバインディングと、プロキシする `/test-idp/authorize` でだけ呼ばれる。 */
 interface TestIdpEnv {
   TEST_IDP_SECRET: string;
   TEST_IDP_PASSWORD: string;
-  /** Defaults to `test.zedi-note.app`. */
+  /** 既定は `test.zedi-note.app`。 */
   TEST_IDP_EMAIL_DOMAIN?: string;
 }
 

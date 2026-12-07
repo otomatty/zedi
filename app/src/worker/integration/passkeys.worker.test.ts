@@ -38,7 +38,6 @@ async function registrationOptions(jar: CookieJar) {
   };
 }
 
-/** Registers a new software passkey for the session and returns it. */
 async function registerPasskey(jar: CookieJar): Promise<SoftAuthenticator> {
   const { options } = await registrationOptions(jar);
   const passkey = await SoftAuthenticator.create();
@@ -62,7 +61,6 @@ async function verifyWith(passkey: SoftAuthenticator, jar: CookieJar, origin = B
   });
 }
 
-/** A user whose only second factor is a passkey: the session, the passkey and its codes. */
 async function passkeyUser(label: string) {
   const email = uniqueEmail(label);
   const jar = await signInFirstFactor(email);
@@ -75,7 +73,7 @@ async function passkeyUser(label: string) {
   return { email, jar, passkey, recoveryCodes };
 }
 
-/** Makes the session's last second step `minutes` old (read from D1 by the freshness rule). */
+/** 新鮮さの規則は D1 から読むので、D1 の時刻を書き換える。 */
 async function ageSecondFactor(jar: CookieJar, minutes: number) {
   const token = decodeURIComponent(jar.get("better-auth.session_token") ?? "").split(".")[0];
   await env.DB.prepare("UPDATE session SET second_factor_at = ?1 WHERE token = ?2")

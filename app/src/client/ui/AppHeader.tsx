@@ -18,7 +18,6 @@ interface AppHeaderProps {
   user: AccountMenuProps;
 }
 
-/** Lays out location, search and app actions in a shared header. / 現在地・検索・アプリ操作を並べる共通ヘッダー。 */
 export function AppHeader({
   lead,
   onOpenSearch,
@@ -68,7 +67,6 @@ interface BreadcrumbItem {
   color?: string;
 }
 
-/** Shows the path to the current location with links where available. / リンクを添えて現在地までの経路を表示する。 */
 export function Breadcrumb({ items }: { items: BreadcrumbItem[] }): JSX.Element {
   return (
     <nav class="z-breadcrumb" aria-label="現在地">

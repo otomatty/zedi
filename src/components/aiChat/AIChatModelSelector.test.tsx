@@ -1,4 +1,3 @@
-/** モデル読み込みと選択 / Model loading and selection. */
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";

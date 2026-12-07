@@ -2,24 +2,10 @@ import { AlertTriangle, Home, RotateCw } from "lucide-react";
 import { Button } from "@zedi/ui";
 import { useTranslation } from "react-i18next";
 
-/**
- * ErrorScreen の props。
- * Props for ErrorScreen.
- */
 export interface ErrorScreenProps {
-  /** ErrorBoundary が捕捉した例外 / The error captured by ErrorBoundary */
   error: Error;
 }
 
-/**
- * 予期せぬエラー発生時に ErrorBoundary のフォールバックとして表示する全画面。
- * NotFound と同じレイアウトトーンを採り、再読み込みとホームへの導線を提供する。
- *
- * Full-page fallback rendered by ErrorBoundary when an unexpected error is
- * caught. Mirrors the NotFound layout and offers reload / home actions.
- *
- * @see https://github.com/otomatty/zedi/issues/906 - follow-up: surface Sentry eventId
- */
 const ErrorScreen = ({ error }: ErrorScreenProps) => {
   const { t } = useTranslation();
 

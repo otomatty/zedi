@@ -11,10 +11,6 @@ import {
 } from "@zedi/ui";
 import { useTranslation } from "react-i18next";
 
-/**
- * Props for the default-note public/unlisted warning dialog.
- * 既定ノート（マイノート）公開時の警告ダイアログ Props。
- */
 export type DefaultNotePublicWarningDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -23,12 +19,7 @@ export type DefaultNotePublicWarningDialogProps = {
 };
 
 /**
- * Warning dialog shown before flipping a default note to `public` / `unlisted`.
- * Switching exposes every page that the user previously saved into their
- * personal default note, so we surface a heads-up before the save proceeds.
- *
- * 既定ノートを `public` / `unlisted` に変更する前に表示する警告ダイアログ。
- * これまで個人用に保存したページが一括で公開されるリスクを通知する。
+ * 既定ノートを `public` / `unlisted` にすると、個人用に保存した全ページが公開されるため、保存前に警告する。
  */
 export function DefaultNotePublicWarningDialog({
   open,

@@ -98,7 +98,7 @@ Tiptap-based rich editor with seamless Markdown shortcuts:
 > 🚧 **Coming Soon** — Screenshots and demo video are in preparation
 
 <!--
-Demo screenshots: place assets under public/ when available. Tracked prose lives in source (TSDoc); optional local docs/ is gitignored — see AGENTS.md.
+Demo screenshots: place assets under public/ when available. Specs are expressed by code (names and types) and tests; optional local docs/ is gitignored — see AGENTS.md.
 -->
 
 ---
@@ -178,7 +178,7 @@ The old backend (`server/api`, `server/hocuspocus`, `server/mcp`) has been remov
 | **Deploy**        | Manual GitHub Actions workflow for the `app/` Worker (`staging` / `production`)                      |
 | **CI/CD**         | GitHub Actions (lint / typecheck / test / mutation)                                                  |
 | **Testing**       | Vitest 4 + Testing Library / Playwright / Stryker (mutation testing)                                 |
-| **Tooling**       | ESLint 9 / Prettier / Husky + lint-staged / commitlint / Knip                                        |
+| **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint / Knip                                             |
 
 ---
 

@@ -6,10 +6,7 @@ interface GlobalShortcutsProviderProps {
   children: React.ReactNode;
 }
 
-/**
- * Provider component that enables global keyboard shortcuts
- * Must be used inside BrowserRouter
- */
+/** `BrowserRouter` の内側で使うこと。 */
 export function GlobalShortcutsProvider({ children }: GlobalShortcutsProviderProps) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 

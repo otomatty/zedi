@@ -1,13 +1,8 @@
-/** One parsed server-sent event. */
 export interface SseEvent {
   event: string;
   data: string;
 }
 
-/**
- * Incremental parser for `text/event-stream`; feed it decoded chunks in order.
- * `text/event-stream` の逐次パーサー。デコード済みのチャンクを順に渡す。
- */
 export function createSseParser(onEvent: (event: SseEvent) => void): { feed(chunk: string): void } {
   let buffer = "";
   let eventName = "message";

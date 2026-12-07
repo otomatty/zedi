@@ -48,7 +48,6 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, networkMode: "offlineFirst" } },
 });
 
-/** Pages this device already has: loaded list rows and pages created offline. */
 function loadedPages(noteId: string): PageListItem[] {
   const lists = queryClient.getQueriesData<InfiniteData<PageListResponse>>({
     queryKey: ["pages", noteId],
@@ -59,11 +58,7 @@ function loadedPages(noteId: string): PageListItem[] {
   ];
 }
 
-/**
- * Server full-text search, or a title/preview match over loaded pages when the network is
- * unreachable (an HTTP error from the server is still an error).
- * サーバーの全文検索。ネットワークに届かないときは読み込み済みページを照合する。
- */
+// HTTP エラーはフォールバックせずエラーにする(ネットワークに届かないときだけ代替)。
 async function searchWithFallback(noteId: string, query: string) {
   if (!query) return { items: [], offline: false };
   try {
@@ -74,7 +69,6 @@ async function searchWithFallback(noteId: string, query: string) {
   }
 }
 
-/** Sends pages created offline at start-up and whenever the connection comes back. */
 function usePendingPageSync() {
   const [refused, setRefused] = useState<string[]>([]);
   const sync = useCallback(async () => {
@@ -92,11 +86,6 @@ function usePendingPageSync() {
   return { refused, sync };
 }
 
-/**
- * Ends the session on the server, then clears what this device keeps. Resolves false (and
- * changes nothing locally) when the server could not be reached.
- * サーバーのセッションを終えてから端末のデータを消す。届かなければ何も変えずに false。
- */
 const signOutEverywhere = () =>
   signOutFlow({
     endServerSession: async () => (await import("./authClient")).authClient.signOut(),
@@ -105,7 +94,7 @@ const signOutEverywhere = () =>
     endLocalSession: () => session.signOut(),
   });
 
-/** Lets the router handle same-origin `<a href>` clicks (API links such as OAuth callbacks are left alone). */
+// 同一オリジンの `<a href>` だけが対象。API リンク(OAuth コールバックなど)は触らない。
 function useLinkInterception() {
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -125,7 +114,6 @@ function useLinkInterception() {
   }, []);
 }
 
-/** Signed-in header, route content and app-wide search. / ログイン後のヘッダー・画面・検索。 */
 function Shell({ me }: { me: Me }) {
   const route = useRoute();
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -413,10 +401,6 @@ function Gate() {
   return <Shell me={state.me} />;
 }
 
-/**
- * Root component of the hono/jsx/dom SPA: session gate + persistent shell.
- * hono/jsx/dom SPA のルート。セッションで出し分け、シェルを常駐させる。
- */
 export function App(): HtmlEscapedString | Promise<HtmlEscapedString> {
   return (
     <QueryClientContext.Provider value={queryClient}>

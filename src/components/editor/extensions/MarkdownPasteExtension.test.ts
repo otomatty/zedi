@@ -64,10 +64,6 @@ describe("looksLikeMarkdown", () => {
 // MarkdownPaste extension テスト / Extension integration tests
 // ---------------------------------------------------------------------------
 
-/**
- * ProseMirror handlePaste の引数を模擬するヘルパー。
- * Helper that simulates ProseMirror handlePaste arguments.
- */
 function createMockPasteEvent(text: string): ClipboardEvent {
   const event = new Event("paste", { bubbles: true, cancelable: true }) as ClipboardEvent;
   Object.defineProperty(event, "clipboardData", {
@@ -205,10 +201,6 @@ describe("MarkdownPaste extension", () => {
 // ---------------------------------------------------------------------------
 
 describe("MarkdownPaste extension - wiki links", () => {
-  /**
-   * editor.markdown.parse がテキストをそのまま段落として返すモック。
-   * Mock `parse` that echoes the text back as a single paragraph.
-   */
   function createEchoParse() {
     return vi.fn((text: string) => ({
       type: "doc",
@@ -324,12 +316,6 @@ describe("MarkdownPaste extension - wiki links", () => {
 // ---------------------------------------------------------------------------
 
 describe("MarkdownPaste extension - mermaid code blocks", () => {
-  /**
-   * `@tiptap/markdown` の `parse` が Mermaid フェンスを `codeBlock` +
-   * `language: "mermaid"` として返す挙動をモックする。
-   * Mocks `@tiptap/markdown` parsing a mermaid fence into a `codeBlock`
-   * node with `language: "mermaid"`.
-   */
   function createMermaidParse(code: string) {
     return vi.fn(() => ({
       type: "doc",

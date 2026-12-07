@@ -14,10 +14,6 @@ import {
 import { SidebarContext } from "./sidebarContext";
 import type { SidebarContextValue } from "./sidebarTypes";
 
-/**
- * Wraps the app (or subtree) to provide sidebar state, cookie persistence, and tooltip delay.
- * アプリ（またはサブツリー）を包み、サイドバー状態・Cookie 永続化・ツールチップ遅延を提供する。
- */
 const SidebarProvider = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> & {

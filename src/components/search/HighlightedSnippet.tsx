@@ -2,10 +2,7 @@ interface HighlightedSnippetProps {
   text: string;
 }
 
-/**
- * ハイライトされたスニペットを表示
- * 【keyword】形式を<mark>タグに変換して黄色でハイライト
- */
+/** 【keyword】形式を <mark> に変換して黄色でハイライトする。 */
 export function HighlightedSnippet({ text }: HighlightedSnippetProps) {
   // 【keyword】を分割してパーツに
   const parts = text.split(/【|】/);

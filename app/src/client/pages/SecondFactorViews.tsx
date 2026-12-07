@@ -5,7 +5,6 @@ import { Button } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
 import { TextField } from "../ui/TextField";
 
-/** Splits a Base32 secret into groups of four so it can be typed by hand. */
 const grouped = (secret: string) => secret.match(/.{1,4}/g)?.join(" ") ?? secret;
 
 function QrCode({ text }: { text: string }) {
@@ -37,7 +36,6 @@ function CodeForm({
   label: string;
   button: string;
   numeric: boolean;
-  /** Keeps the form from being sent (a request in flight, or a step still to do). */
   busy: boolean;
   testId: string;
   onSubmit: (code: string) => void;
@@ -69,7 +67,6 @@ function CodeForm({
   );
 }
 
-/** A small label with an icon. / アイコンつきの小さなラベル。 */
 function Chip({ icon, children }: { icon?: IconName; children: string }) {
   return (
     <span class="factor-chip">
@@ -79,7 +76,6 @@ function Chip({ icon, children }: { icon?: IconName; children: string }) {
   );
 }
 
-/** Saves the codes as a text file, one per line. */
 function downloadCodes(codes: string[]) {
   const url = URL.createObjectURL(new Blob([`${codes.join("\n")}\n`], { type: "text/plain" }));
   const link = document.createElement("a");
@@ -91,11 +87,7 @@ function downloadCodes(codes: string[]) {
   URL.revokeObjectURL(url);
 }
 
-/**
- * The recovery codes of a first factor, with the "saved" tick the next step waits for. Renders
- * nothing (and counts as saved) when a method is added and no codes come with it.
- * 最初の確認方法の復旧用コードと「保存しました」のチェック。コードがなければ何も出さない。
- */
+/** コードが付かない追加のときは何も出さず、保存済みとして数える。 */
 function useRecoveryCodes(codes: string[] | undefined) {
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -160,7 +152,6 @@ function useRecoveryCodes(codes: string[] | undefined) {
   return { saved: !codes || saved, view, hasCodes: Boolean(codes) };
 }
 
-/** One choice card of the first-time screen. */
 function FactorChoice({
   icon,
   title,
@@ -207,7 +198,6 @@ function FactorChoice({
   );
 }
 
-/** The first time: a passkey (recommended where the browser supports it) or an authenticator app. */
 export function ChooseView({
   passkeySupported,
   busy,
@@ -251,7 +241,6 @@ export function ChooseView({
   );
 }
 
-/** Registering an authenticator app: QR code, secret, the first factor's codes, first code. */
 export function TotpEnrollView({
   secret,
   uri,
@@ -305,7 +294,6 @@ export function TotpEnrollView({
   );
 }
 
-/** Registering a passkey: the first factor's codes, then the browser's prompt. */
 export function PasskeyEnrollView({
   recoveryCodes,
   busy,
@@ -355,7 +343,6 @@ export function PasskeyEnrollView({
   );
 }
 
-/** After the first method: suggests registering the other one too. */
 export function SuggestView({
   other,
   busy,
@@ -390,10 +377,8 @@ export function SuggestView({
   );
 }
 
-/** One way to pass the second step. */
 export type VerifyMethod = "passkey" | "totp" | "recovery";
 
-/** Signing in again: the chosen method, and buttons for the user's other ones. */
 export function VerifyView({
   method,
   available,

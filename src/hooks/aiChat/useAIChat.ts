@@ -15,10 +15,6 @@ interface UseAIChatOptions {
   availablePages?: Pick<PageSummary, "id" | "title" | "isDeleted">[];
 }
 
-/**
- * AI chat state with branched transcript (tree) and active path for display.
- * 分岐付き会話ツリーと表示用アクティブパスを持つ AI チャット状態。
- */
 export function useAIChat({
   pageContext,
   contextEnabled,
@@ -35,7 +31,6 @@ export function useAIChat({
   const { setStreaming, isStreaming } = useAIChatStore();
   const abortControllerRef = useRef<AbortController | null>(null);
   const streamingContentRef = useRef<string>("");
-  /** Next send from branch tree "branch from user" uses this sibling-edit path. / ブランチツリー「ユーザーから分岐」の次回送信で使う */
   const pendingBranchFromUserIdRef = useRef<string | null>(null);
 
   const {

@@ -1,7 +1,3 @@
-/**
- * FAB のメニュー選択・URL作成・画像作成完了時のハンドラを集約する hook。
- * Aggregates handlers for FAB menu selection, web clip create, and image create.
- */
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -13,20 +9,13 @@ import { getThumbnailApiBaseUrl } from "@/components/editor/TiptapEditor/thumbna
 import type { Page } from "@/types/page";
 import type { FABMenuOption } from "./FABMenu";
 
-/** FAB の作成・クリップ・画像ダイアログ制御用オプション。Options for FAB create/clip/image dialog handlers. */
 export interface UseFloatingActionButtonHandlersOptions {
   createNewPage: () => Promise<void>;
   setIsWebClipperOpen: (open: boolean) => void;
   setIsImageDialogOpen: (open: boolean) => void;
-  /**
-   * 指定したノート配下でページを作成する場合のノート ID。
-   * When set, newly created pages are linked to this note and routed to
-   * `/notes/:noteId/:pageId` instead of the standalone `/pages/:id`.
-   */
   noteId?: string;
 }
 
-/** FAB ハンドラ hook の戻り値。Return type of useFloatingActionButtonHandlers. */
 export interface UseFloatingActionButtonHandlersResult {
   handleMenuSelect: (option: FABMenuOption) => Promise<void>;
   handleWebClipped: (
@@ -34,8 +23,7 @@ export interface UseFloatingActionButtonHandlersResult {
     content: string,
     sourceUrl: string,
     thumbnailUrl?: string | null,
-    /** Persisted thumbnail object id from /api/thumbnail/commit (used for GC). */
-    /** /api/thumbnail/commit が返すサムネイル ID（削除時 GC に使う）。 */
+    /** /api/thumbnail/commit が返す ID。削除時の GC に使う。 */
     thumbnailObjectId?: string | null,
   ) => Promise<void>;
   handleImageCreated: (
@@ -45,10 +33,6 @@ export interface UseFloatingActionButtonHandlersResult {
   ) => Promise<void>;
 }
 
-/**
- * FAB のオプション選択・クリップ完了・画像作成完了の処理を行う。
- * Handles FAB option selection, web clip completion, and image create completion.
- */
 export function useFloatingActionButtonHandlers(
   options: UseFloatingActionButtonHandlersOptions,
 ): UseFloatingActionButtonHandlersResult {
@@ -59,24 +43,7 @@ export function useFloatingActionButtonHandlers(
   const addPageToNoteMutation = useAddPageToNote();
   const { toast } = useToast();
 
-  /**
-   * 作成済みページをノートに紐づけ、ノート配下のパスに遷移する。
-   * Issue #889 Phase 3 で `/pages/:id` を廃止。`noteId` プロップが渡されている
-   * 場合は明示再紐づけ（ノートビューの FAB 経路）→`/notes/:noteId/:pageId`、
-   * 未指定時はサーバが返す `newPage.noteId`（呼び出し元のデフォルトノート）
-   * 配下へ遷移する。紐づけに失敗してもページ自体は作成済みなので、デフォルト
-   * ノート配下にフォールバック遷移し、ユーザーが孤立ページに辿り着けるよう
-   * にする（toast には「指定ノートへの追加に失敗」と明示）。
-   *
-   * Link the freshly-created page to the current note (if any) and navigate
-   * to it. After Issue #889 Phase 3 retired `/pages/:id`, callers always land
-   * on `/notes/:noteId/:pageId`: either the explicit `noteId` prop (after a
-   * successful re-link) or the page's own `noteId` (the caller's default
-   * note). On re-link failure the page itself was still created, so we fall
-   * back to the default-note URL and surface a toast that calls out the
-   * actual failure (attaching to the requested note) instead of stranding
-   * the user.
-   */
+  /** ノートへの紐づけに失敗してもページは作成済みなので、デフォルトノート配下へフォールバック遷移する(孤立ページを防ぐ)。 */
   const linkAndNavigate = useCallback(
     async (newPage: Page, navState?: Record<string, unknown>): Promise<void> => {
       if (noteId && noteId !== newPage.noteId) {

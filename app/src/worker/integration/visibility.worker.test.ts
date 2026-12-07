@@ -59,10 +59,6 @@ async function expectReadStatus(
   expect((await connect(fixture.pageId, cookie)).status).toBe(status);
 }
 
-/**
- * Note visibility through the authenticated API and the page room.
- * 認証済み API とページルームでのノートの公開範囲。
- */
 describe("note visibility", () => {
   it("defaults to private and hides the note and its pages from non-members", async () => {
     const fixture = await createNoteFixture();

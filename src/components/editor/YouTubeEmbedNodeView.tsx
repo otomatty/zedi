@@ -1,13 +1,6 @@
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { buildYouTubeEmbedUrl } from "./extensions/YouTubeEmbedExtension";
 
-/**
- * YouTube 動画埋め込みの NodeView コンポーネント。
- * videoId から埋め込み URL を導出してレスポンシブ iframe で表示する。
- *
- * NodeView component that renders a YouTube video embed as a responsive iframe.
- * Derives the embed URL from videoId.
- */
 export function YouTubeEmbedNodeView({ node }: NodeViewProps) {
   const videoId = node.attrs.videoId as string;
   const embedSrc = videoId ? buildYouTubeEmbedUrl(videoId) : "";

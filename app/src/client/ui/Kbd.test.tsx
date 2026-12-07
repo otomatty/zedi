@@ -4,7 +4,6 @@ import { render } from "hono/jsx/dom";
 import { describe, expect, it } from "vitest";
 import { Kbd } from "./Kbd";
 
-/** Semantic keyboard input. / キーボード入力の意味付け。 */
 describe("Kbd", () => {
   it("marks shortcuts as keyboard input", () => {
     const container = document.createElement("div");

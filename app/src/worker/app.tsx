@@ -31,7 +31,6 @@ import {
   type D1Cost,
 } from "./services/pages";
 
-/** Signed-in user attached to the request by `requireUser`. */
 interface SessionUser {
   id: string;
   email: string;
@@ -40,23 +39,15 @@ interface SessionUser {
 
 type AppEnv = { Bindings: Env; Variables: { user: SessionUser } };
 
-/**
- * Better Auth endpoints that need no check of the current session: starting and finishing the
- * Google (or test IdP) sign-in, which replaces it, signing out, and the error page.
- * 今のセッションを確かめなくてよい Better Auth の窓口（サインインの開始と完了、サインアウトなど）。
- */
+/** 今のセッションを確かめなくてよい Better Auth の窓口。サインインの開始と完了(今のセッションを置き換える)、サインアウトなど。 */
 const SIGN_IN_FLOW =
   /^\/api\/auth\/(?:sign-in\/(?:social|oauth2)|(?:oauth2\/)?callback\/[^/]+|sign-out|error|ok)$/;
 const GET_SESSION = "/api/auth/get-session";
 
-/** Page ids are UUIDs; clients may generate them when creating pages offline. */
+/** ページ ID は UUID。オフライン作成時にクライアントが生成することがある。 */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * Routes realtime (`/parties/*`) requests to a Durable Object; injected so the app does
- * not import `cloudflare:workers`-only modules directly.
- * `/parties/*` を DO へ振り分ける関数（workerd 専用モジュールを直接読み込まないため注入）。
- */
+/** workerd 専用モジュールを直接読み込まないため注入する。 */
 export type RealtimeRouter = (request: Request, env: Env) => Promise<Response | null>;
 
 function parseIntParam(raw: string | undefined, fallback: number, max: number): number | null {
@@ -66,12 +57,7 @@ function parseIntParam(raw: string | undefined, fallback: number, max: number): 
   return value >= 1 && value <= max ? value : null;
 }
 
-/** Exposes D1's own accounting so measurements can compare query plans across runs. */
-/**
- * Parses a JSON request body as an object of unknown fields; a missing, malformed or non-object
- * body (`null`, an array, a number) reads as `{}`, so validation answers 400 rather than 500.
- * JSON 本文をオブジェクトとして読む。欠落・不正・オブジェクト以外は `{}` にして 400 で返せるようにする。
- */
+/** 欠落・不正・オブジェクト以外(`null`・配列・数値)は `{}` として読み、検証が 500 でなく 400 を返せるようにする。 */
 async function readJsonObject(c: Context): Promise<Record<string, unknown>> {
   const body: unknown = await c.req.json().catch(() => null);
   return typeof body === "object" && body !== null && !Array.isArray(body)
@@ -85,10 +71,6 @@ function withCost(c: Context, cost: D1Cost) {
   c.header("server-timing", `d1;dur=${cost.durationMs.toFixed(2)}`);
 }
 
-/**
- * Builds the single Hono app: public SSR page, Better Auth, the authorized API and realtime routing.
- * 公開ページ・認証・認可付き API・リアルタイム振り分けを 1 つの Hono アプリで提供する。
- */
 export function createApp({
   routeRealtime,
 }: { routeRealtime?: RealtimeRouter } = {}): Hono<AppEnv> {

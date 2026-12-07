@@ -19,16 +19,7 @@ import { isNotePinned } from "@/lib/notePinnedStorage";
 import { usePinnedNotes } from "@/hooks/notes/usePinnedNotes";
 import { NoteSwitcherRow } from "./NoteListRow";
 
-/**
- * URL から現在開いているノートの id を解決する。`/notes/:noteId` 系のみが
- * 有効で、`/notes` や `/notes/me`、`/notes/discover`、`/notes/official-guide`
- * といった兄弟ルートはノートビューではないためアクティブ判定の対象外とする。
- *
- * Resolve the active note id from the current URL. Only `/notes/:noteId`
- * (and its sub-paths) resolve to a noteId — sibling routes such as
- * `/notes`, `/notes/me`, `/notes/discover`, and `/notes/official-guide`
- * stay unmarked because they are not editable note views.
- */
+/** /notes/:noteId 系のみ有効。/notes, /notes/me, /notes/discover, /notes/official-guide はノートビューではないので対象外。 */
 function resolveActiveNoteId(pathname: string): string | null {
   const reservedSegments = new Set(["me", "discover", "official-guide"]);
   const match = matchPath({ path: "/notes/:noteId", end: false }, pathname);
@@ -38,43 +29,20 @@ function resolveActiveNoteId(pathname: string): string | null {
   return id;
 }
 
-/**
- * `NoteTitleSwitcher` のレイアウトバリアント。
- * - `heading`: ノート詳細ページのメインタイトル想定。`<h1>` の見た目。
- * - `subtitle`: 設定/メンバー画面でノート名を補足表示する位置想定。`text-sm` のサブテキスト。
- *
- * Layout variant for `NoteTitleSwitcher`.
- * - `heading`: main page title (note detail) — looks like an `<h1>`.
- * - `subtitle`: supporting note-name line on settings/members pages.
- */
 export type NoteTitleSwitcherVariant = "heading" | "subtitle";
 
 interface NoteTitleSwitcherProps {
-  /** 現在表示しているノートの id。アクティブ行と新規/一覧フッターの判定に利用。 */
   noteId: string;
-  /** タイトルとして表示する文字列。空のときは i18n の `notes.untitledNote` にフォールバック。 */
   noteTitle: string;
-  /** レイアウトバリアント。詳細ページは `heading`、設定/メンバー画面は `subtitle`。 */
   variant?: NoteTitleSwitcherVariant;
-  /** 任意の追加クラス。レイアウト調整に使う。タイトルは折り返しで全文表示する。 */
   className?: string;
 }
 
-/**
- * トリガーボタンの余白・タイポグラフィをバリアントごとに切り替える。
- */
 const triggerVariantClass: Record<NoteTitleSwitcherVariant, string> = {
   heading: "text-foreground text-xl font-semibold gap-2.5 -ml-2 px-3 py-1.5",
   subtitle: "text-muted-foreground text-sm gap-2 px-3 py-1.5",
 };
 
-/**
- * ノートのタイトル自体をクリックトリガーとするノート切替 UI。ピン留めと
- * 最近更新したノートのみを表示し、フル一覧は `/notes` に誘導する。
- *
- * Note-title-as-switcher: shows pinned + recently updated notes only; full
- * catalog lives on `/notes`.
- */
 export const NoteTitleSwitcher: React.FC<NoteTitleSwitcherProps> = ({
   noteId,
   noteTitle,

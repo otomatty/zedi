@@ -4,7 +4,6 @@ import { render } from "hono/jsx/dom";
 import { describe, expect, it } from "vitest";
 import { AuthLayout } from "./AuthLayout";
 
-/** Authentication progress and shared content. / 認証の進行状況と共通コンテンツ。 */
 describe("AuthLayout", () => {
   it.each([
     ["google", "Google", []],

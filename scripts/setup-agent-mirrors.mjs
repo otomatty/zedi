@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-/**
- * Create .claude/* and .cursor/* mirrors pointing at .agents/ (canonical).
- * Windows: directory junctions. Unix: symlinks.
- *
- * Run from repo root: bun run setup:agent-mirrors
- */
 
 import fs from "node:fs";
 import path from "node:path";
@@ -20,10 +14,6 @@ export const AGENT_MIRROR_LINKS = [
   { mirror: ".cursor/agents", target: ".agents/agents" },
 ];
 
-/**
- * Thrown when agent mirror setup cannot proceed safely.
- * エージェントミラー設定が安全に進められない場合に投げる。
- */
 export class AgentMirrorSetupError extends Error {
   /**
    * @param {string} message
@@ -168,9 +158,6 @@ export function createAgentMirrorLink(repoRoot, mirrorRel, targetRel) {
 }
 
 /**
- * Create or refresh .claude/* and .cursor/* mirrors for repoRoot.
- * repoRoot 向けに .claude/* / .cursor/* ミラーを作成または更新する。
- *
  * @param {string} repoRoot
  */
 export function linkAgentMirrors(repoRoot) {

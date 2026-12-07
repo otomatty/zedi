@@ -10,10 +10,6 @@ import { useTranslation } from "react-i18next";
 import { formatDistanceToNow } from "date-fns";
 import { enUS, ja } from "date-fns/locale";
 
-/**
- * Full list of AI chat conversations (localStorage-backed). Lets the user open or delete entries.
- * AI チャット会話の一覧ページ（ローカル保存）。会話の起動・削除を行える。
- */
 export default function AIChatHistory() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();

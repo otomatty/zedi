@@ -1,13 +1,3 @@
-/**
- * Tests for {@link useMermaidGenerator}.
- * {@link useMermaidGenerator} のテスト。
- *
- * Issue #743: cover the state machine (idle to generating to completed or error),
- * input validation, callback wiring, AI configuration check, and reset.
- * Issue #743: 状態遷移（idle から generating、完了またはエラーへ）、入力バリデーション、
- * コールバック呼び出し、AI 設定確認、reset を検証する。
- */
-
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import i18n from "@/i18n";

@@ -1,41 +1,20 @@
-/**
- * OAuth callback page.
- * Better Auth handles the code exchange server-side; this page simply waits
- * for the session to become available and then redirects to `/notes/me`
- * (the post-`/home` default landing introduced by issue #825).
- * セッションが取得できない場合はタイムアウト後にエラー表示し、サインインへ戻れるようにする。
- */
 import { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSession } from "@/lib/auth/authClient";
 
 const SESSION_WAIT_TIMEOUT_MS = 15_000;
 /**
- * 認証後に許可されるリダイレクトパス（CodeQL: オープンリダイレクト防止）。
- * `/home` は issue #825 で廃止され、新しい既定ランディングは `/notes/me`。
- * 旧 `/home` ブックマーク救済のため引き続きリストには残し、ルート側で
- * `/notes/me` へ内部リダイレクトする。
- *
- * Allowed post-auth redirect paths (CodeQL: avoid open redirect). `/home` is
- * retired (issue #825); the new default is `/notes/me`. `/home` stays in the
- * list so legacy bookmarks resolve correctly via the in-app redirect route.
+ * オープンリダイレクト防止(CodeQL)の許可リスト。`/home` は #825 で廃止したが、旧ブックマーク救済のため残す(ルート側で `/notes/me` へ内部リダイレクト)。
  */
 const ALLOWED_RETURN_PATHS = ["/notes/me", "/home", "/invite", "/mcp/authorize"] as const;
 
 /**
- * 許可する「動的セグメントを 1 つ持つパス」のプレフィックス。`/invite-links/:token`
- * のようにトークンを末尾に含むパスを安全に返せるようにする (#672 review P1:
- * 共有リンクからの社認復帰でこのプレフィックスを見落とし、/home に落ちるバグ)。
- *
- * Allowlisted prefixes for single-dynamic-segment paths. The OAuth callback
- * must forward `/invite-links/:token` back to the share-link flow; anything
- * outside this shape still falls back to `/home` to prevent open redirects.
+ * `/invite-links/:token` のような動的セグメント 1 つのパスの許可プレフィックス。外すと共有リンクからの復帰が /home に落ちる (#672)。
  */
 const ALLOWED_RETURN_PREFIXES = ["/invite-links/"] as const;
 
 /**
- * returnTo を検証し、安全なリダイレクト先を返す。pathname は許可リストの定数のみ使用し CodeQL を満たす。
- * Validates returnTo and returns a safe redirect target; pathname comes only from allowlist constant (CodeQL).
+ * pathname は許可リストの定数だけから作る(CodeQL のオープンリダイレクト対策)。
  */
 function getSafeReturnTarget(returnTo: string | null): string {
   if (!returnTo?.startsWith("/") || returnTo.startsWith("//")) return "/notes/me";
@@ -62,10 +41,6 @@ function getSafeReturnTarget(returnTo: string | null): string {
   }
 }
 
-/**
- * OAuth callback page component. Waits for session then redirects.
- * OAuthコールバックページ。セッション取得後にリダイレクトする。
- */
 export default function AuthCallback() {
   const { t } = useTranslation();
   const { data: session, isPending } = useSession();

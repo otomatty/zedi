@@ -15,16 +15,7 @@ function throwIfAborted(signal?: AbortSignal): void {
   }
 }
 
-/**
- * GitHub ストレージプロバイダー
- *
- * 設定方法:
- * 1. https://github.com/settings/tokens にアクセス
- * 2. "Generate new token (classic)" をクリック
- * 3. "repo" スコープにチェック
- * 4. トークンをコピー
- * 5. 画像保存用のリポジトリを作成（パブリック推奨）
- */
+/** `repo` スコープのクラシックトークンが必要。画像保存用リポジトリはパブリック推奨。 */
 export class GitHubProvider implements StorageProviderInterface {
   readonly name = "GitHub";
   private readonly repository: string; // "owner/repo" 形式
@@ -33,9 +24,6 @@ export class GitHubProvider implements StorageProviderInterface {
   private readonly path: string;
   private readonly apiUrl = "https://api.github.com";
 
-  /**
-   *
-   */
   constructor(config: { repository: string; token: string; branch?: string; path?: string }) {
     if (!config.repository || !config.token) {
       throw new Error("GitHub configuration is incomplete");
@@ -46,9 +34,6 @@ export class GitHubProvider implements StorageProviderInterface {
     this.path = config.path || "images";
   }
 
-  /**
-   * 画像をGitHubリポジトリにアップロード
-   */
   async uploadImage(file: File, options?: UploadOptions): Promise<string> {
     throwIfAborted(options?.signal);
     const fileName = options?.fileName || generateFileName(file);
@@ -92,9 +77,6 @@ export class GitHubProvider implements StorageProviderInterface {
     return `https://raw.githubusercontent.com/${owner}/${repo}/${this.branch}/${filePath}`;
   }
 
-  /**
-   * 画像を削除
-   */
   async deleteImage(url: string): Promise<void> {
     // URLからファイルパスを抽出
     const match = url.match(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[^/]+\/(.+)$/);
@@ -140,9 +122,6 @@ export class GitHubProvider implements StorageProviderInterface {
     }
   }
 
-  /**
-   * 接続テスト
-   */
   async testConnection(): Promise<ConnectionTestResult> {
     try {
       // リポジトリ情報を取得してアクセス確認

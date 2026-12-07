@@ -27,10 +27,7 @@ interface UseImageUploadManagerParams {
   lastSelectionRef?: MutableRefObject<{ from: number; to: number } | null>;
 }
 
-/* eslint-disable max-lines-per-function -- Issue #72 Phase 3: runSingleUpload + editor ops extracted; further hook split deferred */
-/**
- *
- */
+/* oxlint-disable max-lines-per-function -- Issue #72 Phase 3: runSingleUpload + editor ops extracted; further hook split deferred */
 export function useImageUploadManager({
   editorRef,
   onChange,
@@ -42,55 +39,22 @@ export function useImageUploadManager({
   onRequestStorageSetup,
   lastSelectionRef,
 }: UseImageUploadManagerParams) {
-  /**
-   *
-   */
   const { getToken } = useAuth();
-  /**
-   *
-   */
   const [isDraggingOver, setIsDraggingOver] = useState(false);
-  /**
-   *
-   */
   const [pendingRetryUploadId, setPendingRetryUploadId] = useState<string | null>(null);
-  /**
-   *
-   */
   const fileInputRef = useRef<HTMLInputElement>(null);
-  /**
-   *
-   */
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  /**
-   *
-   */
   const uploadFilesRef = useRef<Map<string, File>>(new Map());
-  /**
-   *
-   */
   const uploadPreviewUrlsRef = useRef<Map<string, string>>(new Map());
-  /**
-   *
-   */
   const uploadTimersRef = useRef<Map<string, number>>(new Map());
 
-  /**
-   *
-   */
   const cleanupUploadResources = useCallback((uploadId: string) => {
-    /**
-     *
-     */
     const previewUrl = uploadPreviewUrlsRef.current.get(uploadId);
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
       uploadPreviewUrlsRef.current.delete(uploadId);
     }
     uploadFilesRef.current.delete(uploadId);
-    /**
-     *
-     */
     const timerId = uploadTimersRef.current.get(uploadId);
     if (timerId) {
       window.clearInterval(timerId);
@@ -98,18 +62,12 @@ export function useImageUploadManager({
     }
   }, []);
 
-  /**
-   *
-   */
   const updateUploadNodeAttributes = useCallback(
     (uploadId: string, attrs: Record<string, unknown>) =>
       updateUploadNodeAttributesImpl(editorRef.current, uploadId, attrs),
     [editorRef],
   );
 
-  /**
-   *
-   */
   const replaceUploadNodeWithImage = useCallback(
     (uploadId: string, attrs: Record<string, unknown>) =>
       replaceUploadNodeWithImageImpl(
@@ -122,17 +80,11 @@ export function useImageUploadManager({
     [cleanupUploadResources, editorRef, onChange],
   );
 
-  /**
-   *
-   */
   const removeUploadNode = useCallback(
     (uploadId: string) => removeUploadNodeImpl(editorRef.current, uploadId, cleanupUploadResources),
     [cleanupUploadResources, editorRef],
   );
 
-  /**
-   *
-   */
   const startUpload = useCallback(
     async (uploadId: string, file: File) => {
       await runSingleUpload({
@@ -163,14 +115,8 @@ export function useImageUploadManager({
     ],
   );
 
-  /**
-   *
-   */
   const handleRetryUpload = useCallback(
     (uploadId: string) => {
-      /**
-       *
-       */
       const existingFile = uploadFilesRef.current.get(uploadId);
       if (existingFile) {
         updateUploadNodeAttributes(uploadId, {
@@ -188,9 +134,6 @@ export function useImageUploadManager({
     [startUpload, updateUploadNodeAttributes],
   );
 
-  /**
-   *
-   */
   const handleRemoveUpload = useCallback(
     (uploadId: string) => {
       removeUploadNode(uploadId);
@@ -198,9 +141,6 @@ export function useImageUploadManager({
     [removeUploadNode],
   );
 
-  /**
-   *
-   */
   const createUploadId = useCallback(() => {
     if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
       return crypto.randomUUID();
@@ -208,38 +148,20 @@ export function useImageUploadManager({
     return `upload-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   }, []);
 
-  /**
-   *
-   */
   const restoreSelectionIfNeeded = useCallback(() => {
-    /**
-     *
-     */
     const activeEditor = editorRef.current;
     if (!activeEditor) return;
     if (activeEditor.isFocused) return;
-    /**
-     *
-     */
     const lastSelection = lastSelectionRef?.current;
     if (lastSelection) {
       activeEditor.commands.setTextSelection(lastSelection);
     }
   }, [editorRef, lastSelectionRef]);
 
-  /**
-   *
-   */
   const createUploadItems = useCallback(
     (files: File[]) =>
       files.map((file) => {
-        /**
-         *
-         */
         const uploadId = createUploadId();
-        /**
-         *
-         */
         const previewUrl = URL.createObjectURL(file);
         uploadFilesRef.current.set(uploadId, file);
         uploadPreviewUrlsRef.current.set(uploadId, previewUrl);
@@ -259,30 +181,18 @@ export function useImageUploadManager({
     [createUploadId, storageSettings.provider],
   );
 
-  /**
-   *
-   */
   const insertUploadItems = useCallback(
     (
       uploadItems: Array<{ uploadId: string; file: File; attrs: Record<string, unknown> }>,
       insertAtStart: boolean,
     ) => {
-      /**
-       *
-       */
       const activeEditor = editorRef.current;
       if (!activeEditor) return;
-      /**
-       *
-       */
       const content = uploadItems.map((item) => ({
         type: "imageUpload",
         attrs: item.attrs,
       }));
 
-      /**
-       *
-       */
       const chain = activeEditor.chain().focus();
       if (insertAtStart) {
         chain.insertContentAt(0, content);
@@ -294,9 +204,6 @@ export function useImageUploadManager({
     [editorRef],
   );
 
-  /**
-   *
-   */
   const startUploads = useCallback(
     (uploadItems: Array<{ uploadId: string; file: File }>) => {
       uploadItems.forEach((item) => {
@@ -306,9 +213,6 @@ export function useImageUploadManager({
     [startUpload],
   );
 
-  /**
-   *
-   */
   const processImageUpload = useCallback(
     (files: FileList | File[], insertAtStart: boolean) => {
       if (!editorRef.current || isReadOnly) return;
@@ -317,9 +221,6 @@ export function useImageUploadManager({
         toast({ title: "読み込み中", description: "ストレージ設定を読み込み中です" });
         return;
       }
-      /**
-       *
-       */
       const imageFiles = filterImageFiles(files);
       if (imageFiles.length === 0) {
         toast({
@@ -334,9 +235,6 @@ export function useImageUploadManager({
         return;
       }
       restoreSelectionIfNeeded();
-      /**
-       *
-       */
       const uploadItems = createUploadItems(imageFiles);
       insertUploadItems(uploadItems, insertAtStart);
       startUploads(uploadItems);
@@ -356,34 +254,19 @@ export function useImageUploadManager({
     ],
   );
 
-  /**
-   *
-   */
   const handleImageUpload = useCallback(
     (files: FileList | File[]) => processImageUpload(files, false),
     [processImageUpload],
   );
 
-  /**
-   *
-   */
   const handleImageUploadAtStart = useCallback(
     (files: FileList | File[]) => processImageUpload(files, true),
     [processImageUpload],
   );
 
-  /**
-   *
-   */
   const handleRetryWithFile = useCallback(
     (uploadId: string, file: File) => {
-      /**
-       *
-       */
       const previewUrl = URL.createObjectURL(file);
-      /**
-       *
-       */
       const existingPreview = uploadPreviewUrlsRef.current.get(uploadId);
       if (existingPreview) {
         URL.revokeObjectURL(existingPreview);
@@ -403,9 +286,6 @@ export function useImageUploadManager({
     [startUpload, storageSettings.provider, updateUploadNodeAttributes],
   );
 
-  /**
-   *
-   */
   const handleFileInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       if (!e.target.files || e.target.files.length === 0) {
@@ -424,9 +304,6 @@ export function useImageUploadManager({
     [handleImageUpload, handleRetryWithFile, pendingRetryUploadId],
   );
 
-  /**
-   *
-   */
   const handleInsertImageClick = useCallback(() => {
     if (isStorageLoading) {
       toast({
@@ -443,9 +320,6 @@ export function useImageUploadManager({
     fileInputRef.current?.click();
   }, [isStorageConfigured, isStorageLoading, onRequestStorageSetup, toast]);
 
-  /**
-   *
-   */
   const handleInsertCameraImageClick = useCallback(() => {
     if (isStorageLoading) {
       toast({
@@ -463,15 +337,8 @@ export function useImageUploadManager({
   }, [isStorageConfigured, isStorageLoading, onRequestStorageSetup, toast]);
 
   /**
-   * 動画ファイルを WebM 変換なしで /api/media（S3 デフォルトストレージ）へ
-   * アップロードし、完了後に `video` ノードを挿入する。画像と異なり provider 設定に
-   * 依存しない（動画は常にデフォルトストレージを使う）ため storage 設定チェックは行わない。
-   * 進捗は画像側の imageUpload プレースホルダー機構を複製せず、トーストで通知する。
-   *
-   * Uploads video files to /api/media (default S3 storage) and inserts a
-   * `video` node on success. Unlike images this does not depend on the selected
-   * storage provider; progress is surfaced via a toast rather than the inline
-   * imageUpload placeholder machinery.
+   * 画像と異なり provider 設定に依存しない（動画は常にデフォルトストレージ）ため、storage 設定チェックは行わない。
+   * 進捗はトーストで通知する。
    */
   const handleVideoUpload = useCallback(
     async (files: File[]) => {
@@ -485,27 +352,18 @@ export function useImageUploadManager({
     [editorRef, isReadOnly, restoreSelectionIfNeeded, toast],
   );
 
-  /**
-   *
-   */
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDraggingOver(true);
   }, []);
 
-  /**
-   *
-   */
   const handleDragLeave = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDraggingOver(false);
   }, []);
 
-  /**
-   *
-   */
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
@@ -527,17 +385,8 @@ export function useImageUploadManager({
   );
 
   useEffect(() => {
-    /**
-     *
-     */
     const timers = uploadTimersRef.current;
-    /**
-     *
-     */
     const previewUrls = uploadPreviewUrlsRef.current;
-    /**
-     *
-     */
     const files = uploadFilesRef.current;
 
     return () => {

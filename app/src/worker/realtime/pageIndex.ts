@@ -6,7 +6,6 @@ interface PageIndex {
   thumbnailUrl: string | null;
 }
 
-/** Normalizes titles and tags for same-note lookup. / 同じノート内で照合するタイトルとタグを正規化する。 */
 export const normalizePageKey = (value: string): string => value.trim().toLowerCase();
 
 function safeThumbnail(src: unknown): string | null {
@@ -17,7 +16,6 @@ function safeThumbnail(src: unknown): string | null {
   return src.startsWith("/") && !src.startsWith("//") && !/[\\\t\r\n]/.test(src) ? src : null;
 }
 
-/** Extracts the first occurrence of each link and tag, and the first image. / リンク・タグの初出と最初の画像を取り出す。 */
 export function extractPageIndex(doc: Y.Doc): PageIndex {
   const links = new Map<string, string>();
   const tags = new Map<string, string>();

@@ -16,10 +16,8 @@ import { currentSession } from "./session";
 import * as store from "./store";
 import { generateTotpSecret, matchTotp, totpUri } from "./totp";
 
-/** Issuer shown in authenticator apps. */
 const ISSUER = "Zedi";
 
-/** The `code` field of a JSON body, or "" when it is missing or not a string. */
 async function readCode(c: SecondFactorContext): Promise<string> {
   const { code } = await readJsonObject(c);
   return typeof code === "string" ? code : "";
@@ -33,12 +31,7 @@ async function openTotpSecret(c: SecondFactorContext, sealed: string): Promise<s
 
 const invalidCode = (c: SecondFactorContext) => c.json({ error: "invalid_code" }, 400);
 
-/**
- * `/api/second-factor/*`: register a passkey or an authenticator app, and pass the second step
- * with one of them or a recovery code. Open to sessions that have passed only Google; every
- * other API is not.
- * パスキーか認証アプリの登録と、それか復旧用コードでの 2 段階目。Google だけを通ったセッションでも使える。
- */
+/** Google だけを通ったセッションでも使える(ほかの API は使えない)。 */
 export function secondFactorRoutes(): Hono<SecondFactorEnv> {
   const routes = new Hono<SecondFactorEnv>();
 

@@ -1,10 +1,6 @@
 /**
- * クライアント側の許可 MIME セット。旧 API（削除済み）の `ALLOWED_UPLOAD_TYPES` と
- * 同じ値。ここが緩いとサーバーに弾かれて生の HTTP 415 文字列がユーザーに見えてしまう。
- *
- * Allowed MIME types on the client, the same values as the removed API's
- * `ALLOWED_UPLOAD_TYPES`, so we surface a friendly, localized error before the
- * request ever hits the server.
+ * 旧 API の `ALLOWED_UPLOAD_TYPES` と同じ値。緩いとサーバーが弾いた生の HTTP 415 文字列が
+ * ユーザーに見えてしまうため、送信前に検証する。
  */
 export const ALLOWED_IMAGE_MIME = new Set([
   "image/jpeg",
@@ -19,15 +15,7 @@ export const ALLOWED_IMAGE_MIME = new Set([
 export const ALLOWED_VIDEO_MIME = new Set(["video/webm", "video/mp4"]);
 export const MAX_UPLOAD_SIZE_BYTES = 50 * 1024 * 1024;
 
-/**
- * バリデーション / アップロード失敗を表す型付きエラー。`code` は i18n キー
- * `editor.media.errors.*` に対応するため、呼び出し側は `t` で訳語へ変換できる。
- * `message` にサーバー由来の訳済みメッセージが入っている場合はそれを優先表示する。
- *
- * Typed error for validation / upload failures. `code` maps to the
- * `editor.media.errors.*` i18n keys so callers can translate it; when
- * `message` carries a server-localized string, callers prefer that.
- */
+/** `code` は i18n キー `editor.media.errors.*` に対応する。サーバー由来の訳済み `message` があればそれを優先表示する。 */
 export type MediaUploadErrorCode = "unsupportedType" | "tooLarge" | "uploadFailed";
 
 export class MediaUploadError extends Error {
@@ -40,26 +28,15 @@ export class MediaUploadError extends Error {
 }
 
 /**
- * VITE_API_BASE_URL で分離構成される本番環境でも `/api/media/*` が正しい API
- * オリジンへ飛ぶよう、ベース URL を解決する。フロントエンド = API のときは空文字で
- * フォールバックし、相対 URL のまま発行する。
- *
- * Resolves the API origin so split deployments with `VITE_API_BASE_URL`
- * route `/api/media/*` to the correct host.
+ * `VITE_API_BASE_URL` で API を別オリジンにした構成でも `/api/media/*` が正しい宛先へ向くよう解決する。
+ * フロントエンド = API のときは空文字(相対 URL)。
  */
 export function resolveApiBaseUrl(): string {
   const base = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
   return base.replace(/\/$/, "");
 }
 
-/**
- * レスポンスから人間向けエラーメッセージを抽出する。サーバーは
- * `{ ok: false, error: { message } }` または `{ message }` を返す。抽出できない
- * 場合は空文字を返し、呼び出し側で i18n フォールバックさせる。
- *
- * Extracts a human-readable message from an API error response; returns "" when
- * none is present so the caller can fall back to a localized default.
- */
+/** 抽出できなければ空文字を返し、呼び出し側が i18n の既定文言にフォールバックする。 */
 async function extractServerErrorMessage(response: Response): Promise<string> {
   try {
     const data = (await response.json()) as {
@@ -74,25 +51,10 @@ async function extractServerErrorMessage(response: Response): Promise<string> {
 }
 
 interface UploadMediaFileOptions {
-  /** API オリジン。未指定なら resolveApiBaseUrl() を使う。 */
   apiBaseUrl?: string;
-  /**
-   * 許可 MIME セット。未指定なら画像 ∪ 動画の全許可形式。呼び出し側がモードや
-   * 種別に応じて絞り込む（例: 動画 D&D 経路では ALLOWED_VIDEO_MIME）。
-   */
   allowedMime?: Set<string>;
 }
 
-/**
- * presigned 2 段アップロード（POST /api/media/upload → PUT → POST /api/media/confirm）
- * を実行し、最終的に表示用の URL と media_id を返す。MIME / サイズ検証もここで行い、
- * 失敗時は `MediaUploadError` を投げる。MediaPlaceholderNodeView とエディタ面の
- * D&D / ペースト経路で共有する単一の入口。
- *
- * Runs the presigned upload flow and returns the playable src + media id.
- * Throws `MediaUploadError` on validation / network failure. Shared entry point
- * for the placeholder card and the editor-level drag-drop / paste paths.
- */
 export async function uploadMediaFile(
   file: File,
   opts: UploadMediaFileOptions = {},

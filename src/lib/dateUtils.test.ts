@@ -2,10 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { formatDateLabel, getDateKey, groupPagesByDate, formatTimeAgo } from "./dateUtils";
 import type { Page } from "@/types/page";
 
-/**
- * Build a Page fixture succinctly.
- * ページの最小限のテストフィクスチャを生成する。
- */
 function makePage(overrides: Partial<Page> = {}): Page {
   return {
     id: overrides.id ?? "p1",

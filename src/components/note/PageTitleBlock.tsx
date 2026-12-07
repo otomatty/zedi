@@ -2,30 +2,16 @@ import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@zedi/ui";
 
-/**
- *
- */
 export interface PageTitleBlockProps {
-  /** 表示・編集するタイトル */
   title: string;
-  /** タイトル変更時のコールバック（編集モード時） */
   onTitleChange?: (value: string) => void;
-  /** 閲覧専用なら true */
   isReadOnly?: boolean;
-  /** バリデーションエラー（例: 重複）。ある場合にスタイル表示 */
   errorMessage?: string | null;
-  /** プレースホルダー。未指定時は i18n `editor.titlePlaceholder`。 / Placeholder; defaults to i18n `editor.titlePlaceholder`. */
   placeholder?: string;
-  /** IntersectionObserver 用。タイトルブロックのルート要素に ref を付与 */
   titleRef?: React.Ref<HTMLDivElement | null>;
-  /** Enter キー押下時（変換確定後）にコンテンツへフォーカスを移す場合に渡す */
   onEnterMoveToContent?: () => void;
 }
 
-/**
- * コンテンツ上部にタイトルを表示または編集するブロック。
- * スクロール検知用の ref を渡せる。
- */
 export const PageTitleBlock: React.FC<PageTitleBlockProps> = ({
   title,
   onTitleChange,

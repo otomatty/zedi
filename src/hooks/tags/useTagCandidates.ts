@@ -3,77 +3,26 @@ import { useQuery } from "@tanstack/react-query";
 import { useRepository } from "@/hooks/pages/usePageQueries";
 import { useWikiLinkCandidates } from "@/hooks/wiki/useWikiLinkCandidates";
 
-/**
- * タグサジェスト用 1 候補。`exists` はクエリ時点でスコープ内に同名ページが
- * 存在するかを示す（true なら確定時の `tag` Mark に `exists: true` を付け、
- * `targetId` も解決済みの値で埋める）。
- *
- * One tag suggestion candidate. `exists` reports whether the current scope
- * contains a page named after the tag at the time of the query — when true
- * the host applies the `tag` Mark with `exists: true` and a resolved
- * `targetId`. See issue #767 (Phase 2).
- */
 export interface TagSuggestionCandidate {
-  /** Display + insertion name (no leading `#`). 表示と挿入に使う名前。 */
   name: string;
-  /** 同名ページがスコープ内にあるか / a page with this name exists in scope */
   exists: boolean;
-  /**
-   * 解決済みのターゲットページ id（`exists === true` のときのみ非 null）。
-   * Resolved target page id (non-null only when `exists === true`).
-   */
+  /** 解決済みのページ id。`exists === true` のときだけ非 null。 */
   targetId: string | null;
 }
 
-/**
- * 候補ソースを統合した結果。`candidates` は重複排除済み（大文字小文字無視）。
- * Aggregated candidate list with case-insensitive de-duplication.
- */
 export interface UseTagCandidatesResult {
   candidates: TagSuggestionCandidate[];
   isLoading: boolean;
 }
 
-/**
- * `useTagCandidates` の追加オプション。`enabled` を `false` にすると
- * ゴーストタグの fetch を抑止し、ページタイトル候補のみで動作する
- * （ポップオーバー閉時の不要な問い合わせを避ける、issue #767 レビュー反映）。
- *
- * Optional flags for {@link useTagCandidates}. Pass `enabled: false` to
- * skip the ghost-tag query so the hook does not hit IndexedDB while the
- * popover is closed (review feedback on issue #767).
- */
+/** `enabled: false` でゴーストタグの fetch（IndexedDB）を止める。ポップオーバー閉時の無駄な問い合わせを避けるため。 */
 export interface UseTagCandidatesOptions {
   enabled?: boolean;
 }
 
 /**
- * タグサジェストの候補を集約する。Phase 2 では候補ソースを 2 系統用意する:
- *
- * 1. 現スコープ（個人 or 同一ノート）のページタイトル — `useWikiLinkCandidates`
- *    と同じ名前空間。タイトルがそのままタグ名として使える。
- * 2. 既出タグ名（ゴースト側）— 他ページで `#name` として登場している未解決の
- *    タグを `getGhostLinks` から `linkType === 'tag'` でフィルタして取得する。
- *    既存ページで実体化済みのタグは 1) で網羅されるため、ここでは未解決分のみ
- *    を補う。
- *
- * 結果は大文字小文字を無視して重複排除し、ページタイトル経由のものは
- * `exists: true` + `targetId` 入りで返す（確定時にそのまま `tag` Mark の属性に
- * 反映できる）。`/api/tags` を新設する案は issue #767 の out-of-scope。
- *
- * Aggregates tag suggestion candidates from two sources for Phase 2 (issue
- * #767). 1) Page titles in the current scope (same namespace as
- * `useWikiLinkCandidates`). 2) Existing tag names that show up only in
- * `ghost_links` with `linkType === 'tag'` (resolved tags are already covered
- * by 1)). Results are case-insensitively de-duplicated; page-title hits keep
- * their resolved `targetId` so the host can populate the `tag` Mark on
- * confirm without an extra round-trip.
- *
- * @param pageNoteId - 編集中ページの noteId（個人スコープなら `null`）。
- *   Owning note id of the page being edited (`null` = personal scope).
- * @param options - `enabled: false` でゴーストタグの fetch を抑止する。
- *   Pass `enabled: false` to skip the ghost-tag query (e.g. while the
- *   popover is closed).
+ * 候補は現スコープのページタイトルと、未解決のゴーストタグ（`linkType === 'tag'`）の 2 系統。
+ * 大文字小文字を無視して重複排除し、ページタイトル由来は `exists: true` と `targetId` を持つ。
  */
 export function useTagCandidates(
   pageNoteId: string | null | undefined,

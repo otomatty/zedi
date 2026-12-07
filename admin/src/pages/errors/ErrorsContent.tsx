@@ -32,10 +32,6 @@ interface ErrorsContentProps {
   onSelect: (row: ApiErrorRow) => void;
 }
 
-/**
- * `status` ごとのバッジ色（テーマトークンで揃える）。
- * Status badge variants matching the workflow semantics.
- */
 function StatusBadge({ status }: { status: ApiErrorStatus }) {
   const { t } = useTranslation();
   const label = t(`errors.status.${status}`);
@@ -61,10 +57,7 @@ function StatusBadge({ status }: { status: ApiErrorStatus }) {
   }
 }
 
-/**
- * `severity` ごとのバッジ色。`unknown` は AI 解析未完了の暫定値。
- * Severity badge variants; `unknown` is the pre-analysis default.
- */
+/** `unknown` は AI 解析未完了の暫定値。 */
 function SeverityBadge({ severity }: { severity: ApiErrorSeverity }) {
   const { t } = useTranslation();
   const label = t(`errors.severity.${severity}`);
@@ -88,15 +81,6 @@ function SeverityBadge({ severity }: { severity: ApiErrorSeverity }) {
   }
 }
 
-/**
- * 管理画面「エラー一覧」のプレゼンテーション層。データ取得・状態管理は
- * コンテナ (index.tsx) に分離する。
- *
- * Presentational layer for the admin errors list. Data fetching and state
- * management live in the container (`index.tsx`).
- *
- * @see https://github.com/otomatty/zedi/issues/804
- */
 export function ErrorsContent({
   rows,
   total,

@@ -12,7 +12,6 @@ interface StatusPillProps {
   testId?: string;
 }
 
-/** Shows a sync state with a label and a distinct marker shape. / 同期状態をラベルと形の異なる印で示す。 */
 export function StatusPill({
   status,
   label = statusLabels[status],

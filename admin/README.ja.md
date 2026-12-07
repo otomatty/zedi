@@ -44,5 +44,5 @@ cd admin && npm install && npm run build
 
 ## 仕様
 
-- 挙動・契約は **ソースの TSDoc** とテストを正とする（[`AGENTS.md`](../AGENTS.md)）。
+- 挙動・契約は **コード（名前・型）** とテストを正とする（[`AGENTS.md`](../AGENTS.md)）。
 - [Issue #141 — AIモデル管理](https://github.com/otomatty/zedi/issues/141)

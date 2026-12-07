@@ -1,14 +1,3 @@
-/**
- * VisibilitySection: 公開範囲・編集権限の保存セクション。
- *
- * 旧 ShareModalVisibilityTab をサブルートに移植したもの。
- * useNoteSettingsSaveWithPublicConfirm の確認ダイアログ系は同フックの独自
- * テストで網羅済みのため、ここではセクション固有のスモークだけを確認する:
- * ノート設定の保存が呼ばれる、read-only 表示、unlisted の URL コピー、など。
- *
- * Smoke tests for the visibility section. Dual-dialog confirmation flow is
- * covered by the hook's own suite.
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import VisibilitySection from "./VisibilitySection";

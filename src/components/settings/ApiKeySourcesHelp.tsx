@@ -2,16 +2,7 @@ import React from "react";
 import { ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-/**
- *
- */
-export /**
- *
- */
-const ApiKeySourcesHelp: React.FC = () => {
-  /**
-   *
-   */
+export const ApiKeySourcesHelp: React.FC = () => {
   const { t } = useTranslation();
   return (
     <div className="border-border bg-muted/50 rounded-lg border p-4">

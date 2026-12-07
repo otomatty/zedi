@@ -9,14 +9,6 @@ interface PageActionListProps {
   onSelect: (actionId: string) => void;
 }
 
-/**
- * Step 1: 一覧グリッド。レジストリで `isAvailable` を通過したアクションを
- * アイコン + ラベル + 説明のカードで表示する。クリックで詳細ビューに遷移する。
- *
- * Step 1 of the hub: grid of action cards. Renders the actions that passed
- * the registry `isAvailable` gate as icon + label + description, and bubbles
- * selection up via `onSelect(actionId)`.
- */
 export const PageActionList: React.FC<PageActionListProps> = ({ ctx: _ctx, actions, onSelect }) => {
   const { t } = useTranslation();
 

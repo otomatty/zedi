@@ -25,10 +25,6 @@ type UseAIChatDetailLifecycleParams = {
   activeLeafId: string | null;
 };
 
-/**
- * Side effects for `/ai/:id`: active conversation, redirect, load/persist, landing first message.
- * `/ai/:id` の副作用（アクティブ会話、リダイレクト、読込／永続、ランディング初回送信）。
- */
 export function useAIChatDetailLifecycle({
   conversationId,
   conversation,
@@ -56,28 +52,19 @@ export function useAIChatDetailLifecycle({
     return () => setActiveConversation(null);
   }, [conversationId, setActiveConversation, navigate]);
 
-  /**
-   * Redirect to `/ai` when the conversation no longer exists (deleted or invalid URL).
-   * Skip while a landing payload is pending (new conversation not yet persisted).
-   * 会話が存在しない（削除 or 無効 URL）場合 `/ai` へリダイレクト。ランディング初回送信待ちの間はスキップ。
-   */
+  // ランディング初回送信の待機中(新規会話が未永続)はリダイレクトしない。
   useEffect(() => {
     if (!conversationId || conversation) return;
     if (hasPendingLandingPayload(conversationId, location.state)) return;
     navigate(AI_CHAT_BASE_PATH, { replace: true });
   }, [conversationId, conversation, location.state, navigate]);
 
-  /** Reset in-component guard when switching conversations. / 会話切替時に ref をリセット */
   useEffect(() => {
     initialMessageHandledRef.current = false;
     prevLoadedConversationIdRef.current = undefined;
   }, [conversationId]);
 
-  /**
-   * Load persisted tree only when switching conversations. Local state is authoritative for the
-   * current conversation — the persist effect syncs it to the store.
-   * 会話切替時だけ永続から読む。同一会話中はローカル状態が正で、persist effect が同期する。
-   */
+  // 会話切替時だけ永続から読む。同一会話中はローカル状態が正で、persist effect がストアへ同期する。
   useEffect(() => {
     if (!conversationId) return;
     const hasPending = hasPendingLandingPayload(conversationId, location.state);
@@ -117,11 +104,7 @@ export function useAIChatDetailLifecycle({
     }
   }, [conversationId, conversation, location.state, loadConversation, clearMessages]);
 
-  /**
-   * First message from `/ai` landing: router state and/or sessionStorage backup.
-   * Uses sessionStorage "executed" flag so Strict Mode remount does not call sendMessage twice.
-   * `/ai` ランディングからの初回メッセージ。Strict Mode 再マウントで二重送信しないよう executed フラグを使う。
-   */
+  // Strict Mode の再マウントで二重送信しないよう、sessionStorage の executed フラグで防ぐ。
   useEffect(() => {
     if (!conversationId || !conversation) return;
     const pending = readPendingInitialPayload(conversationId, location.state);

@@ -68,7 +68,6 @@ interface NotesPageProps {
   onCreate?: () => void;
 }
 
-/** Shows the pages of a note in cards or rows. / ノート内のページをカードまたはリストで表示する。 */
 export function NotesPage({ noteId, note, tag, onShare, onCreate }: NotesPageProps): JSX.Element {
   const [view, setView] = useState<"grid" | "list">("grid");
   const sentinel = useRef<HTMLDivElement>(null);

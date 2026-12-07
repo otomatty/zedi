@@ -15,10 +15,6 @@ import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/auth/useAuth";
 
-/**
- * Lint finding の型（API レスポンス）。
- * Lint finding type from API response.
- */
 interface LintFindingResponse {
   id: string;
   rule: string;
@@ -33,26 +29,8 @@ function getApiBaseUrl(): string {
   return base.replace(/\/$/, "") || (typeof window !== "undefined" ? window.location.origin : "");
 }
 
-/**
- * 指定ページに関連する Lint findings を取得する。
- * Fetches lint findings related to a specific page.
- *
- * 認証エラー（401/403）はログイン未済を意味するので空配列を返してカードを
- * 出さない。それ以外のサーバーエラーは throw して React Query の `error` に
- * 流し、UI 側で「失敗 = findings が無い」と誤解されないようにする。
- *
- * 401/403 mean the user is not signed in; return an empty list so the card
- * stays hidden. Any other non-OK response is thrown so React Query surfaces
- * the failure instead of silently rendering an empty state.
- */
-/**
- * Response からエラーメッセージを抽出する。`message` が空文字 / `statusText`
- * が空のケースでも fallback に倒れるよう、`??` ではなくトリム後の長さで判定する。
- *
- * Extracts an error message from a Response, falling back to `fallback` when
- * the body's `message` is empty/whitespace or `statusText` is empty. The check
- * is intentionally non-empty-after-trim, not nullish coalescing.
- */
+/** 401/403 は未ログインなので空配列を返す。それ以外の失敗は throw して React Query の error に流す(「findings なし」と誤認させない)。 */
+/** message / statusText は ?? ではなくトリム後の長さで判定する(空白だけでも fallback にする)。 */
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
   const body: unknown = await res.json().catch(() => null);
   const candidate =
@@ -79,10 +57,6 @@ async function fetchPageFindings(pageId: string): Promise<LintFindingResponse[]>
   return data.findings;
 }
 
-/**
- * Lint finding を解決済みにマークする。
- * Resolves a lint finding.
- */
 async function resolveFinding(findingId: string): Promise<void> {
   const baseUrl = getApiBaseUrl();
   const res = await fetch(`${baseUrl}/api/lint/findings/${encodeURIComponent(findingId)}/resolve`, {
@@ -94,10 +68,6 @@ async function resolveFinding(findingId: string): Promise<void> {
   }
 }
 
-/**
- * ルールごとのアイコンを返す。
- * Returns an icon for the given rule.
- */
 function ruleIcon(rule: string): ReactNode {
   switch (rule) {
     case "orphan":
@@ -115,10 +85,6 @@ function ruleIcon(rule: string): ReactNode {
   }
 }
 
-/**
- * 重要度に応じたスタイルアイコンを返す。
- * Returns a styled icon for the given severity.
- */
 function severityIcon(severity: string): ReactNode {
   switch (severity) {
     case "error":
@@ -130,10 +96,6 @@ function severityIcon(severity: string): ReactNode {
   }
 }
 
-/**
- * detail からサマリ文字列を生成する。
- * Creates a summary string from the detail object.
- */
 function formatDetail(
   detail: Record<string, unknown>,
   t: (key: string, opts?: Record<string, string>) => string,
@@ -156,15 +118,6 @@ interface LintSuggestionsProps {
   pageId: string;
 }
 
-/**
- * ページ下部に表示する Lint Suggestions カード。
- * LinkedPagesSection の近辺で使用する。
- *
- * Lint Suggestions card displayed near the bottom of the page.
- * Used alongside LinkedPagesSection.
- *
- * @param pageId - 対象ページ ID / Target page ID
- */
 export function LintSuggestions({ pageId }: LintSuggestionsProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();

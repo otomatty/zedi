@@ -1,8 +1,3 @@
-/**
- * slashCommandItems: filtering, availability, and heading-level alignment.
- * slashCommandItems: フィルタリング、可用性判定、見出しレベル整合。
- */
-
 import { describe, it, expect, vi } from "vitest";
 import type { Editor } from "@tiptap/core";
 import { slashCommandItems, filterSlashCommandItems } from "./slashCommandItems";
@@ -13,10 +8,6 @@ vi.mock("@/i18n", () => ({
   },
 }));
 
-/**
- * 全 Tiptap 拡張が登録されている想定のスタブエディタを返す。
- * Returns a stub editor that pretends every Tiptap extension is registered.
- */
 function makeEditorWithAllExtensions(): Editor {
   const extensions = [
     { name: "taskList" },
@@ -53,12 +44,7 @@ describe("slashCommandItems availability", () => {
 });
 
 describe("slashCommandItems heading entries", () => {
-  /**
-   * Slash menu の見出し ID は実 level と 1:1 で対応していなければならない
-   * (PR #777 で本文 schema が `levels: [2, 3, 4, 5]` に変わったため)。
-   * Slash menu heading IDs must map 1:1 to the real schema level
-   * (the body editor restricts headings to `levels: [2, 3, 4, 5]` since PR #777).
-   */
+  /** 見出し ID は実 level と 1:1 でなければならない（PR #777 で本文 schema が `levels: [2, 3, 4, 5]` になったため）。 */
   it("exposes heading2 through heading5 with matching levels and no legacy heading1", () => {
     const ids = slashCommandItems.map((i) => i.id);
 

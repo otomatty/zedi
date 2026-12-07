@@ -2,9 +2,6 @@ import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 
-/**
- * Create a fresh QueryClient for each test
- */
 export function createTestQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
@@ -26,9 +23,6 @@ interface TestWrapperProps {
   initialEntries?: string[];
 }
 
-/**
- * Test wrapper with QueryClient and MemoryRouter
- */
 export function TestWrapper({ children, queryClient, initialEntries = ["/"] }: TestWrapperProps) {
   const client = queryClient || createTestQueryClient();
 
@@ -39,9 +33,6 @@ export function TestWrapper({ children, queryClient, initialEntries = ["/"] }: T
   );
 }
 
-/**
- * Create a wrapper function for renderHook
- */
 export function createHookWrapper(options?: {
   queryClient?: QueryClient;
   initialEntries?: string[];

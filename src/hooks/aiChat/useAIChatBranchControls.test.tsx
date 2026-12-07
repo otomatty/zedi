@@ -4,10 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChatTreeState, MessageMap } from "@/types/aiChat";
 import { useAIChatBranchControls } from "@/hooks/aiChat/useAIChatBranchControls";
 
-/**
- * Wraps branch controls with React state so treeRef tracks updates.
- * treeRef は effect で同期（レンダー中に ref を書き換えない）。
- */
+// treeRef は effect で同期する(レンダー中に ref を書き換えない)。
 function useBranchControlsWithState(initial: ChatTreeState) {
   const [tree, setTree] = useState<ChatTreeState>(initial);
   const treeRef = useRef<ChatTreeState>(initial);

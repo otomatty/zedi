@@ -11,30 +11,12 @@ import type {
   WikiLinkSuggestionPage,
 } from "./extensions/WikiLinkSuggestion";
 
-/**
- * `useWikiLinkInputBar` のオプション。`WikiLinkInputBar` から関心事
- * （状態保持・退避選択範囲・確定処理）を抜き出してテスタブルに保つための
- * 内部 API。
- *
- * Options for {@link useWikiLinkInputBar}. The hook isolates the bar's
- * stateful concerns (saved selection, async confirm, suggestion plumbing)
- * from rendering so the component itself stays small and the logic is
- * unit-testable.
- */
 export interface UseWikiLinkInputBarOptions {
   editor: Editor | null;
   pageId?: string;
   pageNoteId: string | null;
 }
 
-/**
- * `useWikiLinkInputBar` の戻り値。`WikiLinkInputBar` が描画と DOM 配線に
- * 必要な値・ハンドラだけを返す（内部 ref は隠す）。
- *
- * Return shape of {@link useWikiLinkInputBar}. Limited to what the
- * rendering component needs — internal refs (saved selection, re-entrancy
- * guard) stay encapsulated inside the hook.
- */
 export interface UseWikiLinkInputBarResult {
   value: string;
   setValue: (next: string) => void;
@@ -48,30 +30,13 @@ export interface UseWikiLinkInputBarResult {
   handleSuggestionClose: () => void;
 }
 
-/**
- * 退避するエディタ選択範囲。バーをフォーカスする直前の状態を覚えておき、
- * 確定時にその位置へ Wiki Link を挿入する。
- *
- * Saved editor selection used to insert the link back at the cursor the
- * user left when they jumped into the bar.
- */
+/** バーをフォーカスする直前の選択範囲を退避し、確定時にその位置へリンクを挿入する。 */
 interface SavedSelection {
   from: number;
   to: number;
 }
 
-/**
- * 入力バーから WikiLink を挿入する共通処理。`existing` 経路は候補側の
- * `targetId` をそのまま使う。`ghost` 経路は `checkExistence` で完全一致を
- * もう一度引いて、当たれば既存リンクへ自動フォールバックする
- * （issue #926 受け入れ条件）。
- *
- * Shared insertion path used by both the standalone-Enter and the
- * suggestion-click flows. The existing branch trusts the resolved
- * `targetId` from the candidate; the ghost branch re-runs `checkExistence`
- * so an exact-match still falls back to the existing link
- * (issue #926 acceptance criterion).
- */
+/** ghost 経路は `checkExistence` で完全一致を再確認し、あれば既存リンクへフォールバックする（issue #926）。 */
 async function buildLinkAttrs(
   trimmed: string,
   forceExists: boolean | null,
@@ -98,15 +63,6 @@ async function buildLinkAttrs(
   return { exists, referenced, targetId };
 }
 
-/**
- * `WikiLinkInputBar` の状態と確定処理を担うフック。レンダリング層から
- * 状態管理を切り出し、`max-lines-per-function` 制約に収めるための分離。
- *
- * State + confirm hook for {@link WikiLinkInputBar}. Splits the stateful
- * core out of the rendering component so the FC stays small enough to
- * satisfy the project's `max-lines-per-function` rule and the logic is
- * unit-testable in isolation.
- */
 export function useWikiLinkInputBar({
   editor,
   pageId,

@@ -5,13 +5,7 @@ import type { StorageSettingsFormContentProps } from "./storageSettingsFormTypes
 
 type Props = Pick<StorageSettingsFormContentProps, "testResult" | "currentProvider">;
 
-/**
- *
- */
 export function StorageTestResultAndGuide({ testResult, currentProvider }: Props) {
-  /**
-   *
-   */
   const { t } = useTranslation();
   return (
     <>

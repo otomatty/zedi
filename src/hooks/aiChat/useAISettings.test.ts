@@ -1,14 +1,3 @@
-/**
- * Tests for {@link useAISettings}.
- * {@link useAISettings} のテスト。
- *
- * Issue #743: cover async load fallback paths, provider/model switching rules,
- * connection-test side effects (model list refresh + selected model fallback),
- * save flow, and reset.
- * Issue #743: 非同期ロードのフォールバック分岐、プロバイダー/モデル切り替え規則、
- * 接続テストの副作用（モデル一覧更新と選択モデルのフォールバック）、save、reset を検証する。
- */
-
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import type { AISettings, AIProviderType } from "@/types/ai";

@@ -17,25 +17,13 @@ import { useTranslation } from "react-i18next";
 import type { NoteEditPermission, NoteVisibility } from "@/types/note";
 import { allowedEditPermissions, editPermissionKeys } from "@/lib/noteSettingsConfig";
 
-/**
- * Props for the shared note edit-permission UI (select, help tooltip, any_logged_in warning).
- * ノート編集権限の共有 UI（セレクト、ヘルプツールチップ、any_logged_in 時の警告）用 Props。
- */
 export type NoteEditPermissionControlsProps = {
   visibility: NoteVisibility;
   editPermission: NoteEditPermission;
   setEditPermission: (v: NoteEditPermission) => void;
-  /**
-   * Optional id for the select trigger (e.g. new-note dialog vs settings).
-   * セレクトトリガー用の任意 id（例: 新規ノートダイアログと設定画面の切り替え）。
-   */
   selectId?: string;
 };
 
-/**
- * Edit-permission select with help tooltip and warning when `any_logged_in` is selected.
- * 編集権限セレクト、ヘルプツールチップ、`any_logged_in` 時の警告。
- */
 export function NoteEditPermissionControls({
   visibility,
   editPermission,

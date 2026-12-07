@@ -3,13 +3,6 @@ import { renderHook, act } from "@testing-library/react";
 import type { Editor } from "@tiptap/core";
 import { useEditorWikiLinkShortcuts } from "@/hooks/wiki/useEditorWikiLinkShortcuts";
 
-/**
- * テスト用のミニマル Editor モック。`isFocused` / `isEditable` / `state.selection`
- * を本フックが参照するためだけに最低限の形で公開する。
- *
- * Minimal `Editor` mock exposing only the surface `useEditorWikiLinkShortcuts`
- * reads: `isFocused`, `isEditable`, and `state.selection`.
- */
 function createMockEditor(
   options: {
     isFocused?: boolean;
@@ -25,14 +18,6 @@ function createMockEditor(
   } as unknown as Editor;
 }
 
-/**
- * `KeyboardEvent` を dispatch して `defaultPrevented` 結果を返すヘルパー。
- * `cancelable: true` を必ず付け、`preventDefault` の呼び出しがフラグに反映
- * されるようにする（jsdom）。
- *
- * Dispatch a `KeyboardEvent` and return whether `preventDefault` was called.
- * Always set `cancelable: true` so jsdom honors `preventDefault`.
- */
 function dispatchKeyDown(init: KeyboardEventInit & { key: string }): KeyboardEvent {
   const event = new KeyboardEvent("keydown", {
     bubbles: true,

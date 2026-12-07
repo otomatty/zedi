@@ -1,17 +1,11 @@
 // ストレージ関連の型定義
 
-/**
- * サポートするストレージプロバイダーのタイプ
- */
 export type StorageProviderType =
   | "gyazo"
   | "s3" // Zedi standard storage (AWS thumbnail-api commit)
   | "github"
   | "google-drive";
 
-/**
- * ストレージプロバイダーの設定
- */
 export interface StorageProviderConfig {
   // Google Drive（OAuth2認証が必要）
   googleDriveClientId?: string;
@@ -30,9 +24,6 @@ export interface StorageProviderConfig {
   githubPath?: string; // 保存先ディレクトリ（例: "images"）
 }
 
-/**
- * ストレージ設定
- */
 export interface StorageSettings {
   /** true: デフォルトストレージに保存, false: 外部ストレージに保存 */
   preferDefaultStorage?: boolean;
@@ -42,9 +33,6 @@ export interface StorageSettings {
   name?: string; // ユーザーが設定したストレージの名前（将来の複数ストレージ対応用）
 }
 
-/**
- * ストレージプロバイダーの情報
- */
 export interface StorageProviderInfo {
   id: StorageProviderType;
   name: string;
@@ -54,9 +42,6 @@ export interface StorageProviderInfo {
   freeTier: string;
 }
 
-/**
- * サポートするストレージプロバイダー一覧
- */
 export const STORAGE_PROVIDERS: StorageProviderInfo[] = [
   {
     id: "s3",
@@ -92,9 +77,6 @@ export const STORAGE_PROVIDERS: StorageProviderInfo[] = [
   },
 ];
 
-/**
- * デフォルトのストレージ設定
- */
 export const DEFAULT_STORAGE_SETTINGS: StorageSettings = {
   preferDefaultStorage: true,
   provider: "s3",
@@ -102,12 +84,8 @@ export const DEFAULT_STORAGE_SETTINGS: StorageSettings = {
   isConfigured: true,
 };
 
-/** 外部ストレージのみ（Select で使用） */
 export const EXTERNAL_STORAGE_PROVIDERS = STORAGE_PROVIDERS.filter((p) => p.id !== "s3");
 
-/**
- * プロバイダーIDから情報を取得
- */
 export function getStorageProviderById(id: StorageProviderType): StorageProviderInfo | undefined {
   return STORAGE_PROVIDERS.find((p) => p.id === id);
 }

@@ -1,21 +1,6 @@
-/**
- * クライアント側 Video ノード拡張。
- * Client-side Video node extension.
- *
- * HTML5 `<video>` タグで動画をインライン再生するブロック atom ノード。
- * サーバー側 `videoServerExtension.ts` とスキーマを揃えることで、Tiptap JSON
- * を Y.Doc に変換しても互換を保つ（ウェルカムページ生成や更新情報ページの
- * 配信で利用）。
- *
- * Block atom node that renders an inline HTML5 `<video>` element. Mirrors
- * the server-side `videoServerExtension.ts` schema so Tiptap JSON ↔ Y.Doc
- * round-trips (used by welcome-page generation and future update notices).
- */
+/** サーバー側 `videoServerExtension.ts` とスキーマを揃え、Tiptap JSON ↔ Y.Doc の往復で互換を保つ。 */
 import { Node, mergeAttributes } from "@tiptap/core";
 
-/**
- * Options accepted by {@link VideoExtension} (passed via `.configure()`).
- */
 export interface VideoOptions {
   HTMLAttributes: Record<string, unknown>;
 }
@@ -23,20 +8,11 @@ export interface VideoOptions {
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     video: {
-      /**
-       * 指定の src / alt で video ノードを挿入する。
-       * Insert a video node with the given src / alt.
-       */
       setVideo: (options: { src: string; alt?: string; poster?: string | null }) => ReturnType;
     };
   }
 }
 
-/**
- * Video ノード拡張。再生は HTML ネイティブのコントロールに委ねる。
- * Video node extension. Playback is handled by the browser's native
- * `<video controls>` UI so we don't ship our own player.
- */
 export const VideoExtension = Node.create<VideoOptions>({
   name: "video",
 

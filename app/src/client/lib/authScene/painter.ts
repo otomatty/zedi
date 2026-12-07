@@ -16,7 +16,6 @@ import {
 const SAMPLE_STRIDE = 4;
 const TAU = Math.PI * 2;
 
-/** 描画に必要なキャンバス操作。 / The canvas operations used to paint a frame. */
 export type PaintContext = Pick<
   CanvasRenderingContext2D,
   | "setTransform"
@@ -33,7 +32,6 @@ export type PaintContext = Pick<
   | "stroke"
 >;
 
-/** 認証画面で使う描画色。 / The colors of the authentication scene. */
 export interface SceneColors {
   paper: string;
   ink: string;
@@ -60,7 +58,6 @@ interface PaintFrame extends Camera, ReturnType<typeof visibleRange> {
   fade: number;
 }
 
-/** 情景ごとの描画状態を初期化する。 / Initialize the drawing state for a scene. */
 export function createPainter(lattice: Lattice, scene: Scene): Painter {
   const { width, height, x, y } = lattice;
   const originX = (scene.origin.u - 0.5) * width;
@@ -83,7 +80,6 @@ export function createPainter(lattice: Lattice, scene: Scene): Painter {
   };
 }
 
-/** 見える点の濃さを読み、点灯状態を進める。 / Sample visible sites and advance their levels. */
 export function step(state: Painter, time: number, dt: number, snap = false): PaintFrame {
   const { lattice, scene, originX, originY, maxDistance, tone, accent, distance, level, sample } =
     state;
@@ -124,7 +120,6 @@ export function step(state: Painter, time: number, dt: number, snap = false): Pa
   return { ...camera, ...range, fade };
 }
 
-/** 紙から前景へ順に描く。 / Paint from the paper through to the foreground. */
 export function paint(
   ctx: PaintContext,
   state: Painter,

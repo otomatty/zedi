@@ -271,11 +271,6 @@ describe("searchPages", () => {
   });
 });
 
-/**
- * 共有検索のページ行を作るテストヘルパー。`kind="page"` を default で埋める。
- *
- * Test helper that builds a `kind="page"` row for the shared-search response.
- */
 function createSharedRow(
   overrides: Partial<SearchPageResultRow> & Pick<SearchPageResultRow, "id">,
 ): SearchPageResultRow {
@@ -307,17 +302,7 @@ function createPersonalPage(id: string, title: string): Page {
 }
 
 describe("buildGlobalSearchResults", () => {
-  /**
-   * Issue #718 Phase 5-4 (Codex / CodeRabbit 指摘反映後):
-   * dedup は `pageId` の集合一致でのみ行う。`note_id IS NULL` の shared 行は
-   * IDB に無いリンク済み個人ページの場合があり、安易に落とすと検索結果から
-   * 漏れる。
-   *
-   * Phase 5-4 dedup contract (post Codex/CodeRabbit fix): only drop shared
-   * rows whose `pageId` is already in the personal IDB result set. Don't use
-   * `note_id` as a proxy because linked personal pages reachable via note
-   * membership/ownership can have `note_id IS NULL` and aren't in IDB.
-   */
+  /** dedup は pageId の集合一致でのみ行う。note_id IS NULL の shared 行は IDB に無いリンク済み個人ページの場合があり、落とすと検索結果から漏れる。 */
   describe("Issue #718 Phase 5-4: dedup", () => {
     it("drops shared rows that overlap by id with personal IDB results", () => {
       const query = "alpha";

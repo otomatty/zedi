@@ -1,9 +1,4 @@
-/**
- * C3-7: Page repository backed by StorageAdapter + ApiClient.
- * Uses StorageAdapter + API for reads and writes. Page "content" is Y.Doc (returned as "").
- * Guest-local page creation was retired by issue #1020; only deletes still
- * branch on LOCAL_USER_ID (guest deletes stay local and skip the API).
- */
+/** ゲストのローカル作成は Issue #1020 で廃止した。削除だけ `LOCAL_USER_ID` で分岐する(ゲストの削除はローカル完結で API を呼ばない)。 */
 
 import type { StorageAdapter } from "@/lib/storageAdapter/StorageAdapter";
 import type { PageMetadata } from "@/lib/storageAdapter/types";
@@ -15,19 +10,7 @@ import { getPageListPreview, extractPlainText } from "@/lib/contentUtils";
 
 const LOCAL_USER_ID = "local-user";
 
-/**
- * サーバー API の `SyncPageItem` 形のページ行を、ローカル `PageMetadata` に
- * 変換する。作成系 API（`POST /api/pages` / `copy-*`）の成功後に IndexedDB へ
- * 即時書き戻すための共通化。`sync/syncWithApi.ts` の `syncPageToMetadata` と
- * 意味を揃えつつ、こちらはリポジトリ層の write-through 用途なので別物として
- * ローカルに持つ（呼び出し箇所もスコープも違う）。
- *
- * Convert a server-side `SyncPageItem` row into the local `PageMetadata`
- * shape. Used by creation / copy endpoints to write the new page through to
- * IndexedDB immediately. Mirrors `syncPageToMetadata` in `sync/syncWithApi.ts`
- * in intent; kept separate because its caller and scope differ
- * (per-request write-through vs. batch pull).
- */
+/** `sync/syncWithApi.ts` の `syncPageToMetadata` とは用途が違う(こちらは作成直後の write-through)ため別に持つ。 */
 function syncPageItemToMetadata(row: SyncPageItem): PageMetadata {
   return {
     id: row.id,
@@ -75,35 +58,13 @@ function metadataToPageSummary(m: PageMetadata): PageSummary {
   };
 }
 
-/**
- * ローカル IndexedDB (StorageAdapter) と REST API (ApiClient) を束ねる
- * ページリポジトリ。読み取りはローカル優先、作成は API 経由（所属は
- * デフォルトノート）。ゲスト (`LOCAL_USER_ID`) の削除のみローカル完結。
- *
- * Page repository that bridges the local IndexedDB (StorageAdapter) with the
- * REST API (ApiClient). Reads are local-first; creation goes through the API
- * (landing in the default note). Only guest (`LOCAL_USER_ID`) deletes stay
- * local.
- */
 export class StorageAdapterPageRepository {
-  /**
-   * @param adapter ローカルストレージ実装 / local storage backend
-   * @param api REST API クライアント / REST API client
-   */
   constructor(
     private adapter: StorageAdapter,
     private api: ApiClient,
   ) {}
 
-  /**
-   * 新しいページを作成する（API 経由、所属は呼び出し元のデフォルトノート）。
-   * 旧ゲスト向けローカル作成（`noteId: null` の個人ページ）は Issue #1020 で
-   * 廃止した。未認証で呼ばれた場合は API 側で 401 になる。
-   *
-   * Create a new page via the API; it lands in the caller's default note.
-   * Guest-local creation (legacy `noteId: null` personal pages) was retired
-   * by issue #1020 — unauthenticated calls now fail with the API's 401.
-   */
+  /** 未認証で呼ぶと API 側で 401 になる(ゲストのローカル作成は Issue #1020 で廃止)。 */
   async createPage(
     _userId: string,
     title: string = "",
@@ -131,37 +92,21 @@ export class StorageAdapterPageRepository {
     return metadataToPage(meta);
   }
 
-  /**
-   * ID 指定で単一ページを取得する（論理削除済みは `null`）。
-   * Fetch a single page by ID; `null` if missing or soft-deleted.
-   */
   async getPage(_userId: string, pageId: string): Promise<Page | null> {
     const m = await this.adapter.getPage(pageId);
     return m ? metadataToPage(m) : null;
   }
 
-  /**
-   * ユーザーの個人ページ一覧を返す（ノートネイティブページは除外）。
-   * Return all personal pages for the user (note-native pages excluded).
-   */
   async getPages(_userId: string): Promise<Page[]> {
     const list = await this.adapter.getAllPages();
     return list.map(metadataToPage);
   }
 
-  /**
-   * 一覧表示用の軽量ページサマリを返す（本文なし、個人ページのみ）。
-   * Return lightweight page summaries (no content, personal only) for listing.
-   */
   async getPagesSummary(_userId: string): Promise<PageSummary[]> {
     const list = await this.adapter.getAllPages();
     return list.map(metadataToPageSummary);
   }
 
-  /**
-   * 複数 ID のページをまとめて取得する。存在しない ID は結果に含まれない。
-   * Fetch multiple pages by ID; missing IDs are silently dropped.
-   */
   async getPagesByIds(_userId: string, pageIds: string[]): Promise<Page[]> {
     if (pageIds.length === 0) return [];
     const list = await this.adapter.getAllPages();
@@ -169,10 +114,6 @@ export class StorageAdapterPageRepository {
     return list.filter((m) => idSet.has(m.id)).map(metadataToPage);
   }
 
-  /**
-   * タイトル完全一致でページを 1 件検索する。
-   * Find one page by exact title match.
-   */
   async getPageByTitle(_userId: string, title: string): Promise<Page | null> {
     const trimmed = title.trim();
     if (!trimmed) return null;
@@ -181,10 +122,6 @@ export class StorageAdapterPageRepository {
     return m ? metadataToPage(m) : null;
   }
 
-  /**
-   * `excludePageId` 以外で同一タイトルのページが存在するか検査する。
-   * Return a page with the same title (excluding `excludePageId`), or `null`.
-   */
   async checkDuplicateTitle(
     _userId: string,
     title: string,
@@ -199,12 +136,6 @@ export class StorageAdapterPageRepository {
     return m ? metadataToPage(m) : null;
   }
 
-  /**
-   * ページメタデータ (title / content / thumbnail / sourceUrl) を更新し、
-   * 検索インデックスもタイトル・本文変更時は更新する。
-   *
-   * Update page metadata and refresh the search index when title/content change.
-   */
   async updatePage(
     _userId: string,
     pageId: string,
@@ -245,10 +176,6 @@ export class StorageAdapterPageRepository {
     }
   }
 
-  /**
-   * ページを論理削除する。認証済みユーザーは API 経由でも削除を通知。
-   * Soft-delete a page; authenticated users also notify the API.
-   */
   async deletePage(userId: string, pageId: string): Promise<void> {
     await this.adapter.deletePage(pageId);
     if (userId !== LOCAL_USER_ID) {
@@ -256,10 +183,6 @@ export class StorageAdapterPageRepository {
     }
   }
 
-  /**
-   * ローカルの検索インデックス越しにページを全文検索する。
-   * Full-text search over the local search index.
-   */
   async searchPages(_userId: string, query: string): Promise<Page[]> {
     const results = await this.adapter.searchPages(query);
     const pages: Page[] = [];
@@ -270,13 +193,6 @@ export class StorageAdapterPageRepository {
     return pages;
   }
 
-  /**
-   * 2 ページ間のリンクを追加する（重複追加はスキップ）。
-   * `linkType` 省略時は `'wiki'`（issue #725 Phase 1）。
-   *
-   * Add a link between two pages; duplicate inserts are a no-op. Defaults
-   * `linkType` to `'wiki'` for legacy call sites.
-   */
   async addLink(sourceId: string, targetId: string, linkType: LinkType = "wiki"): Promise<void> {
     const links = await this.adapter.getLinks(sourceId, linkType);
     const now = Date.now();
@@ -288,10 +204,6 @@ export class StorageAdapterPageRepository {
     );
   }
 
-  /**
-   * 2 ページ間のリンクを削除する。
-   * Remove a link between two pages. `linkType` scopes the removal.
-   */
   async removeLink(sourceId: string, targetId: string, linkType: LinkType = "wiki"): Promise<void> {
     const links = await this.adapter.getLinks(sourceId, linkType);
     await this.adapter.saveLinks(
@@ -301,28 +213,16 @@ export class StorageAdapterPageRepository {
     );
   }
 
-  /**
-   * 指定ページから出ているリンクの target ID 一覧を返す。
-   * Return target IDs of outgoing links for a page. `linkType` scopes results.
-   */
   async getOutgoingLinks(pageId: string, linkType: LinkType = "wiki"): Promise<string[]> {
     const links = await this.adapter.getLinks(pageId, linkType);
     return links.map((l) => l.targetId);
   }
 
-  /**
-   * 指定ページへの被リンク（バックリンク）の source ID 一覧を返す。
-   * Return source IDs of backlinks pointing at the page.
-   */
   async getBacklinks(pageId: string, linkType: LinkType = "wiki"): Promise<string[]> {
     const links = await this.adapter.getBacklinks(pageId, linkType);
     return links.map((l) => l.sourceId);
   }
 
-  /**
-   * ユーザー配下の全ページに対する全リンクを集めて返す（全種別）。
-   * Collect every link across all pages owned by the user (all link types).
-   */
   async getLinks(_userId: string): Promise<Link[]> {
     const pages = await this.adapter.getAllPages();
     const all: Link[] = [];
@@ -333,10 +233,6 @@ export class StorageAdapterPageRepository {
     return all;
   }
 
-  /**
-   * ゴーストリンク（未解決 WikiLink / タグ）を追加する。重複は無視。
-   * Add a ghost link (unresolved WikiLink or tag); duplicates are ignored.
-   */
   async addGhostLink(
     linkText: string,
     sourcePageId: string,
@@ -352,10 +248,6 @@ export class StorageAdapterPageRepository {
     );
   }
 
-  /**
-   * ゴーストリンクを削除する。
-   * Remove a ghost link from a source page, scoped by `linkType`.
-   */
   async removeGhostLink(
     linkText: string,
     sourcePageId: string,
@@ -369,10 +261,6 @@ export class StorageAdapterPageRepository {
     );
   }
 
-  /**
-   * 指定リンクテキストのゴーストを持つページ ID 一覧を返す。
-   * Return IDs of pages that carry a ghost link for the given text.
-   */
   async getGhostLinkSources(linkText: string, linkType: LinkType = "wiki"): Promise<string[]> {
     const pages = await this.adapter.getAllPages();
     const sources: string[] = [];
@@ -383,10 +271,6 @@ export class StorageAdapterPageRepository {
     return sources;
   }
 
-  /**
-   * ユーザー配下の全ページについて全種別のゴーストリンクを集めて返す。
-   * Aggregate every ghost link (all link types) across pages owned by the user.
-   */
   async getGhostLinks(_userId: string): Promise<GhostLink[]> {
     const pages = await this.adapter.getAllPages();
     const all: GhostLink[] = [];
@@ -397,10 +281,6 @@ export class StorageAdapterPageRepository {
     return all;
   }
 
-  /**
-   * 単一ソースページに属するゴーストリンクのリンクテキスト一覧を返す（差分同期用）。
-   * Return ghost-link texts for a single source page (used by delta sync).
-   */
   async getGhostLinksBySourcePage(
     sourcePageId: string,
     linkType: LinkType = "wiki",
@@ -409,15 +289,7 @@ export class StorageAdapterPageRepository {
     return ghosts.map((g) => g.linkText);
   }
 
-  /**
-   * 2 箇所以上から参照されているゴーストリンクを、実在ページとして昇格させる。
-   * 新規ページを作成し、各ソースからのリンクへ置き換える。WikiLink 種別限定。
-   *
-   * Promote a WikiLink ghost link referenced by two or more source pages into
-   * a real page, rewiring each source to link into the new page. Tag ghosts
-   * stay as-is (tag promotion is handled via normal tag sync, not multi-source
-   * promotion).
-   */
+  /** タグ種別のゴーストは昇格させない(通常のタグ同期で扱う)。 */
   async promoteGhostLink(userId: string, linkText: string): Promise<Page | null> {
     const sources = await this.getGhostLinkSources(linkText, "wiki");
     if (sources.length < 2) return null;

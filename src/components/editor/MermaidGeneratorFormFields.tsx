@@ -15,9 +15,6 @@ interface MermaidGeneratorFormFieldsProps {
   onGenerate: () => void;
 }
 
-/**
- *
- */
 export function MermaidGeneratorFormFields({
   selectedText,
   selectedTypes,

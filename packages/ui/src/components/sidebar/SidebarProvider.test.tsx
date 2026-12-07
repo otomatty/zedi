@@ -1,12 +1,3 @@
-/**
- * SidebarProvider のテスト。
- * - 初期値（cookie / defaultOpen）の解決
- * - open/close の cookie 永続化
- * - controlled モード（open prop / onOpenChange）
- * - キーボードショートカット（Ctrl/Meta + b）
- *
- * Tests for SidebarProvider.
- */
 import * as React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";

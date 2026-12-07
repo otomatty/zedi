@@ -1,19 +1,7 @@
 /**
- * MCP authorization consent page / MCP 認可同意ページ
- *
- * Reached from `zedi-mcp-cli login`. Required query params:
- *   - redirect_uri  (loopback URL on user's machine)
- *   - code_challenge (PKCE)
- *   - state         (CSRF guard)
- *   - scopes        (comma-separated, e.g. "mcp:read,mcp:write")
- *
- * Behavior:
- *   1. If the user is signed in (Better Auth cookie), show a consent screen
- *      listing the granted scopes.
- *   2. On approval, POST `/api/mcp/authorize-code` to receive a one-time `code`,
- *      then redirect the browser to `redirect_uri?code=...&state=...`.
- *
- * MCP authorization consent page used by the local CLI login flow.
+ * `zedi-mcp-cli login` から開かれる。必須クエリ: redirect_uri(ローカルのループバック URL)、code_challenge(PKCE)、
+ * state(CSRF 対策)、scopes(カンマ区切り)。承認時は POST `/api/mcp/authorize-code` でワンタイム code を得て、
+ * `redirect_uri?code=...&state=...` へ遷移する。
  */
 import React, { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -29,10 +17,6 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
 }
 
-/**
- * MCP authorization consent page component.
- * MCP 認可同意ページコンポーネント。
- */
 const McpAuthorize: React.FC = (): React.JSX.Element => {
   const [searchParams] = useSearchParams();
   const [error, setError] = useState<string | null>(null);

@@ -25,10 +25,6 @@ type UseAIChatPanelContentHandlersParams = {
   deleteBranch: (nodeId: string) => void;
 };
 
-/**
- * Event handlers and branch-tab UI state for the AI chat panel content.
- * AI チャットパネル内容のイベントハンドラと分岐タブ UI 状態。
- */
 export function useAIChatPanelContentHandlers({
   activeConversationId,
   setActiveConversation,

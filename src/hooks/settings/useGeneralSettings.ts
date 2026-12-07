@@ -21,14 +21,9 @@ interface UseGeneralSettingsReturn {
   updateCustomFontSizePx: (px: number) => void;
   updateLocale: (locale: UILocale) => void;
   save: () => Promise<boolean>;
-  /** エディタ用のフォントサイズ px 値 */
   editorFontSizePx: number;
 }
 
-/**
- * Loads and persists general settings (theme, font, locale, executable-code confirm).
- * 一般設定（テーマ・フォント・言語・実行前確認）の読込と永続化。
- */
 export function useGeneralSettings(): UseGeneralSettingsReturn {
   const [settings, setSettings] = useState<GeneralSettings>(() => loadGeneralSettings());
   const isLoading = false;

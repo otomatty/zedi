@@ -7,15 +7,8 @@ import { GitHubProvider } from "./providers/GitHubProvider";
 import { GoogleDriveProvider } from "./providers/GoogleDriveProvider";
 import { S3Provider, type S3ProviderContext } from "./providers/S3Provider";
 
-/**
- * S3 プロバイダー用のコンテキスト（getToken 必須。baseUrl は省略時は VITE_API_BASE_URL）
- */
 export type StorageProviderContext = S3ProviderContext;
 
-/**
- * ストレージ設定からプロバイダーインスタンスを取得
- * provider が "s3" のときは context.getToken が必須
- */
 export function getStorageProvider(
   settings: StorageSettings,
   context?: StorageProviderContext,
@@ -72,9 +65,6 @@ export function getStorageProvider(
   }
 }
 
-/**
- * プロバイダーが設定されているかを確認
- */
 export function isProviderConfigured(
   provider: StorageProviderType,
   config: StorageSettings["config"],
@@ -97,10 +87,6 @@ export function isProviderConfigured(
   }
 }
 
-/**
- * アップロード時に使う実効的な設定を返す
- * preferDefaultStorage が true のときはデフォルトストレージ(s3)用の設定を返す
- */
 export function getSettingsForUpload(settings: StorageSettings): StorageSettings {
   if (settings.preferDefaultStorage !== false) {
     return {
@@ -113,10 +99,6 @@ export function getSettingsForUpload(settings: StorageSettings): StorageSettings
   return settings;
 }
 
-/**
- * アップロード可能かどうか（設定が有効か）
- * デフォルトストレージ優先のときは true、外部のときはそのプロバイダーが設定済みなら true
- */
 export function isStorageConfiguredForUpload(settings: StorageSettings): boolean {
   if (settings.preferDefaultStorage !== false) return true;
   return settings.provider !== "s3" && isProviderConfigured(settings.provider, settings.config);

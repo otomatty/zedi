@@ -7,9 +7,6 @@ interface MermaidGeneratorResultPreviewProps {
   previewError: string | null;
 }
 
-/**
- *
- */
 export function MermaidGeneratorResultPreview({
   code,
   previewSvg,

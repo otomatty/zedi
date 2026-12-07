@@ -47,7 +47,6 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** Launcher navigation and dismissal paths. / ナビゲーションメニューのリンクと閉じ方。 */
 describe("AppMenu", () => {
   it("toggles a labeled dialog and reflects expanded state on the trigger", async () => {
     const { container, trigger } = mount();

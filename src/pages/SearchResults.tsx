@@ -27,11 +27,6 @@ type PageSearchResultItem = SearchResultCardPageItem & {
 
 type SearchResultItem = PageSearchResultItem;
 
-/**
- * Renders global search results for the `q` query string (personal pages and shared notes).
- *
- * クエリ `q` に対するグローバル検索結果（個人ページと共有ノート）を表示する。
- */
 export default function SearchResults() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -112,12 +107,6 @@ export default function SearchResults() {
     return [...personal, ...sharedPages].sort((a, b) => b.score - a.score);
   }, [personalResults, sharedResults, searchQuery, keywords, t]);
 
-  /**
-   * Navigates to the clicked result. URL composition is shared with the header
-   * dropdown via `resolveSearchResultUrl`.
-   *
-   * クリックされた結果へ遷移する。URL 組み立てはヘッダードロップダウンと共通。
-   */
   const handleResultClick = (item: SearchResultItem) => {
     navigate(
       resolveSearchResultUrl({
@@ -132,10 +121,6 @@ export default function SearchResults() {
     );
   };
 
-  /**
-   * Stable React `key` for list items.
-   * リスト項目用の安定した React `key`。
-   */
   const resultKey = (item: SearchResultItem): string => {
     // Issue #889 Phase 3 以降は全ページが note id を持つので統一キーで足りる。
     // Every page row carries a note id since Issue #889 Phase 3.

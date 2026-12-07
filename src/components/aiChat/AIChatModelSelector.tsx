@@ -26,13 +26,7 @@ interface ModelLoadResult {
   systemDefaultModelId: string | null;
 }
 
-/**
- * Chat-panel model selector. Behaviour varies by interaction mode:
- * - default: shows all available server models
- * - user_api_key: filters to the configured provider only
- *
- * チャットパネルのモデルセレクター。利用モードに応じて動作が変わる。
- */
+/** default はサーバーの全モデル、user_api_key は設定済みプロバイダのみに絞る。 */
 export function AIChatModelSelector(): JSX.Element {
   const { t } = useTranslation();
   const { setSelectedModel, isStreaming } = useAIChatStore();

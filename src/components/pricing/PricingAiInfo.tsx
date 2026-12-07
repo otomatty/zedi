@@ -2,10 +2,6 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Sparkles, Zap } from "lucide-react";
 
-/**
- * AI feature comparison block shown on `/pricing`.
- * Free / Pro のAI機能比較ブロック。
- */
 export const PricingAiInfo: React.FC = () => {
   const { t } = useTranslation();
   return (

@@ -30,15 +30,7 @@ function renderCaret(user: User): HTMLElement {
   return caret;
 }
 
-/**
- * Shared carets for long documents. Same wire format and rendering as Tiptap's
- * CollaborationCaret (y-tiptap's cursor plugin), with two changes:
- * - the local caret is published only after typing pauses (`publishDelayMs`), so the
- *   O(position) relative-position conversion and the awareness message leave the keystroke path;
- * - remote decorations are rebuilt only when another client's awareness changes.
- * 長い文書向けのカーソル共有。Tiptap の CollaborationCaret と同じ形式・描画で、
- * 自分のカーソル送信を入力の合間にまとめ、他人の変更時だけ装飾を作り直す。
- */
+// 長文向け。Tiptap の CollaborationCaret と同じ形式・描画だが、自分のカーソルは入力が止まってから送り(位置変換が O(位置) のため)、装飾は他クライアントの変更時だけ作り直す。
 export const SharedCarets = Extension.create<{
   awareness: Awareness | null;
   user: User;

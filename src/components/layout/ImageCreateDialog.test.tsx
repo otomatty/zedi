@@ -66,10 +66,6 @@ import ImageCreateDialog from "./ImageCreateDialog";
 const makeImageFile = () =>
   new File([new Uint8Array([1, 2, 3])], "sample.png", { type: "image/png" });
 
-/**
- * ダイアログを preview ステップまで進めるヘルパー
- * Helper to advance the dialog into the preview step by uploading an image.
- */
 async function advanceToPreview(user: ReturnType<typeof userEvent.setup>) {
   const fileInput = document.querySelector(
     'input[type="file"][accept*="image/jpeg"]',

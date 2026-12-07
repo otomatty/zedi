@@ -5,9 +5,6 @@ import { Input } from "@zedi/ui";
 import { Label } from "@zedi/ui";
 import { useTranslation } from "react-i18next";
 
-/**
- *
- */
 export interface GitHubSettingsProps {
   repository: string;
   token: string;
@@ -19,13 +16,7 @@ export interface GitHubSettingsProps {
   disabled: boolean;
 }
 
-/**
- *
- */
-export /**
- *
- */
-const GitHubSettings: React.FC<GitHubSettingsProps> = ({
+export const GitHubSettings: React.FC<GitHubSettingsProps> = ({
   repository,
   token,
   branch,
@@ -35,9 +26,6 @@ const GitHubSettings: React.FC<GitHubSettingsProps> = ({
   setShowSecrets,
   disabled,
 }) => {
-  /**
-   *
-   */
   const { t } = useTranslation();
   return (
     <div className="space-y-4">

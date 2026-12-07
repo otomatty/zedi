@@ -5,18 +5,6 @@ import type { EditorView } from "@tiptap/pm/view";
 import { TAG_NAME_CHAR_CLASS } from "@zedi/shared/tagCharacterClass";
 import { isExcludedTagName } from "./TagExtension";
 
-/**
- * UI state for the `#name` tag suggestion picker.
- *
- * `#name` タグサジェスト UI の状態。
- *
- * - `active`: ポップアップを表示中か / popup is visible
- * - `query`: `#` 直後のクエリ文字列（先頭 `#` は含めない）/ raw query after `#`
- * - `range`: `#name` 全体のドキュメント内範囲（確定時に置換に使う）/
- *            document range covering `#name` (used to replace on confirm)
- * - `decorations`: `.tag-typing` クラスを乗せる inline decoration セット /
- *                  inline decoration set that paints the `.tag-typing` style
- */
 export interface TagSuggestionState {
   active: boolean;
   query: string;
@@ -24,53 +12,16 @@ export interface TagSuggestionState {
   decorations: DecorationSet;
 }
 
-/**
- * ProseMirror plugin key for {@link TagSuggestionPlugin}.
- * `TagSuggestionPlugin` 用の ProseMirror プラグインキー。
- */
 export const tagSuggestionPluginKey = new PluginKey<TagSuggestionState>("tagSuggestion");
 
-/**
- * Options for {@link TagSuggestionPlugin}.
- * `TagSuggestionPlugin` のオプション。
- */
 export interface TagSuggestionOptions {
-  /**
-   * Called whenever the plugin state changes (open / close / query update).
-   * The host React component drives the popover from this callback, mirroring
-   * how `WikiLinkSuggestionPlugin.onStateChange` feeds the WikiLink popup.
-   *
-   * 状態変化（オープン・クローズ・クエリ更新）のたびに呼ばれる。React 側で
-   * このコールバックを使ってポップオーバー UI を駆動する（WikiLink 同等）。
-   */
   onStateChange?: (state: TagSuggestionState) => void;
 }
 
-/**
- * Regex that detects a live `#name` query immediately before the cursor.
- *
- * - `(?:^|[^\w/#])` — same boundary contract as `TAG_PASTE_REGEX` and
- *   `TAG_INPUT_REGEX` so `abc#tec`, `/page#anchor`, `##` never trigger.
- * - `#([${TAG_NAME_CHAR_CLASS}]*)` — captures the (possibly empty) name body
- *   so the popover can show suggestions the moment `#` is typed.
- * - `$` — anchored to the end of the inspected text-before-cursor slice; the
- *   plugin re-evaluates on every transaction so this fires only when the
- *   caret is sitting right after `#name`.
- *
- * 入力規則 / 貼り付け規則と同じ境界条件で `#name` を検出するための正規表現。
- * 「カーソル直前のテキスト」の末尾 (`$`) に `#name` がある瞬間だけマッチする。
- * 空クエリ (`#` のみ) も拾うため、`#` を打鍵した瞬間からポップアップを出せる。
- */
+/** 入力規則・貼り付け規則と同じ境界条件（`abc#tec`、`/page#anchor`、`##` では起動しない）。カーソル直前のテキスト末尾にある `#name` だけにマッチする。 */
 const TAG_QUERY_REGEX = new RegExp(`(?:^|[^\\w/#])#([${TAG_NAME_CHAR_CLASS}]*)$`);
 
-/**
- * Walk the resolved position to detect whether the caret sits inside an inline
- * `code` mark. Tag marks are configured with `excludes: "code"`, so opening
- * the popover here would offer an action the editor cannot perform.
- *
- * カーソル位置がインライン `code` マーク内にあるかを判定する。Tag マークは
- * `excludes: "code"` のためコード内では確定不可。サジェストも出さない。
- */
+/** Tag マークは `excludes: "code"` のため、インラインコード内ではサジェストを出さない。 */
 function isInsideInlineCode(
   $from: import("@tiptap/pm/model").ResolvedPos,
   schemaMarks: Record<string, import("@tiptap/pm/model").MarkType>,
@@ -85,28 +36,7 @@ function isInsideInlineCode(
   return Boolean(codeMark.isInSet($from.marks()));
 }
 
-/**
- * ProseMirror plugin that surfaces a `#name` autocomplete popover comparable
- * to `WikiLinkSuggestionPlugin` for `[[...]]`. The host renders the actual
- * UI and reacts to `onStateChange`; the plugin only owns query detection,
- * the typing decoration (`.tag-typing`), and the close meta.
- *
- * `#name` 用の ProseMirror プラグイン。`WikiLinkSuggestionPlugin` と
- * 同じ役割分担で、UI 描画は React 側に任せ、本プラグインはクエリ検出と
- * `.tag-typing` 装飾、`close` メタの処理だけを担う。
- *
- * 入力規則 (`TagExtension.addInputRules`) との二重マーク化を避けるため、
- * `TagExtension` 側のハンドラが `tagSuggestionPluginKey.getState(state).active`
- * を見て発火を抑止する契約。Esc → 空白終端の順で打鍵された場合は本プラグインが
- * 既に閉じているので入力規則経路でマーク化される（フォールバック）。
- *
- * Coordinated with `TagExtension.addInputRules`: while this plugin is active
- * the input rule short-circuits to avoid double-marking on confirm. After Esc
- * the suggestion state is `inactive`, so a typed terminator falls through to
- * the input rule path (the documented fallback).
- *
- * See issue #767 (Phase 2) and parent #725 (Phase 1).
- */
+/** `TagExtension` の入力規則との二重マーク化を避けるため、`TagExtension` 側が本プラグインの active を見て発火を抑止する。Esc で閉じた後は入力規則側でマーク化される（フォールバック）。 */
 export const TagSuggestionPlugin = Extension.create<TagSuggestionOptions>({
   name: "tagSuggestion",
 

@@ -11,29 +11,13 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@zedi/
 import { useAuth } from "@/hooks/auth/useAuth";
 import { useFloatingActionButtonHandlers } from "./useFloatingActionButtonHandlers";
 
-/**
- * FAB 共通プロパティ。`noteId` が指定されるとノート配下ページとして作成・遷移する。
- * Common FAB props. When `noteId` is supplied the FAB creates pages scoped to
- * that note and routes to `/notes/:noteId/:pageId` instead of the
- * standalone `/pages/:id`.
- */
+/** `noteId` 指定時はノート配下ページとして作成し、`/notes/:noteId/:pageId` へ遷移する。 */
 type FloatingActionButtonProps = {
   noteId?: string;
-  /**
-   * 追加で非表示にするメニュー項目。未サインイン時は FAB 自体が描画されない
-   * （ページ作成はサインイン必須、Issue #1020）。
-   *
-   * Additional menu options to hide. For guests the FAB renders nothing at
-   * all — page creation requires sign-in (issue #1020).
-   */
+  /** 未サインイン時は FAB 自体を描画しない（ページ作成はサインイン必須、Issue #1020）。 */
   hiddenOptions?: FABMenuOption[];
 };
 
-/**
- * ホーム／ノート詳細用フローティングアクションボタン。新規・URL・画像作成メニューを表示する。
- * FAB for home and note detail: shows menu for new page, URL clip, image create.
- * When `noteId` is supplied the created page is linked to that note.
- */
 const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({
   noteId,
   hiddenOptions: extraHiddenOptions,

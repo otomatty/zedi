@@ -29,45 +29,18 @@ interface UseStorageSettingsReturn {
   reset: () => void;
 }
 
-/**
- *
- */
 export function useStorageSettings(): UseStorageSettingsReturn {
-  /**
-   *
-   */
   const { getToken, isSignedIn } = useAuth();
-  /**
-   *
-   */
   const [settings, setSettings] = useState<StorageSettings>(getDefaultStorageSettings());
-  /**
-   *
-   */
   const [isLoading, setIsLoading] = useState(true);
-  /**
-   *
-   */
   const [isSaving, setIsSaving] = useState(false);
-  /**
-   *
-   */
   const [isTesting, setIsTesting] = useState(false);
-  /**
-   *
-   */
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
 
   // 初期読み込み
   useEffect(() => {
-    /**
-     *
-     */
     const load = async () => {
       try {
-        /**
-         *
-         */
         const loaded = await loadStorageSettings();
         if (loaded) {
           setSettings(loaded);
@@ -82,14 +55,8 @@ export function useStorageSettings(): UseStorageSettingsReturn {
   }, []);
 
   // 設定を更新する
-  /**
-   *
-   */
   const updateSettings = useCallback((updates: Partial<StorageSettings>) => {
     setSettings((prev) => {
-      /**
-       *
-       */
       const newSettings = { ...prev, ...updates };
 
       // 外部ストレージに切り替えたときに provider が s3 のままなら外部の先頭に合わせる
@@ -111,9 +78,6 @@ export function useStorageSettings(): UseStorageSettingsReturn {
   }, []);
 
   // 設定のconfigを更新する
-  /**
-   *
-   */
   const updateConfig = useCallback((updates: Partial<StorageSettings["config"]>) => {
     setSettings((prev) => ({
       ...prev,
@@ -124,15 +88,9 @@ export function useStorageSettings(): UseStorageSettingsReturn {
   }, []);
 
   // 設定を保存する
-  /**
-   *
-   */
   const save = useCallback(async (): Promise<boolean> => {
     setIsSaving(true);
     try {
-      /**
-       *
-       */
       const settingsToSave: StorageSettings = {
         ...settings,
         isConfigured: isStorageConfiguredForUpload(settings),
@@ -149,14 +107,8 @@ export function useStorageSettings(): UseStorageSettingsReturn {
   }, [settings]);
 
   // 接続テストを実行する（デフォルト優先のときはデフォルトストレージ、外部のときは選択中の外部プロバイダー）
-  /**
-   *
-   */
   const test = useCallback(async (): Promise<ConnectionTestResult> => {
     if (!isSignedIn && settings.preferDefaultStorage !== false) {
-      /**
-       *
-       */
       const noAuthResult: ConnectionTestResult = {
         success: false,
         message: i18n.t("errors.defaultStorageSignInRequired"),
@@ -169,27 +121,15 @@ export function useStorageSettings(): UseStorageSettingsReturn {
     setTestResult(null);
 
     try {
-      /**
-       *
-       */
       const settingsToTest =
         settings.preferDefaultStorage !== false
           ? { ...settings, provider: "s3" as const, config: {} }
           : settings;
-      /**
-       *
-       */
       const provider = getStorageProvider(settingsToTest, { getToken });
-      /**
-       *
-       */
       const result = await provider.testConnection();
       setTestResult(result);
       return result;
     } catch (error) {
-      /**
-       *
-       */
       const errorResult: ConnectionTestResult = {
         success: false,
         message: i18n.t("errors.testRunFailed"),
@@ -203,9 +143,6 @@ export function useStorageSettings(): UseStorageSettingsReturn {
   }, [settings, getToken, isSignedIn]);
 
   // 設定をリセットする
-  /**
-   *
-   */
   const reset = useCallback(() => {
     clearStorageSettings();
     setSettings(getDefaultStorageSettings());

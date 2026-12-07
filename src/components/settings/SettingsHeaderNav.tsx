@@ -10,23 +10,12 @@ const SECTIONS: { id: SettingsSectionId; icon: React.ReactNode }[] = [
   { id: "storage", icon: <ImageIcon className="h-5 w-5" /> },
 ];
 
-/**
- * Props for SettingsHeaderNav. / 設定ヘッダーナビの props。
- */
 export interface SettingsHeaderNavProps {
-  /** Currently selected category. / 現在選択中のカテゴリ。 */
   value: SettingsSectionId;
-  /** Called when user selects a category. / カテゴリ選択時に呼ばれる。 */
   onChange: (id: SettingsSectionId) => void;
-  /** Optional className for the root. / ルートの className。 */
   className?: string;
 }
 
-/**
- * Settings category navigation for the settings page header.
- * Desktop: normal nav menu (horizontal links). Mobile: hamburger opens Sheet with category list.
- * 設定画面ヘッダー用のカテゴリナビ。デスクトップは通常のナビメニュー、スマホはハンバーガーで Sheet 表示。
- */
 export const SettingsHeaderNav: React.FC<SettingsHeaderNavProps> = ({
   value,
   onChange,

@@ -16,10 +16,6 @@ type UseAIChatPanelContentLifecycleParams = {
   activeLeafId: string | null;
 };
 
-/**
- * Side effects for panel content: page switch reset, conversation load, and tree persistence.
- * パネル内容の副作用：ページ切替リセット、会話読込、ツリー永続化。
- */
 export function useAIChatPanelContentLifecycle({
   pageContext,
   setActiveConversation,

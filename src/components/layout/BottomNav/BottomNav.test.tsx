@@ -1,12 +1,3 @@
-/**
- * BottomNav: 4 tabs (My Note / Notes / AI / Account), aria-current on the
- * active tab, safe-area padding, and the Account tab navigates to
- * `/account` as a real link (no Sheet).
- *
- * ボトムナビ: 4 タブ（マイノート / ノート / AI / アカウント）、アクティブタブの
- * aria-current、safe-area padding、アカウントタブが `/account` への通常リンクと
- * してレンダリングされること（Sheet を開かない）を検証する。
- */
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";

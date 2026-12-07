@@ -1,8 +1,3 @@
-/**
- * AI サービス抽象化レイヤー。モードに応じて適切な方法で API を呼び出す。
- * AI service abstraction layer. Dispatches API calls based on mode.
- */
-
 import i18n from "@/i18n";
 import {
   type AISettings,
@@ -13,10 +8,6 @@ import {
 import { callOpenAI, callAnthropic, callGoogle } from "./aiServiceDirectProviders";
 import { callAIWithServer } from "./aiServiceServer";
 
-/**
- * `callAIService` へ渡すリクエスト本文。
- * Request body passed to `callAIService`.
- */
 export interface AIServiceRequest {
   provider: AIProviderType;
   model: string;
@@ -32,20 +23,12 @@ export interface AIServiceRequest {
   };
 }
 
-/**
- * 非ストリーミング完了時のレスポンス。
- * Response for non-streaming completion.
- */
 export interface AIServiceResponse {
   content: string;
   finishReason?: string;
   usage?: AIResponseUsage;
 }
 
-/**
- * ストリーミング／完了時のコールバック。
- * Callbacks for streaming and completion.
- */
 export interface AIServiceCallbacks {
   onChunk?: (chunk: string) => void;
   onComplete?: (response: AIServiceResponse) => void;
@@ -53,30 +36,15 @@ export interface AIServiceCallbacks {
   onUsageUpdate?: (usage: AIResponseUsage) => void;
 }
 
-/**
- * 有効な API モードを取得（後方互換性対応）。
- * apiMode が未設定の場合は、apiKey の有無に関わらず api_server をデフォルトとする。
- *
- * Returns the effective API mode with backward compatibility.
- * When apiMode is unset, default to `api_server` regardless of whether an
- * apiKey is present — users who want their own key must opt in explicitly.
- */
+/** apiMode が未設定なら apiKey の有無に関わらず `api_server`。自分のキーを使うには明示的な選択が必要。 */
 export function getEffectiveAPIMode(settings: AISettings): APIMode {
   return settings.apiMode ?? "api_server";
 }
 
-/**
- * ユーザー API キーを使用するかどうかを判定。
- * Whether to use the user's own API key.
- */
 export function shouldUseUserAPIKey(settings: AISettings): boolean {
   return getEffectiveAPIMode(settings) === "user_api_key";
 }
 
-/**
- * ストリーミング対応の AI サービス呼び出し。
- * Streaming-capable AI service call.
- */
 export async function callAIService(
   settings: AISettings,
   request: AIServiceRequest,
@@ -96,10 +64,6 @@ export async function callAIService(
   );
 }
 
-/**
- * ユーザー API キーで直接呼び出し。
- * Direct call with user API key.
- */
 async function callAIWithUserKey(
   settings: AISettings,
   request: AIServiceRequest,

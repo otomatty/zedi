@@ -1,16 +1,5 @@
-/**
- * sanitizeHtml の DOMPurify 設定。
- * DOMPurify configuration for sanitizeHtml.
- *
- * ホワイトリスト方式で許可するタグ・属性を定義する。
- * ここに含まれないタグ・属性はすべて除去される。
- * Defines allowlists for tags and attributes; anything not listed is stripped.
- */
+/** ホワイトリスト方式。ここに無いタグ・属性はすべて除去される。 */
 
-/**
- * Web Clipper で保持するタグのホワイトリスト。
- * Allowlist of tags retained for clipped web content.
- */
 export const ALLOWED_TAGS = [
   // 見出し / Headings
   "h1",
@@ -106,10 +95,6 @@ export const ALLOWED_TAGS = [
   "audio",
 ] as const;
 
-/**
- * 許可する属性のホワイトリスト。
- * Allowlist of attributes retained for clipped web content.
- */
 export const ALLOWED_ATTR = [
   // リンク・画像 / Links & images
   "href",

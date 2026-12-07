@@ -22,10 +22,9 @@ import {
 import { generateRecoveryCodes } from "./recoveryCodes";
 import * as store from "./store";
 
-/** Name shown by the browser when a passkey is created. */
 const RP_NAME = "Zedi";
 
-/** The relying party: passkeys are bound to the app's host name and checked against its origin. */
+/** パスキーはアプリのホスト名に結び付き、そのオリジンで検証する。 */
 function relyingParty(c: SecondFactorContext) {
   const origin = appOrigin(c.env, c.req.url);
   return { origin, rpID: new URL(origin).hostname };
@@ -36,12 +35,7 @@ const transportsOf = (passkey: store.StoredPasskey) =>
 
 const invalidPasskey = (c: SecondFactorContext) => c.json({ error: "invalid_passkey" }, 400);
 
-/**
- * `/api/second-factor/passkey/*`: register a passkey (as the first factor or, within five
- * minutes of the second step, another one) and pass the second step with it. Verification
- * is SimpleWebAuthn's; challenges are stored per session and used once.
- * パスキーの登録と、パスキーでの 2 段階目。検証は SimpleWebAuthn、チャレンジはセッションごとに 1 回だけ使う。
- */
+/** チャレンジはセッションごとに 1 回だけ使う。最初の 1 つ以外の登録は 5 分以内の 2 段階目が要る。 */
 export function passkeyRoutes(): Hono<SecondFactorEnv> {
   const routes = new Hono<SecondFactorEnv>();
 

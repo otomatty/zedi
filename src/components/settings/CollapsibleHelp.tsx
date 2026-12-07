@@ -4,34 +4,19 @@ import { Button } from "@zedi/ui";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zedi/ui";
 
 interface CollapsibleHelpProps {
-  /** Trigger label when closed (e.g. "詳細を見る", "高度な設定") */
   triggerLabel: string;
-  /** Trigger label when open (optional; when not provided, same as triggerLabel) */
   triggerLabelOpen?: string;
   children: React.ReactNode;
-  /** Default open state */
   defaultOpen?: boolean;
 }
 
-/**
- *
- */
-export /**
- *
- */
-const CollapsibleHelp: React.FC<CollapsibleHelpProps> = ({
+export const CollapsibleHelp: React.FC<CollapsibleHelpProps> = ({
   triggerLabel,
   triggerLabelOpen,
   children,
   defaultOpen = false,
 }) => {
-  /**
-   *
-   */
   const [open, setOpen] = useState(defaultOpen);
-  /**
-   *
-   */
   const label = open && triggerLabelOpen != null ? triggerLabelOpen : triggerLabel;
 
   return (

@@ -16,10 +16,6 @@ interface MermaidGeneratorNotConfiguredViewProps {
   onGoToSettings: () => void;
 }
 
-/**
- * AI 未設定時の Mermaid 生成ダイアログ本文。
- * / Mermaid generator dialog when AI is not configured.
- */
 export function MermaidGeneratorNotConfiguredView({
   open,
   onOpenChange,

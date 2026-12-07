@@ -3,72 +3,29 @@ import { cn } from "@zedi/ui";
 import { Hash, Plus } from "lucide-react";
 import type { TagSuggestionCandidate } from "@/hooks/tags/useTagCandidates";
 
-/**
- * 表示用の 1 アイテム。`exists=true` は既存ページに対応するタグ、`exists=false`
- * は「このタグ名で確定する（新規 / ゴースト）」を示す。
- *
- * One row in the tag suggestion popover. `exists=false` represents the
- * "create / accept as ghost" path — the same UX shape as
- * `WikiLinkSuggestion`'s "create new" item.
- */
 export interface TagSuggestionItem {
-  /** Display + insertion name (no leading `#`). 表示と挿入用の名前。 */
   name: string;
-  /** 同名ページがスコープ内に存在するか / page with this name exists in scope */
   exists: boolean;
-  /**
-   * 解決済みターゲットページ id。`exists === true` のときのみ非 null。
-   * Resolved target page id; non-null only when `exists === true`.
-   */
+  /** `exists === true` のときのみ非 null。 */
   targetId: string | null;
 }
 
 interface TagSuggestionProps {
   query: string;
-  /**
-   * `#name` 全体のドキュメント内範囲。確定時の置換に使うが、本コンポーネントは
-   * 表示のみ担当するためここでは保持しない（呼び出し側が `onSelect` で利用）。
-   *
-   * Document range covering `#name`. Consumed by the caller via `onSelect`;
-   * this component doesn't read it directly but keeps the prop so the parent
-   * layer matches `WikiLinkSuggestion`'s shape (issue #767 review feedback).
-   */
+  /** このコンポーネントは読まない。確定時の置換は呼び出し側が `onSelect` で行う（`WikiLinkSuggestion` と形を揃える）。 */
   range: { from: number; to: number };
   onSelect: (item: TagSuggestionItem) => void;
   onClose: () => void;
-  /**
-   * 呼び出し側がスコープ別に絞り込んだ候補。`useTagCandidates` の出力を
-   * そのまま渡す。
-   *
-   * Pre-scoped candidates supplied by the caller (typically the result of
-   * `useTagCandidates`). The component stays pure-presentation so scope
-   * decisions live in the host.
-   */
   candidates: TagSuggestionCandidate[];
 }
 
-/**
- * `onKeyDown` が `true` を返すと呼び出し元は既定のキーハンドリングを抑止する。
- * Imperative handle exposing `onKeyDown`; returning `true` tells the editor
- * to suppress default key handling.
- */
+/** `onKeyDown` が `true` を返すと呼び出し元は既定のキー処理を抑止する。 */
 export interface TagSuggestionHandle {
   onKeyDown: (event: KeyboardEvent) => boolean;
 }
 
 const MAX_VISIBLE = 5;
 
-/**
- * `#name` 用のサジェストポップアップ。WikiLink 用 `WikiLinkSuggestion` と
- * 同じ操作モデル（矢印キーで移動、Enter / Tab で確定、Esc で閉じる）。
- * 候補は呼び出し側で大文字小文字無視のスコープ絞り込み済みのものを受け取り、
- * 本コンポーネントは表示と確定だけを担当する。
- *
- * Tag (`#name`) suggestion popup. Mirrors `WikiLinkSuggestion`'s key model
- * (arrows to move, Enter / Tab to confirm, Esc to close). Candidates are
- * pre-scoped + de-duplicated by the caller; this component only renders and
- * forwards the confirm signal. See issue #767 (Phase 2).
- */
 export const TagSuggestion = forwardRef<TagSuggestionHandle, TagSuggestionProps>(
   ({ query, candidates, onSelect, onClose }, ref) => {
     const [selectedIndex, setSelectedIndex] = useState(0);

@@ -3,7 +3,7 @@ import type * as Y from "yjs";
 
 declare global {
   interface Window {
-    /** Debug/measurement handle used by scripts/measure.mjs. */
+    // scripts/measure.mjs 用の計測ハンドル。
     __zediApp?: { editor?: Editor; doc?: Y.Doc; aiDone?: boolean; aiTokens?: number };
   }
 }

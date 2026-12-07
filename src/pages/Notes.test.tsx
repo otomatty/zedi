@@ -1,21 +1,3 @@
-/**
- * Regression tests for the `?new=1` deep-link handling on the `Notes` page.
- * Originally introduced for the header `NoteSwitcher` (issue #827, gemini /
- * codex review on PR #834); now the deep-link is emitted by
- * `NoteTitleSwitcher` on each note page, but the contract is identical:
- * `/notes?new=1` opens the create-note dialog.
- *
- * The hook must fire `onOpen` both on first mount AND when the URL
- * transitions `/notes` → `/notes?new=1` while `Notes` is already mounted,
- * then strip the param so a refresh does not reopen the dialog.
- *
- * `Notes` ページの `?new=1` ディープリンク処理の退行テスト。
- * 旧ヘッダー NoteSwitcher 由来（issue #827・PR #834）の動線で、現在は
- * 各ノート画面の `NoteTitleSwitcher` が同じディープリンクを発行する。
- * フックは「初回マウント時」と「`Notes` がマウントされたまま
- * `/notes` → `/notes?new=1` に遷移した場合」の両方で `onOpen` を発火し、
- * リロード時に再オープンしないようクエリを除去しなければならない。
- */
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { MemoryRouter, useNavigate, useLocation } from "react-router-dom";

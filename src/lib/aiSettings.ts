@@ -6,10 +6,7 @@ import { AI_PROVIDERS, AISettings, DEFAULT_AI_SETTINGS } from "@/types/ai";
 
 const STORAGE_KEY = "zedi-ai-settings";
 
-/**
- * Same-tab notification after AI settings persist (the `storage` event does not fire on the writer).
- * AI 設定保存後の同一タブ向け通知（書き込み側では `storage` が発火しない）。
- */
+/** 同一タブ向けの通知。書き込み側では `storage` イベントが発火しないため別に送る。 */
 export const AI_SETTINGS_CHANGED_EVENT = "zedi-ai-settings-changed";
 
 function dispatchAISettingsChanged(): void {
@@ -18,10 +15,6 @@ function dispatchAISettingsChanged(): void {
   }
 }
 
-/**
- * AI設定を保存する
- * APIキーは暗号化して保存
- */
 export async function saveAISettings(settings: AISettings): Promise<void> {
   try {
     const dataToStore = {
@@ -37,15 +30,7 @@ export async function saveAISettings(settings: AISettings): Promise<void> {
   }
 }
 
-/**
- * AI設定を読み込む
- * 暗号化されたAPIキーを復号化して返す
- * 後方互換性: apiModeがない場合はapi_server（アプリのサーバー経由）をデフォルトとする。
- *
- * Loads AI settings and decrypts the stored API key.
- * Backward compatibility: when apiMode is missing, default to `api_server`
- * so legacy users transparently move to the app-hosted AI endpoint.
- */
+/** apiMode がない旧データは `api_server` を既定とする。 */
 export async function loadAISettings(): Promise<AISettings | null> {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -86,20 +71,12 @@ export async function loadAISettings(): Promise<AISettings | null> {
   }
 }
 
-/**
- * AI設定をクリアする
- */
 export function clearAISettings(): void {
   localStorage.removeItem(STORAGE_KEY);
   dispatchAISettingsChanged();
 }
 
-/**
- * AI設定が有効かどうかを確認する。
- * api_serverモードではシステムプロバイダーが利用可能なため常にtrue。
- *
- * Checks if AI is configured. Server mode is always available.
- */
+/** api_server モードではシステムプロバイダーが使えるため常に true。 */
 export async function isAIConfigured(): Promise<boolean> {
   const settings = await loadAISettings();
   if (!settings) {
@@ -111,9 +88,6 @@ export async function isAIConfigured(): Promise<boolean> {
   return settings.isConfigured;
 }
 
-/**
- * デフォルト設定を取得する
- */
 export function getDefaultAISettings(): AISettings {
   return { ...DEFAULT_AI_SETTINGS };
 }

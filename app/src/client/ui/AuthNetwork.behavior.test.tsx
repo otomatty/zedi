@@ -124,7 +124,6 @@ function setup({ reduced = false, width = 120, height = 80, pixelRatio = 1.5 } =
     container,
     ctx,
     queries,
-    /** Fire a screen-density change on every live `(resolution: …)` query. */
     changePixelRatio(next: number) {
       vi.stubGlobal("devicePixelRatio", next);
       for (const { target } of [...resolutionTargets]) target.dispatchEvent(new Event("change"));
@@ -143,7 +142,6 @@ function setup({ reduced = false, width = 120, height = 80, pixelRatio = 1.5 } =
       vars = next;
     },
     unmount: () => unmount?.(),
-    /** Run the queued frame `delta` ms after the previous one. */
     frame(delta: number) {
       now += delta;
       const [entry] = pending;

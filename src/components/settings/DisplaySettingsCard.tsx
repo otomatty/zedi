@@ -11,9 +11,6 @@ import {
   type EditorFontSize,
 } from "@/types/generalSettings";
 
-/**
- * Props for DisplaySettingsCard. 表示設定カードのプロパティ。
- */
 export interface DisplaySettingsCardProps {
   theme: ThemeMode;
   editorFontSize: EditorFontSize;
@@ -24,10 +21,6 @@ export interface DisplaySettingsCardProps {
   updateCustomFontSizePx: (px: number) => void;
 }
 
-/**
- * Display card for General settings (theme, font size).
- * 一般設定の表示カード（テーマ・フォントサイズ）。
- */
 export function DisplaySettingsCard({
   theme,
   editorFontSize,

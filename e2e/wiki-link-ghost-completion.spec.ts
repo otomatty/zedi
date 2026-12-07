@@ -1,27 +1,5 @@
 /**
- * インラインゴースト補完の E2E テスト（issue #930、親 #924 §4）。
- * issue #1036 でバックエンド無し環境向けに全面書き直し: 候補は
- * support/mockBackend の page-titles モックで seed し、Hocuspocus は
- * support/mockRealtime でモックする。
- *
- * 受け入れ条件を End-to-End で固定する:
- * - 既存ページ名の接頭辞を本文中で 2 文字以上タイプすると薄色のゴーストが
- *   カーソル右に出る
- * - Tab で確定すると `[data-wiki-link]` の Wiki Link マークが付与される
- * - Escape または接頭辞が外れたらゴーストが消える
- * - コードブロック / インラインコード内では発火しない
- * - `[[` 入力中はゴースト補完が表示されない（`[[` サジェストが優先）
- * - 1 文字ではゴーストが出ない（≥2 文字ルール）
- * - サジェスト非アクティブ時の Tab は通常通り（リスト indent などを壊さない）
- *
- * E2E tests for the inline ghost completion (issue #930, parent #924 §4).
- * Rewritten for the backend-less environment (issue #1036): candidates are
- * seeded through the mocked page-titles endpoint and Hocuspocus is mocked.
- * Locks the acceptance criteria of issue #930 against the live editor.
- *
- * 注意: waitForTimeout 新規使用禁止（issue #1036）。状態ベースの待機のみ使う。
- * NOTE: adding new waitForTimeout calls is forbidden (issue #1036). Use
- * state-based waits only.
+ * waitForTimeout の新規使用は禁止(issue #1036)。状態ベースの待機だけを使う。
  */
 import { test, expect, type Page } from "./auth-mock";
 import { installMockBackend } from "./support/mockBackend";
@@ -32,13 +10,6 @@ const GHOST_SELECTOR = ".wiki-link-ghost-completion";
 const CANDIDATE_PAGE_ID = "33333333-3333-4333-8333-333333333333";
 const SOURCE_PAGE_ID = "44444444-4444-4444-8444-444444444444";
 
-/**
- * モック基盤を入れ、候補 "Ghost Target" を seed（任意）した上で入力対象の
- * ページを直接 URL で開き、候補一覧の読込とエディタのマウントを待つ。
- * Install the mocks, optionally seed the "Ghost Target" candidate, open the
- * source page by direct URL, and wait for the candidate list to load and the
- * editor to mount.
- */
 async function openSourcePage(
   page: Page,
   options: { withCandidate: boolean; sourceTitle: string },

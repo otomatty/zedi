@@ -4,30 +4,18 @@ import { InputRule } from "@tiptap/core";
 import { ImageNodeView } from "../ImageNodeView.tsx";
 import { gyazoToImageUrl } from "../utils/urlTransform";
 
-/**
- * 認証済み画像 URL を表示可能な URL（blob URL 等）に変換する関数の型。
- * Function type that converts auth-required URLs (e.g. /api/media/:id) to displayable URLs (e.g. blob URLs).
- */
+/** 認証が必要な URL（例: `/api/media/:id`）を blob URL などの表示可能な URL に変換する。 */
 export type GetAuthenticatedImageUrl = (url: string) => Promise<string | null>;
 
-/**
- * StorageImage 拡張のオプション。ImageOptions を継承し、ストレージプロバイダ関連のコールバックを追加する。
- * Options for the StorageImage extension. Extends ImageOptions with storage-provider-related callbacks.
- */
 export interface StorageImageOptions extends ImageOptions {
   getProviderLabel?: (providerId?: string | null) => string | null;
   canDeleteFromStorage?: (providerId?: string | null) => boolean;
   onDeleteFromStorage?: (url: string, providerId?: string | null) => Promise<void>;
   onCopyUrl?: (url: string) => void;
   onOpenUrl?: (url: string) => void;
-  /** 認証が必要な URL を表示可能な blob URL に変換する / Convert auth-required URLs to displayable blob URLs */
   getAuthenticatedImageUrl?: GetAuthenticatedImageUrl;
 }
 
-/**
- * Tiptap の Image 拡張を継承し、ストレージプロバイダ連携・Gyazo パーマリンク変換を追加した画像ノード。
- * Image node extending Tiptap's Image extension with storage-provider integration and Gyazo permalink input rules.
- */
 export const StorageImage = Image.extend<StorageImageOptions>({
   addOptions(): StorageImageOptions {
     // `this.parent` is always defined for an extended extension at runtime, so

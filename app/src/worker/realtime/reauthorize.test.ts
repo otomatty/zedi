@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { NoteRole } from "../../shared/types";
 import { REAUTHORIZE_INTERVAL_MS, planReauthorization } from "./reauthorize";
 
-/** Connection decisions after refreshing note roles. / ノートの権限を再確認した後の接続の扱い。 */
 describe("planReauthorization", () => {
   it("uses a 30 second refresh interval", () => {
     expect(REAUTHORIZE_INTERVAL_MS).toBe(30_000);

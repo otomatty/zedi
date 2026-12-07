@@ -1,7 +1,3 @@
-/**
- * DomainsSection: ドメイン招待ルールの権限分岐・バリデーション・追加/削除。
- * Tests domain access rules — permissions, validation, add/remove flows.
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import DomainsSection from "./DomainsSection";

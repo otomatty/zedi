@@ -44,5 +44,5 @@ Output is `admin/dist`. It is no longer deployed: the `deploy-dev.yml` / `deploy
 
 ## Specification
 
-- Behavior and contracts are defined in **source TSDoc** and tests ([`AGENTS.md`](../AGENTS.md)).
+- Behavior and contracts are defined in **code (names and types)** and tests ([`AGENTS.md`](../AGENTS.md)).
 - [Issue #141 — AI model management](https://github.com/otomatty/zedi/issues/141)

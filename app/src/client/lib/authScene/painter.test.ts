@@ -124,7 +124,6 @@ describe("scene painter", () => {
 
 const TAU = Math.PI * 2;
 
-/** A hand-made frame over an interior block of a coarse lattice (no clamping by the lattice edge). */
 function manual(zoom: number, fade = 1, accent = 0) {
   const made = setup(0, accent, { u: 0.5, v: 0.5 }, 20);
   const range = { c0: 3, c1: 8, r0: 4, r1: 9 };

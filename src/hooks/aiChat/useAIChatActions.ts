@@ -21,40 +21,16 @@ import {
 } from "@/lib/aiChat/aiChatActionHelpers";
 import { extractWikiLinksFromContent } from "@/lib/wikiLinkUtils";
 
-/**
- *
- */
 export interface UseAIChatActionsOptions {
   pageContext: PageContext | null;
 }
 
-/**
- *
- */
 export function useAIChatActions({ pageContext }: UseAIChatActionsOptions) {
-  /**
-   *
-   */
   const { t } = useTranslation();
-  /**
-   *
-   */
   const { toast } = useToast();
-  /**
-   *
-   */
   const navigate = useNavigate();
-  /**
-   *
-   */
   const { contentAppendHandlerRef } = useAIChatContext();
-  /**
-   *
-   */
   const createPageMutation = useCreatePage();
-  /**
-   *
-   */
   const updatePageMutation = useUpdatePage();
   // 編集対象ページ自身の所属ノート（`pageContext.noteId`）に応じて WikiLink
   // 同期のスコープを切り替える（Issue #713 Phase 4 / 同 #860 Phase 6）。
@@ -78,33 +54,18 @@ export function useAIChatActions({ pageContext }: UseAIChatActionsOptions) {
     notePages: scopeNoteId ? noteTitleIndexQuery.data : undefined,
   });
 
-  /**
-   *
-   */
   const latestPageContentRef = useRef(pageContext?.pageFullContent ?? "");
 
   useEffect(() => {
     latestPageContentRef.current = pageContext?.pageFullContent ?? "";
   }, [pageContext?.pageFullContent]);
 
-  /**
-   *
-   */
   const appendContentToCurrentPage = useCallback(
     async (markdown: string): Promise<boolean> => {
-      /**
-       *
-       */
       const currentPageId = pageContext?.pageId;
       if (!currentPageId) return false;
 
-      /**
-       *
-       */
       const previousContent = latestPageContentRef.current;
-      /**
-       *
-       */
       // AI 経路では先頭の `# Title` 行を落とし、ページタイトル input と重複した
       // literal paragraph が本文に残らないようにする（issue #784）。
       // The AI path strips a leading `# Title` line so it does not duplicate the
@@ -144,20 +105,11 @@ export function useAIChatActions({ pageContext }: UseAIChatActionsOptions) {
     [pageContext?.pageId, syncLinks, updatePageMutation, contentAppendHandlerRef],
   );
 
-  /**
-   *
-   */
   const handleExecuteAction = useCallback(
     async (action: ChatAction) => {
       try {
         if (action.type === "create-page") {
-          /**
-           *
-           */
           const pageAction = action as CreatePageAction;
-          /**
-           *
-           */
           const result = await createPageMutation.mutateAsync({
             title: pageAction.title,
             content: pageAction.content,
@@ -171,27 +123,15 @@ export function useAIChatActions({ pageContext }: UseAIChatActionsOptions) {
             navigate(`/notes/${result.noteId}/${result.id}`);
           }
         } else if (action.type === "create-multiple-pages") {
-          /**
-           *
-           */
           const multiAction = action as CreateMultiplePagesAction;
-          for (/**
-           *
-           */
-          const page of multiAction.pages) {
+          for (const page of multiAction.pages) {
             await createPageMutation.mutateAsync({
               title: page.title,
               content: page.content,
             });
           }
         } else if (action.type === "append-to-page") {
-          /**
-           *
-           */
           const appendAction = action as AppendToPageAction;
-          /**
-           *
-           */
           const currentPageTitle = pageContext?.pageTitle ?? "";
 
           if (!pageContext?.pageId) {
@@ -217,9 +157,6 @@ export function useAIChatActions({ pageContext }: UseAIChatActionsOptions) {
             }),
           });
         } else if (action.type === "suggest-wiki-links") {
-          /**
-           *
-           */
           const wikiLinkAction = action as SuggestWikiLinksAction;
 
           if (!pageContext?.pageId) {
@@ -230,16 +167,10 @@ export function useAIChatActions({ pageContext }: UseAIChatActionsOptions) {
             return;
           }
 
-          /**
-           *
-           */
           const targetTitles = wikiLinkAction.links
             .map((link) => link.existingPageTitle ?? link.keyword)
             .map((title) => title.trim())
             .filter(Boolean);
-          /**
-           *
-           */
           const missingTitles = getMissingSuggestedWikiLinkTitles(
             latestPageContentRef.current,
             targetTitles,

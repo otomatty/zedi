@@ -1,9 +1,6 @@
 import { useCallback, useRef, useEffect, useLayoutEffect } from "react";
 
-/**
- * Returns a stable function that, when called, invokes the latest callback
- * after the specified delay. Repeated calls within the delay reset the timer.
- */
+/** 常に最新のコールバックを呼ぶ安定した関数を返す。遅延内の再呼び出しでタイマーをリセットする。 */
 export function useDebouncedCallback<T extends (...args: unknown[]) => void>(
   callback: T,
   delay: number,
@@ -22,7 +19,7 @@ export function useDebouncedCallback<T extends (...args: unknown[]) => void>(
   }, []);
 
   return useCallback(
-    // eslint-disable-next-line react-hooks/use-memo -- generic debounce wrapper requires cast to T
+    // oxlint-disable-next-line react/use-memo -- generic debounce wrapper requires cast to T
     ((...args: Parameters<T>) => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
       timeoutRef.current = setTimeout(() => {

@@ -5,9 +5,6 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "../lib/utils";
 import { Button } from "./button";
 
-/**
- *
- */
 type CarouselApi = UseEmblaCarouselType[1];
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>;
 type CarouselOptions = UseCarouselParameters[0];
@@ -48,7 +45,9 @@ type ScrollStore = {
   subscribe: (api: CarouselApi, listener: () => void) => () => void;
 };
 
-/** Keeps scroll availability until Embla publishes an update. / Embla のスクロール可否を保持する。 */
+/**
+ * Embla が更新を通知するまでスクロール可否を保持する。
+ */
 function createScrollStore(): ScrollStore {
   let snapshot: ScrollSnapshot = { canScrollPrev: false, canScrollNext: false };
   return {

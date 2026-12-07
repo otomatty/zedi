@@ -9,9 +9,6 @@ interface PageLinkCardProps {
   onClick: () => void;
 }
 
-/**
- *
- */
 export function PageLinkCard({ page, onClick }: PageLinkCardProps) {
   const { t } = useTranslation();
   return (

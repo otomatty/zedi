@@ -25,13 +25,7 @@ interface EditorBubbleMenuToolbarProps {
   state: EditorBubbleMenuState;
 }
 
-/**
- *
- */
 export function EditorBubbleMenuToolbar({ editor, state }: EditorBubbleMenuToolbarProps) {
-  /**
-   *
-   */
   const {
     showColorPicker,
     setShowColorPicker,

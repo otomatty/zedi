@@ -32,11 +32,6 @@ async function streamTokens(
   }
 }
 
-/**
- * Appends streamed text paragraph by paragraph: finished paragraphs become separate blocks,
- * so each frame only re-lays out the last block instead of the whole answer.
- * 段落ごとにブロックを分けて追記し、毎フレームのレイアウト対象を最後の段落だけにする。
- */
 function createBlockAppender(container: HTMLElement): (chunk: string) => void {
   let current = document.createTextNode("");
   const startBlock = () => {
@@ -55,13 +50,6 @@ function createBlockAppender(container: HTMLElement): (chunk: string) => void {
   };
 }
 
-/**
- * Streams a mock AI answer with three rendering strategies to compare their cost:
- * `state` re-renders per token, `direct` appends to one Text node per frame, and `blocks`
- * appends per frame into paragraph blocks.
- * 疑似 AI 応答のストリーミング表示。`state`（トークンごとに再描画）・`direct`（1 つの
- * Text ノードへフレームごとに追記）・`blocks`（段落ブロックへ追記）を比較する。
- */
 export default function AiChatPage(): HtmlEscapedString | Promise<HtmlEscapedString> {
   const params = new URLSearchParams(location.search);
   const requested = params.get("strategy") as Strategy | null;

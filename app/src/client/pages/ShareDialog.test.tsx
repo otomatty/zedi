@@ -88,7 +88,6 @@ async function mountWithPendingMemberRead() {
   return { dialog, finishPendingRead };
 }
 
-/** Sharing controls and visibility changes. / 共有操作と公開範囲の変更。 */
 describe("ShareDialog", () => {
   it("moves the decorative check badge to the selected visibility card", async () => {
     const { dialog } = await mount();

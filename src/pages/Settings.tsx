@@ -23,10 +23,6 @@ function getSafeReturnTo(searchParams: URLSearchParams): string | null {
   return returnTo;
 }
 
-/**
- * Settings hub: categories (general, AI, storage) switched via header nav. Single panel per category.
- * 設定ハブ。ヘッダーナビでカテゴリ（一般・AI・ストレージ）を切り替え、1画面1カテゴリ表示。
- */
 const Settings: React.FC = () => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();

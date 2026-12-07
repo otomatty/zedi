@@ -72,7 +72,6 @@ function pages(overrides: Partial<TableShape> = {}): TableShape {
   });
 }
 
-/** One difference, and the line names the table and the thing that differs. */
 function expectOneDiff(drizzle: SchemaShape, fromSql: SchemaShape, ...needles: string[]): void {
   const diff = diffSchemas(drizzle, fromSql);
   expect(diff).toHaveLength(1);

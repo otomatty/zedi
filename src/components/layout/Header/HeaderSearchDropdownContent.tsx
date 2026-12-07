@@ -7,18 +7,9 @@ import type { GlobalSearchResultItem } from "@/hooks/search/useGlobalSearch";
 
 const EMPTY_MESSAGE = "ページが見つかりません";
 
-/**
- * 1 行分の推定高さ（px）。検索結果の各行は `truncate` で単一行に固定されるため、
- * 列によらず一定。`useVirtualizer` の `estimateSize` に使う。
- *
- * Estimated height (px) of a single result row. Rows are single-line
- * (`truncate`), so the height is uniform and a fixed estimate is exact.
- */
+/** 各行は `truncate` で単一行に固定されるため高さは一定（px）。 */
 const SEARCH_ROW_HEIGHT = 40;
 
-/**
- *
- */
 export interface HeaderSearchDropdownContentProps {
   hasContent: boolean;
   showEmpty: boolean;
@@ -36,14 +27,10 @@ export interface HeaderSearchDropdownContentProps {
   handleSearchSubmit: () => void;
 }
 
-/** Stable React key for a search result row. / 検索結果行の安定した React key。 */
 function getResultKey(item: GlobalSearchResultItem): string {
   return item.noteId ? `shared-${item.noteId}-${item.pageId}` : `personal-${item.pageId}`;
 }
 
-/**
- *
- */
 export function HeaderSearchDropdownContent({
   hasContent,
   showEmpty,

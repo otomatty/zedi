@@ -8,10 +8,6 @@ type BranchControlsParams = {
   pendingBranchFromUserIdRef: MutableRefObject<string | null>;
 };
 
-/**
- * Branch navigation and subtree editing for the AI chat message tree.
- * AI チャットのメッセージツリー向け分岐ナビと部分木操作。
- */
 export function useAIChatBranchControls({
   treeRef,
   setTree,

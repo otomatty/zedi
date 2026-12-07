@@ -1,53 +1,15 @@
-/**
- * `useNotePageEvents` — `/api/notes/:noteId/events` SSE フィードを購読し、
- * `useInfiniteNotePages` の React Query infinite cache を差分パッチするフック
- * (Issue #860 Phase 4)。
- *
- * Subscribes to the note-scoped SSE feed and applies received events to the
- * `useInfiniteNotePages` cache in place via `queryClient.setQueriesData`, so
- * page mutations elsewhere (other tabs, other clients) propagate without a
- * full window refetch. Reconnects via `EventSource`'s built-in `retry`, and
- * after every successful (re)connect runs a single
- * `invalidateQueries(noteKeys.pagesWindowByNoteId)` to recover anything that
- * mutated during the gap. Falls back gracefully when `EventSource` is not
- * defined (e.g. SSR / test environments without polyfill).
- *
- * @see ../lib/api/noteEvents.ts
- * @see ./useNoteQueries.ts
- * @see https://github.com/otomatty/zedi/issues/860
- */
+// 再接続のたびに `pagesWindowByNoteId` を 1 回 invalidate し、切断中の変更を回復する。`EventSource` 未定義の環境では何もしない。
 import { useEffect } from "react";
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 import type { NotePageWindowItem, NotePageWindowResponse } from "@/lib/api/types";
 import type { NoteEvent } from "@/lib/api/noteEvents";
 import { noteKeys, type NotePageTitle } from "@/hooks/notes/useNoteQueries";
 
-/**
- * `useNotePageEvents` の実行オプション。
- *
- * Runtime options for {@link useNotePageEvents}.
- */
 export interface UseNotePageEventsOptions {
-  /**
-   * 購読の有効化フラグ。`PageGrid` のように note 画面が開いている間だけ接続
-   * したい呼び出し側で `false` を渡してマウント中の SSE 接続を抑制する。
-   *
-   * Gate to enable the subscription. Pass `false` to suppress the SSE
-   * connection without unmounting the hook (e.g. when the note grid is
-   * hidden behind a tab).
-   */
   enabled?: boolean;
 }
 
-/**
- * 指定 id を `NotePageWindowItem` 配列から取り除く。`removed` フラグで
- * 実際に該当行があったかを呼び出し側へ伝える（無変更時はキャッシュエントリ
- * 自体を再構築しないための判定に使う）。
- *
- * Strip the entry with `id` from the items array. `removed` lets the caller
- * skip recreating the cache entry when nothing changed (avoids spurious
- * React Query notifications).
- */
+// `removed` は該当行があったかを示す。無変更ならキャッシュを再構築せず、不要な通知を避ける。
 function removeIdFromItems(
   items: NotePageWindowItem[],
   id: string,
@@ -56,15 +18,6 @@ function removeIdFromItems(
   return { items: next, removed: next.length !== items.length };
 }
 
-/**
- * `setQueriesData` ヘルパ: 指定 noteId に紐づく `pagesWindow` の各キャッシュを
- * 走査し、コールバックで新しい `InfiniteData<NotePageWindowResponse>` を返す。
- *
- * Walk every cached `pagesWindow` query for the given note and let the
- * callback produce a fresh `InfiniteData<NotePageWindowResponse>`. Returning
- * the same data reference is fine; React Query skips notifying observers
- * when reference equality holds.
- */
 function updateAllWindowsForNote(
   queryClient: ReturnType<typeof useQueryClient>,
   noteId: string,
@@ -81,15 +34,6 @@ function updateAllWindowsForNote(
   );
 }
 
-/**
- * `useNoteTitleIndex` 用の `setQueriesData` ヘルパ（issue #860 Phase 6）。
- * window キャッシュと同じく、認証プリンシパルごとに分かれている title-index
- * キャッシュ全部に対して transform を流す。
- *
- * `setQueriesData` helper for the title-index cache (issue #860 Phase 6).
- * Walks every cached `titleIndex` query for the given note (one entry per
- * auth principal) and applies the transform.
- */
 function updateAllTitleIndexesForNote(
   queryClient: ReturnType<typeof useQueryClient>,
   noteId: string,
@@ -104,15 +48,6 @@ function updateAllTitleIndexesForNote(
   );
 }
 
-/**
- * `NotePageWindowItem` を `NotePageTitle` に縮約する。SSE で受け取る
- * `page.added` / `page.updated` の payload から、title-index 用の最小行を
- * 切り出すために使う。
- *
- * Project a `NotePageWindowItem` (full SSE payload) down to the
- * `NotePageTitle` shape consumed by `useNoteTitleIndex`. Used to splice
- * `page.added` / `page.updated` events into the title-index cache.
- */
 function windowItemToTitle(item: NotePageWindowItem): NotePageTitle {
   // updated_at は SSE 経路でも snake_case の ISO 文字列。`Date.parse` 互換。
   // The SSE wire shape carries `updated_at` as an ISO string; parse to ms.
@@ -125,13 +60,6 @@ function windowItemToTitle(item: NotePageWindowItem): NotePageTitle {
   };
 }
 
-/**
- * SSE で受け取った `NoteEvent` を `queryClient` のキャッシュへ適用する。
- *
- * Apply a received {@link NoteEvent} to the React Query cache. Pure dispatch
- * over the discriminated union — kept top-level so the hook body stays
- * small and unit tests can drive it directly.
- */
 export function applyNoteEventToCache(
   queryClient: ReturnType<typeof useQueryClient>,
   event: NoteEvent,
@@ -288,11 +216,6 @@ export function applyNoteEventToCache(
   }
 }
 
-/**
- * 安全に JSON.parse する。失敗時は null を返してログに残す。
- * Safely parse a JSON payload; logs and returns null on failure so a
- * malformed frame from the server does not crash the React tree.
- */
 function tryParseJson(raw: string): unknown {
   try {
     return JSON.parse(raw);
@@ -302,15 +225,6 @@ function tryParseJson(raw: string): unknown {
   }
 }
 
-/**
- * `EventSource` のインスタンスにイベントハンドラを束ねるユーティリティ。
- * `EventSource` ハンドラはイベント名ごとに `addEventListener` で登録するため、
- * unmount で確実にすべて剥がせるよう登録の戻りを集めて返す。
- *
- * Attach typed listeners to an `EventSource`. Each SSE event name (`ready`,
- * `page.added`, …) has its own listener registered via `addEventListener`,
- * so we collect detach callbacks and run them on cleanup to avoid leaks.
- */
 function attachNoteEventListeners(
   es: EventSource,
   onReady: () => void,
@@ -348,13 +262,6 @@ function attachNoteEventListeners(
   };
 }
 
-/**
- * Returns the base URL configured for the API. Mirrors the resolution used by
- * `createApiClient` so the SSE endpoint and the REST endpoints stay in sync.
- *
- * `createApiClient` と同じ手順で API のベース URL を解決する。SSE エンドポイント
- * と REST エンドポイントの解決パスを揃える。
- */
 function resolveApiBaseUrl(): string {
   // import.meta.env は Vite 経由でビルド時にインライン化される。
   // `import.meta.env` is inlined by Vite at build time.
@@ -362,18 +269,7 @@ function resolveApiBaseUrl(): string {
   return env?.VITE_API_BASE_URL ?? "";
 }
 
-/**
- * ノート画面マウント中だけ `/api/notes/:noteId/events` を購読する hook。
- * 受信イベントは React Query キャッシュへ差分適用するため、`PageGrid` 側で
- * 追加の `invalidateQueries` 呼び出しは不要（mutation の `onSuccess` invalidate
- * は SSE 未接続時のフォールバックとして残す）。
- *
- * Subscribes to the note-scoped SSE feed while the consuming component is
- * mounted. Received events patch the React Query cache so the grid updates
- * without a fresh refetch. `PageGrid` does not need to invalidate manually;
- * existing mutation `onSuccess` invalidations remain as a fallback for
- * environments where the SSE connection hasn't established yet.
- */
+// mutation の `onSuccess` の invalidate は、SSE 未接続時のフォールバックとして残す。
 export function useNotePageEvents(noteId: string, options: UseNotePageEventsOptions = {}): void {
   const { enabled = true } = options;
   const queryClient = useQueryClient();

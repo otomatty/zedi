@@ -1,7 +1,3 @@
-/**
- * AI chat history page: title, list rows, empty state.
- * AI チャット履歴ページの表示テスト。
- */
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";

@@ -14,59 +14,21 @@ import {
 } from "@zedi/ui";
 import { cn } from "@zedi/ui/lib/utils";
 
-/**
- * ConfirmActionDialog のプロパティ。
- * Props for the ConfirmActionDialog component.
- */
 export interface ConfirmActionDialogProps {
-  /** ダイアログの開閉状態 / Whether the dialog is open */
   open: boolean;
-  /** 開閉状態変更コールバック / Callback when open state changes */
   onOpenChange: (open: boolean) => void;
-  /** ダイアログタイトル / Dialog title */
   title: string;
-  /** ダイアログの説明文 / Dialog description */
   description: string;
-  /** 確認ボタンのラベル（デフォルト: "確認"）/ Confirm button label (default: "確認") */
   confirmLabel?: string;
-  /** 破壊的操作かどうか（赤系スタイル適用）/ Whether this is a destructive action */
   destructive?: boolean;
-  /** ローディング状態 / Whether the confirm action is loading */
   loading?: boolean;
-  /**
-   * 確認フレーズ。設定するとユーザーにこのフレーズの入力を求め、
-   * 一致しない限り確認ボタンが無効化される。
-   *
-   * If set, user must type this exact phrase to enable the confirm button.
-   */
+  /** 設定すると、この文字列を入力するまで確認ボタンが無効になる。 */
   confirmPhrase?: string;
-  /** 確認フレーズのラベル / Label for confirm phrase input */
   confirmPhraseLabel?: string;
-  /** 確認ボタン押下時のコールバック / Called when user confirms */
   onConfirm: () => void;
-  /** タイトル・説明以外の追加コンテンツ（影響範囲の表示等）/ Additional content between description and actions */
   children?: React.ReactNode;
 }
 
-/**
- * 再利用可能な確認ダイアログコンポーネント。
- * 破壊的・不可逆的な操作の前にユーザーの明示的な確認を求める。
- *
- * Reusable confirmation dialog component.
- * Requires explicit user confirmation before destructive or irreversible actions.
- *
- * @example
- * ```tsx
- * <ConfirmActionDialog
- *   open={isOpen}
- *   onOpenChange={setIsOpen}
- *   title="ロールを変更"
- *   description="このユーザーのロールを admin に変更しますか？"
- *   destructive
- *   onConfirm={handleConfirm}
- * />
- * ```
- */
 export function ConfirmActionDialog({
   open,
   onOpenChange,

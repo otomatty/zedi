@@ -1,6 +1,5 @@
 import type { Segment } from "../ui/PageCard";
 
-/** Splits a stored preview into plain text and link segments. / 保存済みプレビューを本文とリンクに分ける。 */
 export function parseExcerpt(preview: string): Segment[] {
   const segments: Segment[] = [];
   let offset = 0;

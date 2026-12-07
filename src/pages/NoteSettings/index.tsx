@@ -11,19 +11,8 @@ import { NoteSettingsContext, type NoteSettingsContextValue } from "./NoteSettin
 import { NoteSettingsSidebar } from "./NoteSettingsSidebar";
 
 /**
- * `NoteSettings` は `/notes/:noteId/settings` のレイアウトコンポーネント。
- *
- * - 共通領域: ヘッダー（タイトル + 公開バッジ + 「ノートへ戻る」）+ サイドナビ
- * - 各セクションは `<Outlet />` 経由で描画され、`NoteSettingsContext` から
- *   `note` / `access` / `role` / `canManage` を受け取る（再フェッチを避ける）
- * - 権限ゲート:
- *   - 未ログイン / `canView=false` → no-access プレースホルダ
- *   - `viewer` 以外で remote source（共有モーダル経由の閲覧）も同様に no-access
- *
- * Layout for `/notes/:noteId/settings/*`. Owns the shared header + sidebar
- * shell; each subroute renders its own `<Outlet />` content. Permissions are
- * resolved once here and propagated via `NoteSettingsContext` so sections
- * stay thin.
+ * 権限はここで一度だけ解決し、`NoteSettingsContext` で配る(再フェッチを避ける)。未ログイン・`canView=false`・
+ * viewer 以外の remote source は no-access にする。
  */
 const NoteSettings: React.FC = () => {
   const { t } = useTranslation();

@@ -1,12 +1,3 @@
-/**
- * NoteMembersManageSection のバッジ派生状態テスト。
- * Tests for NoteMembersManageSection badge derivation.
- *
- * 観点 / Coverage:
- *   - pending かつ有効期限内: 送信時刻・残り日数メタ付きの招待中バッジ
- *   - pending かつ有効期限切れ: 「期限切れ」バッジ（再送ボタンは引き続き有効）
- *   - accepted: 「参加済み」バッジ
- */
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";

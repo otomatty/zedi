@@ -1,15 +1,3 @@
-/**
- * Tests for {@link NoteTitleSwitcher}, the note-title-as-switcher component
- * that replaces the former header `NoteSwitcher`. It renders the current
- * note title as a dropdown trigger on note detail / settings / members
- * pages, listing the user's notes (default note pinned, then `updatedAt`
- * DESC). Footer shortcuts link to `/notes?new=1` and `/notes`.
- *
- * 旧ヘッダー `NoteSwitcher` を置き換えるノートタイトル兼切替 UI のテスト。
- * ノート詳細/設定/メンバー画面で、現在のタイトルをトリガーとしてドロップダウンを開く。
- * デフォルトノートを先頭に固定し、それ以外は `updatedAt` 降順で並べる。
- * フッターは `/notes?new=1` と `/notes` への 2 項目を保持する。
- */
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

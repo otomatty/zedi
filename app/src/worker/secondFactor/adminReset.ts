@@ -1,14 +1,7 @@
-/**
- * SQL for the admin's recovery of a user who lost every second factor
- * (docs/secondFactorRecovery.md, run through scripts/resetSecondFactor.mjs). Not used by the
- * Worker itself. Statements name the user by address, since that is what the admin is given.
- * すべての確認方法を失った人を管理者が復旧するための SQL。Worker 自身は使わない。
- */
+/** すべての確認方法を失った人の管理者による復旧用 SQL(docs/secondFactorRecovery.md、scripts/resetSecondFactor.mjs から実行)。Worker 自身は使わない。 */
 
-/** A plain address: RFC 5322 atext before the `@`, a dotted host name after it. */
 const ADDRESS = /^[a-z0-9!#$%&'*+/=?^_`{|}~.-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
-/** The address as stored (lowercase, no spaces around it); throws for anything else. */
 export function normalizeEmail(email: string): string {
   const normalized = email.trim().toLowerCase();
   if (!ADDRESS.test(normalized))
@@ -16,13 +9,9 @@ export function normalizeEmail(email: string): string {
   return normalized;
 }
 
-/** The address as an SQL string literal (SQLite only ends a string at an undoubled quote). */
+/** SQLite は倍にしていない引用符でだけ文字列を終える。 */
 const literal = (email: string) => `'${normalizeEmail(email).replaceAll("'", "''")}'`;
 
-/**
- * One row about the account, or none when no user has the address: its id, when it was
- * created, how many passkeys, whether an app, how many unused recovery codes and sessions.
- */
 export function inspectSql(email: string): string {
   return [
     "SELECT u.id, u.email, u.created_at,",
@@ -34,13 +23,7 @@ export function inspectSql(email: string): string {
   ].join(" ");
 }
 
-/**
- * Deletes the user's passkeys, authenticator app (confirmed or pending), recovery codes and
- * attempt count, then ends every session (with its WebAuthn challenges). The account, its
- * Google link and its notes stay. With no method left, the next Google sign-in registers a
- * new first one and shows new recovery codes. Run them together, in one transaction.
- * 確認方法・復旧用コード・試行の回数を消し、すべてのセッションを終える。アカウントとノートは残す。
- */
+/** アカウント・Google 連携・ノートは残す。1 トランザクションでまとめて実行する。確認方法が残らないので、次の Google サインインで最初の 1 つを登録し直す。 */
 export function resetStatements(email: string): string[] {
   const user = `(SELECT id FROM user WHERE email = ${literal(email)})`;
   return [

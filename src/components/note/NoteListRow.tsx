@@ -27,10 +27,6 @@ const ROLE_ACCENT_CLASS: Record<NoteAccessRole, string> = {
   none: "bg-border",
 };
 
-/**
- * Visual density for note list rows (`compact` = mobile list, `card` = desktop grid).
- * ノート行の表示密度（`compact` = モバイルリスト、`card` = デスクトップグリッド）。
- */
 export type NoteListRowVariant = "compact" | "card";
 
 interface NoteListRowContentProps {
@@ -41,10 +37,6 @@ interface NoteListRowContentProps {
   isPinned?: boolean;
 }
 
-/**
- * Shared metadata layout for note list rows.
- * ノート一覧行の共通メタデータレイアウト。
- */
 export const NoteListRowContent: React.FC<NoteListRowContentProps> = ({
   note,
   variant,
@@ -119,7 +111,6 @@ export const NoteListRowContent: React.FC<NoteListRowContentProps> = ({
   );
 };
 
-/** Props for {@link NoteListRow}. / {@link NoteListRow} の props。 */
 export interface NoteListRowProps {
   note: NoteSummary;
   variant?: NoteListRowVariant;
@@ -131,10 +122,6 @@ export interface NoteListRowProps {
   onTogglePin?: () => void;
 }
 
-/**
- * Note list / card row with metadata (no page previews).
- * プレビューなしのメタデータ中心ノート行。
- */
 export const NoteListRow: React.FC<NoteListRowProps> = ({
   note,
   variant = "compact",
@@ -212,10 +199,6 @@ interface NoteSwitcherRowProps {
   onSelect: () => void;
 }
 
-/**
- * Dropdown row for {@link NoteTitleSwitcher} (link + compact metadata).
- * {@link NoteTitleSwitcher} 用のドロップダウン行。
- */
 export const NoteSwitcherRow = React.forwardRef<HTMLAnchorElement, NoteSwitcherRowProps>(
   function NoteSwitcherRow({ note, isDefault, isActive, isPinned, onSelect }, ref) {
     const { t } = useTranslation();

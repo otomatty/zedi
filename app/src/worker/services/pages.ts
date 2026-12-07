@@ -7,22 +7,15 @@ import { addCost, type D1Cost } from "./cost";
 
 export { newCost, type D1Cost } from "./cost";
 
-/** Card columns for the page aliased as `p`. / `p` としたページのカード列。 */
 export const pageCardColumns =
   "p.id, p.title, p.preview, p.updated_at AS updatedAt, p.pinned_at IS NOT NULL AS pinned, p.thumbnail_url AS thumbnailUrl";
 
-/** Page card fields as returned by SQLite. */
 export type PageCardRow = Omit<PageCard, "pinned"> & { pinned: number };
 
-/** Converts the SQLite pin flag to a JSON boolean. / SQLite のピン留めフラグを JSON の真偽値にする。 */
 export function toPageCard<T extends PageCardRow>(row: T): Omit<T, "pinned"> & { pinned: boolean } {
   return { ...row, pinned: row.pinned === 1 };
 }
 
-/**
- * Lists a note's pages newest-first using keyset pagination on `pages_note_recent`.
- * `pages_note_recent` 索引を使うキーセット方式で新しい順に一覧する。
- */
 export async function listPages(
   db: D1Database,
   noteId: string,
@@ -74,14 +67,7 @@ export async function listPages(
   };
 }
 
-/**
- * Creates a page; FTS indexing and the note's page count are handled by triggers.
- * A client-generated `id` makes the call idempotent so an offline creation can be retried:
- * `created` is false when this note already has the page, and `conflict` when the id belongs
- * to another note.
- * ページを作る（全文検索索引とページ数はトリガーが更新）。クライアント生成の `id` で
- * 冪等にし、オフライン作成を再送できるようにする。
- */
+/** FTS 索引とノートのページ数はトリガーが更新する。クライアント生成の `id` で冪等にし、オフライン作成を再送できる。同じノートに既にあれば `created` は false、別ノートの id なら `conflict`。 */
 export async function createPage(
   db: D1Database,
   noteId: string,
@@ -106,10 +92,7 @@ export async function createPage(
   return { id, created: (insert?.meta.changes ?? 0) > 0 };
 }
 
-/**
- * Searches pages in every note the user can access: FTS5 MATCH for long terms, LIKE for short ones.
- * アクセス可能な全ノートを検索する（長い語は FTS5、短い語は LIKE）。
- */
+/** 長い語は FTS5 MATCH、短い語は LIKE。 */
 export async function searchPages(
   db: D1Database,
   userId: string,
@@ -142,7 +125,6 @@ export async function searchPages(
   return result.results.map(toPageCard);
 }
 
-/** Lists the most-used tags within one note. / ノート内で利用ページ数の多いタグを一覧する。 */
 export async function listTags(
   db: D1Database,
   noteId: string,
@@ -159,7 +141,6 @@ export async function listTags(
   return { items: result.results };
 }
 
-/** Lists cards by most recent pin. / ピン留めの新しい順にカードを一覧する。 */
 export async function listPinnedPages(
   db: D1Database,
   noteId: string,
@@ -176,7 +157,6 @@ export async function listPinnedPages(
   return result.results.map(toPageCard);
 }
 
-/** Sets a pin while the caller still has edit access. / 編集権限がある間にピン留めを切り替える。 */
 export async function setPagePinned(
   db: D1Database,
   pageId: string,
@@ -198,10 +178,6 @@ export async function setPagePinned(
   return result.meta.changes > 0;
 }
 
-/**
- * Resolves backlinks, pages sharing outgoing targets, and missing titles in the same note.
- * 同じノート内でバックリンク、リンク先を共有するページ、未作成のリンク先を調べる。
- */
 export async function getConnections(
   db: D1Database,
   pageId: string,
@@ -295,11 +271,7 @@ const PHRASES = [
   "を読んで考えた",
 ];
 
-/**
- * Development-only bulk insert used for load measurements: multi-row INSERTs chunked to
- * D1's 100-parameter limit, sent in batches (each batch is one transaction).
- * 計測用の一括投入（開発時のみ）。100 パラメータ上限で分割した複数行 INSERT をバッチ送信する。
- */
+/** 開発時のみ。D1 の 100 パラメータ上限で分割し、バッチごとに 1 トランザクション。 */
 export async function seedPages(
   db: D1Database,
   noteId: string,

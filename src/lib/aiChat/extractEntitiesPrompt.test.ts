@@ -1,7 +1,3 @@
-/**
- * Tests for entity extraction prompt and parser (P3, otomatty/zedi#597).
- * エンティティ抽出プロンプト・パーサーのユニットテスト。
- */
 import { describe, it, expect } from "vitest";
 import { buildExtractEntitiesPrompt, parseExtractedEntities } from "./extractEntitiesPrompt";
 

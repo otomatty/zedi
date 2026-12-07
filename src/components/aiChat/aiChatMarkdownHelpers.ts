@@ -1,10 +1,7 @@
 const PLACEHOLDER_PREFIX = "\u0001WIKI_PH\u0002";
 const PLACEHOLDER_SUFFIX = "\u0002WIKI_PH\u0001";
 
-/**
- * Converts [[Title]] in AI markdown to [Title](wiki:Title) so we can render as AIChatWikiLink.
- * Skips code fences (```...```) and inline code (`...`) so literal [[...]] in code is not altered.
- */
+// [[Title]] を [Title](wiki:Title) に変換する。コードフェンスとインラインコード内は変換しない。
 export function replaceWikiLinksInMarkdown(content: string): string {
   const codeChunks: string[] = [];
 

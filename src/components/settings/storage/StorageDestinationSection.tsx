@@ -9,9 +9,6 @@ type Props = Pick<
   "useExternalStorage" | "useExternalStorageEffective" | "updateSettings" | "isSaving" | "isTesting"
 >;
 
-/**
- *
- */
 export function StorageDestinationSection({
   useExternalStorage,
   useExternalStorageEffective,
@@ -19,9 +16,6 @@ export function StorageDestinationSection({
   isSaving,
   isTesting,
 }: Props) {
-  /**
-   *
-   */
   const { t } = useTranslation();
   return (
     <>

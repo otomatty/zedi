@@ -8,10 +8,6 @@ vi.mock("@/lib/sentry", () => ({
     captureException(error, context),
 }));
 
-/**
- * 任意の `Error` を render 時に投げるテスト用コンポーネント。
- * Helper that throws on render so the boundary's catch path executes.
- */
 function Boom({ error }: { error: Error }): never {
   throw error;
 }

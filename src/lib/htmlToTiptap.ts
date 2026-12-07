@@ -1,6 +1,3 @@
-/**
- * HTML を Tiptap JSON 形式に変換
- */
 import { generateJSON } from "@tiptap/html";
 import type { JSONContent } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -12,9 +9,8 @@ import { common, createLowlight } from "lowlight";
 const lowlight = createLowlight(common);
 
 /**
- * Link の `isAllowedUri` はエディタ（`editorConfig.ts`）と同じ方針で、
- * クリップ結果のリンクがエディタで拒否されないよう揃える。
- * Keep aligned with `createEditorExtensions` Link XSS rules.
+ * リンクの許可方針はエディタ(`createEditorExtensions` の Link XSS 対策)と揃え、
+ * クリップ結果のリンクがエディタで拒否されないようにする。
  */
 function isClipLinkUriAllowed(url: string | undefined): boolean {
   const value = (url ?? "").trim();
@@ -54,9 +50,6 @@ const extensions = [
   }),
 ];
 
-/**
- * HTMLをTiptap JSON形式に変換
- */
 export function htmlToTiptapJSON(html: string): JSONContent {
   const cleanHtml = cleanupHtml(html);
 
@@ -77,10 +70,8 @@ export function htmlToTiptapJSON(html: string): JSONContent {
 }
 
 /**
- * HTMLをクリーンアップ
- * <pre> 内の改行・インデントは保持する（プレースホルダーで退避してから空白整理）
- * DOMParser を使用して安全にパースする（パース中にスクリプト等は実行されないが、
- * XSS対策のための完全なサニタイズは呼び出し元で別途行う必要がある）
+ * `<pre>` 内の改行・インデントは保持する。DOMParser はスクリプトを実行しないが、
+ * XSS 対策の完全なサニタイズは呼び出し元で別途行うこと。
  */
 function cleanupHtml(html: string): string {
   const parser = new DOMParser();
@@ -147,9 +138,8 @@ function cleanupHtml(html: string): string {
 }
 
 /**
- * 空の要素を再帰的に削除。
- * `VOID_LIKE_KEEP_TAGS` は cleanupHtml の `unwantedSelectors` で既に除去される
- * video / iframe / input 等は含めない（純粋な自己完結タグのみ）。
+ * `VOID_LIKE_KEEP_TAGS` は自己完結タグのみ。video / iframe / input 等は
+ * cleanupHtml の `unwantedSelectors` で除去済みなので含めない。
  */
 const VOID_LIKE_KEEP_TAGS = new Set(["IMG", "HR", "BR", "SOURCE"]);
 
@@ -170,27 +160,17 @@ function removeEmptyElements(element: Element): void {
   }
 }
 
-/**
- * HTMLタグを除去してプレーンテキストを取得
- * DOMParser を使用して XSS を防ぐ
- */
 function stripHtml(html: string): string {
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, "text/html");
   return doc.body.textContent || "";
 }
 
-/**
- * Tiptap JSONを文字列に変換
- */
 export function tiptapJSONToString(json: JSONContent): string {
   return JSON.stringify(json);
 }
 
-/**
- * クリップしたコンテンツをTiptap JSONとして整形
- * 引用元表示は PageEditorContent の SourceUrlBadge が担当
- */
+/** 引用元表示は PageEditorContent の SourceUrlBadge が担当する。 */
 export function formatClippedContentAsTiptap(
   content: string,
   _sourceUrl: string,

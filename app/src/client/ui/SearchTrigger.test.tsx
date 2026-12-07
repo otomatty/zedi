@@ -4,7 +4,6 @@ import { render } from "hono/jsx/dom";
 import { describe, expect, it, vi } from "vitest";
 import { SearchTrigger } from "./SearchTrigger";
 
-/** Search opening by activation. / 検索を開くボタン操作。 */
 describe("SearchTrigger", () => {
   it("shows the default search prompt and shortcut on a button", () => {
     const container = document.createElement("div");

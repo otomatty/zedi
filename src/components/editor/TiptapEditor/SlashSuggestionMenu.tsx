@@ -1,8 +1,3 @@
-/**
- * Slash command menu content (keyboard via ref).
- * スラッシュコマンドメニュー本体（ref でキーボード）。
- */
-
 import { forwardRef } from "react";
 import { SlashMenuRows } from "./SlashMenuRows";
 import type { SlashSuggestionHandle } from "./slashSuggestionHandle";
@@ -11,10 +6,6 @@ import type { SlashSuggestionMenuProps } from "./slashSuggestionMenuProps";
 
 export type { SlashSuggestionMenuProps };
 
-/**
- * Slash menu with imperative keyboard handler for the editor keydown bridge.
- * エディタの keydown ブリッジ用の命令型キーボードハンドラ付きスラッシュメニュー。
- */
 export const SlashSuggestionMenu = forwardRef<SlashSuggestionHandle, SlashSuggestionMenuProps>(
   (props, ref) => {
     const { t, items, listRef, selectedIndex, selectItem } = useSlashSuggestionMenu(props, ref);

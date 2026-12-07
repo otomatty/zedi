@@ -1,28 +1,9 @@
-/**
- * APNG（Animated PNG）判定ユーティリティ
- *
- * APNG は MIME type が `image/png` のため、静止画 PNG と区別がつかない。
- * WebP 変換時にアニメーションを失わないよう、acTL（Animation Control）チャンクの
- * 有無でアニメーション PNG を判定する。
- *
- * @see https://github.com/otomatty/zedi/issues/264
- * @see https://www.w3.org/TR/png/#5ChunkOrdering
- */
+/** APNG は MIME type が `image/png` で静止画と区別できないため、acTL チャンクが最初の IDAT より前にあるかで判定する(Issue #264)。 */
 
 // PNG シグネチャ（先頭 8 バイト）
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-/**
- * PNG ファイルがアニメーション（APNG）かどうかを判定する。
- *
- * 仕様上、APNG の acTL チャンクは最初の IDAT チャンクより前に置かれる。
- * そのため acTL を IDAT より先に見つければ APNG、IDAT を先に見つければ静止画と判定する。
- *
- * PNG 以外・破損データ・判定不能な場合は false を返す（変換は通常どおり行われる）。
- *
- * @param file 判定対象（image/png を想定）
- * @returns APNG なら true
- */
+/** PNG 以外・破損・判定不能なら false(変換は通常どおり行われる)。 */
 export async function isAnimatedPng(file: File | Blob): Promise<boolean> {
   try {
     // acTL は仕様上 IDAT より前（＝ファイル先頭付近）に現れるため、

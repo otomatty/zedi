@@ -31,53 +31,23 @@ async function getMermaid() {
   return mermaidInstance;
 }
 
-/**
- *
- */
-export /**
- *
- */
-const MermaidNodeView: React.FC<NodeViewProps> = ({
+export const MermaidNodeView: React.FC<NodeViewProps> = ({
   node,
   updateAttributes,
   deleteNode,
   selected,
 }) => {
-  /**
-   *
-   */
   const containerRef = useRef<HTMLDivElement>(null);
-  /**
-   *
-   */
   const [isEditing, setIsEditing] = useState(false);
-  /**
-   *
-   */
   const [editCode, setEditCode] = useState(node.attrs.code);
-  /**
-   *
-   */
   const [error, setError] = useState<string | null>(null);
-  /**
-   *
-   */
   const [svgContent, setSvgContent] = useState<string>("");
-  /**
-   *
-   */
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  /**
-   *
-   */
   const code = node.attrs.code as string;
 
   // Mermaidダイアグラムをレンダリング
   useEffect(() => {
-    /**
-     *
-     */
     const renderDiagram = async () => {
       if (!code) {
         setError("ダイアグラムコードが空です");
@@ -85,9 +55,6 @@ const MermaidNodeView: React.FC<NodeViewProps> = ({
       }
 
       try {
-        /**
-         *
-         */
         const mermaid = await getMermaid();
 
         // コードを検証
@@ -95,15 +62,9 @@ const MermaidNodeView: React.FC<NodeViewProps> = ({
         setError(null);
 
         // ユニークなIDを生成
-        /**
-         *
-         */
         const id = `mermaid-${Math.random().toString(36).substr(2, 9)}`;
 
         // SVGをレンダリング
-        /**
-         *
-         */
         const { svg } = await mermaid.render(id, code);
         setSvgContent(svg);
       } catch (err) {
@@ -116,17 +77,11 @@ const MermaidNodeView: React.FC<NodeViewProps> = ({
     renderDiagram();
   }, [code]);
 
-  /**
-   *
-   */
   const handleSave = () => {
     updateAttributes({ code: editCode });
     setIsEditing(false);
   };
 
-  /**
-   *
-   */
   const handleCancel = () => {
     setEditCode(code);
     setIsEditing(false);

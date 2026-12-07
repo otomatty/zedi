@@ -1,25 +1,14 @@
-/**
- * UserAvatars
- * オンラインユーザーのアバターを表示するコンポーネント
- */
-
 import { Avatar, AvatarFallback } from "@zedi/ui";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@zedi/ui";
 import type { UserPresence } from "@/lib/collaboration/types";
 import { cn } from "@zedi/ui";
 
 interface UserAvatarsProps {
-  /** オンラインユーザー一覧 */
   users: UserPresence[];
-  /** 最大表示数 */
   maxDisplay?: number;
-  /** クラス名 */
   className?: string;
 }
 
-/**
- * ユーザー名からイニシャルを取得
- */
 function getInitials(name: string): string {
   const parts = name.split(" ").filter(Boolean);
   if (parts.length >= 2) {
@@ -28,21 +17,12 @@ function getInitials(name: string): string {
   return name.slice(0, 2).toUpperCase();
 }
 
-/**
- *
- */
 export function UserAvatars({ users, maxDisplay = 3, className }: UserAvatarsProps) {
   if (users.length === 0) {
     return null;
   }
 
-  /**
-   *
-   */
   const displayUsers = users.slice(0, maxDisplay);
-  /**
-   *
-   */
   const remainingCount = users.length - maxDisplay;
 
   return (

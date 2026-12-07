@@ -1,8 +1,4 @@
-/**
- * fake-indexeddb を用いた IndexedDBStorageAdapter の統合テスト。
- * 実際の IndexedDB 経路（変換・クエリ・移行）を通すことでミュータント検出力を確保する。
- * y-indexeddb 依存の Y.Doc state 系メソッドはタイマー依存で不安定なため対象外。
- */
+/** y-indexeddb 依存の Y.Doc state 系メソッドはタイマー依存で不安定なため対象外。 */
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { IndexedDBStorageAdapter } from "./IndexedDBStorageAdapter";
@@ -27,7 +23,6 @@ function makePage(overrides: Partial<PageMetadata> = {}): PageMetadata {
   };
 }
 
-/** 旧個人ページ時代の `noteId: null` 行を生 IDB 経由で挿入する。 */
 async function putLegacyNullPage(userId: string, id: string): Promise<void> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(DB_NAME_PREFIX + userId);

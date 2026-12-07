@@ -1,10 +1,6 @@
 import { useAIChatStore } from "../../stores/aiChatStore";
 import { AIChatPanelContent } from "./AIChatPanelContent";
 
-/**
- * Slide-in AI chat panel; renders nothing when closed.
- * スライドインする AI チャットパネル。閉じているときは何も描画しない。
- */
 export function AIChatPanel() {
   const {
     isOpen,

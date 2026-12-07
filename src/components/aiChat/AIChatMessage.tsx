@@ -19,28 +19,15 @@ interface AIChatMessageProps {
   message: ChatMessage;
   onExecuteAction?: (action: ChatAction) => void;
   onEditMessage?: (messageId: string, newContent: string) => void;
-  /**
-   * カーソル位置にメッセージ内容を挿入するコールバック。エディタページで利用可能。
-   * Callback to insert message content at editor cursor. Available on editor pages.
-   */
   onInsertToNote?: (markdown: string) => void;
-  /**
-   * Callback to promote this message's content to a wiki page.
-   * このメッセージの内容を Wiki ページに昇格させるコールバック。
-   */
   onPromoteToWiki?: (messageContent: string) => void;
-  /** Sibling index when this message has alternates. / 代替があるときの兄弟インデックス */
   siblingIndex?: number;
   siblingTotal?: number;
   onSwitchBranch?: (direction: "prev" | "next") => void;
   isStreaming?: boolean;
 }
 
-/**
- * Renders one chat bubble with optional branch navigation.
- * 1 件のチャットバブルと、任意でブランチ操作を表示する。
- */
-// eslint-disable-next-line complexity, max-lines-per-function -- user vs assistant rendering forks
+// oxlint-disable-next-line complexity, max-lines-per-function -- user vs assistant rendering forks
 export function AIChatMessage({
   message,
   onExecuteAction,
@@ -115,9 +102,6 @@ export function AIChatMessage({
                   pre: CodeBlockWithCopy,
                   a: ({ href, children }) => {
                     if (href?.startsWith("wiki:")) {
-                      /**
-                       *
-                       */
                       let title: string;
                       try {
                         title = decodeURIComponent(href.slice(5));
@@ -126,9 +110,6 @@ export function AIChatMessage({
                       }
                       return <AIChatWikiLink title={title} />;
                     }
-                    /**
-                     *
-                     */
                     const safeHref = href && /^(https?|mailto|tel):/i.test(href) ? href : undefined;
                     return (
                       <a href={safeHref} target="_blank" rel="noopener noreferrer">

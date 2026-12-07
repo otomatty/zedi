@@ -11,7 +11,6 @@ const authSteps = [
 
 type AuthStep = (typeof authSteps)[number]["id"];
 
-/** Shares the network backdrop and the progress steps. / 認証画面でネットワークの背景と進行状況を共用する。 */
 export function AuthLayout({ step, children }: PropsWithChildren<{ step: AuthStep }>): JSX.Element {
   const current = authSteps.findIndex(({ id }) => id === step);
 

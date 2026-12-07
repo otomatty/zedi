@@ -9,19 +9,9 @@ import {
   transformMermaidCodeBlocksInContent,
 } from "./transformMermaidCodeBlocksInContent";
 
-/**
- * ProseMirror プラグインキー（拡張再初期化時の再生成を避けるためトップレベルで定義）。
- * Top-level PluginKey to avoid re-creation on extension re-initialisation.
- */
+/** 拡張の再初期化で再生成されないようトップレベルで定義する。 */
 const markdownPasteKey = new PluginKey("markdownPaste");
 
-/**
- * マークダウンらしいテキストかどうかを簡易判定する。
- * Heuristically checks whether the given text looks like markdown.
- *
- * @param text - 判定対象テキスト / Text to check
- * @returns マークダウンの特徴が含まれていれば true / true if markdown patterns are detected
- */
 export function looksLikeMarkdown(text: string): boolean {
   // 見出し / Headings: # / ## / ###
   if (/^#{1,6}\s/m.test(text)) return true;
@@ -46,14 +36,7 @@ export function looksLikeMarkdown(text: string): boolean {
   return false;
 }
 
-/**
- * ペースト時にマークダウンテキストを検出し、リッチコンテンツとして挿入する Tiptap 拡張。
- * ProseMirror の handlePaste プラグインとして動作するため、デフォルトのプレーンテキスト
- * 挿入よりも先に実行される。
- *
- * Tiptap extension that detects pasted markdown text and inserts it as rich content.
- * Works as a ProseMirror handlePaste plugin, so it runs before the default plain-text insertion.
- */
+/** ProseMirror の handlePaste として動くため、既定のプレーンテキスト挿入より先に実行される。 */
 export const MarkdownPaste = Extension.create({
   name: "markdownPaste",
 

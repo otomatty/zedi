@@ -1,10 +1,3 @@
-/**
- * useAiModelsDragReorder のテスト。
- * - 並び替えと永続化の楽観的更新 / optimistic reorder + persist
- * - エラー時の load() による recovery / load() recovery on failure
- *
- * Tests for useAiModelsDragReorder.
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useAiModelsDragReorder } from "./useAiModelsDragReorder";

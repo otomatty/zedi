@@ -4,20 +4,6 @@ import { useCreatePage } from "@/hooks/pages/usePageQueries";
 import { useAddPageToNote } from "@/hooks/notes/useNoteQueries";
 import { useToast } from "@zedi/ui";
 
-/**
- * 新規ページを作成して対応するエディタへ遷移するフック。`noteId` が指定された
- * 場合はノートに紐づけてから `/notes/:noteId/:pageId` へ遷移する。未指定時は
- * サーバが返す `newPage.noteId`（呼び出し元のデフォルトノート）配下の
- * `/notes/:noteId/:pageId` に遷移する（Issue #889 Phase 3 で `/pages/:id`
- * を廃止）。紐づけ失敗時は toast を出して中断する。
- *
- * Hook to create a new page and navigate to it. With `noteId` provided the
- * page is attached to that note and navigation lands on
- * `/notes/:noteId/:pageId`. Without `noteId` we navigate using the page's
- * own `noteId` (the caller's default note returned by the API) since Issue
- * #889 Phase 3 retired the standalone `/pages/:id` route. Linking failures
- * surface a toast instead of falling back to a misleading standalone view.
- */
 export function useCreateNewPage(options?: { noteId?: string }) {
   const noteId = options?.noteId;
   const navigate = useNavigate();

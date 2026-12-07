@@ -1,7 +1,3 @@
-/**
- * lint API クライアントのテスト（adminFetch をモック）。
- * Tests for the lint API client (adminFetch mocked).
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { runLint, getLintFindings, resolveLintFinding } from "./lint";
 

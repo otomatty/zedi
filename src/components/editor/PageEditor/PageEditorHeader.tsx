@@ -16,15 +16,9 @@ import { UserAvatars } from "../UserAvatars";
 import type { ConnectionStatus } from "@/lib/collaboration/types";
 import type { UserPresence } from "@/lib/collaboration/types";
 
-/**
- * 上下スクロール判定で誤反応を避けるための最小デルタ(px)。
- * Minimum scroll delta (px) before toggling header visibility.
- */
+// ヘッダー表示切替の誤反応を避ける最小スクロール量(px)。
 const SCROLL_DELTA_THRESHOLD = 6;
-/**
- * この値以下のスクロール位置では常にヘッダーを表示する。
- * Always show the header when the scroll position is within this many px from top.
- */
+// 先頭からこの px 以内では常にヘッダーを表示する。
 const SHOW_AT_TOP_PX = 8;
 
 function isScrollableElement(el: HTMLElement): boolean {
@@ -32,10 +26,6 @@ function isScrollableElement(el: HTMLElement): boolean {
   return overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
 }
 
-/**
- * 与えた要素配下から、実際にスクロール可能な要素を深さ優先で探す。
- * Depth-first search for an actually-scrollable descendant element.
- */
 function findScrollableDescendant(el: HTMLElement): HTMLElement | null {
   if (isScrollableElement(el) && el.scrollHeight > el.clientHeight) return el;
   for (const child of Array.from(el.children)) {
@@ -47,15 +37,6 @@ function findScrollableDescendant(el: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/**
- * ヘッダーのスクロール監視対象を解決する。
- * 祖先 → 兄弟要素配下 → window の順で最も近いスクロールコンテナを返す。
- * 通常は `ContentWithAIChat` 内の overflow-y-auto なラッパー（祖先）に該当する。
- *
- * Resolve the scroll container for the header. Walks ancestors first
- * (the typical case: the overflow-y-auto wrapper inside ContentWithAIChat),
- * then sibling subtrees, then falls back to the window.
- */
 function findScrollContainer(headerEl: HTMLElement): HTMLElement | Window {
   let el: HTMLElement | null = headerEl.parentElement;
   while (el) {
@@ -77,81 +58,21 @@ function getScrollTop(target: HTMLElement | Window): number {
   return target instanceof Window ? window.scrollY : target.scrollTop;
 }
 
-/**
- * ページ詳細ツールバーのアクションメニュー項目。`/pages/:id` と
- * `/notes/:noteId/:pageId` で共通の見た目・スクロール挙動を再利用しつつ、
- * メニュー項目だけは呼び出し側が定義できるようにする。
- *
- * Menu item for the shared page-detail toolbar. Lets `/pages/:id` and
- * `/notes/:noteId/:pageId` share layout / scroll behaviour while letting the
- * caller decide which actions are exposed in the more-actions menu.
- */
 export interface PageDetailToolbarAction {
-  /**
-   * 安定した識別子。React の key とテストのフックに使う。
-   * Stable identifier used as the React key and for testing hooks.
-   */
   id: string;
-  /**
-   * 表示ラベル兼アクセシブルネーム。
-   * Visible label / aria label.
-   */
   label: string;
-  /**
-   * メニュー項目左側に表示するアイコンコンポーネント（例: `Trash2`, `Download`）。
-   * Optional leading icon component (e.g. `Trash2`, `Download`).
-   */
   icon?: React.ComponentType<{ className?: string }>;
-  /**
-   * メニュー項目クリック時のハンドラ。
-   * Handler invoked when the menu item is clicked.
-   */
   onClick: () => void;
-  /**
-   * 真のとき項目を無効化する（mutation pending 中など）。
-   * Disable the item (e.g. while a mutation is pending).
-   */
   disabled?: boolean;
-  /**
-   * 破壊的アクション用のスタイル（赤文字）を適用する。
-   * Apply destructive styling (red text).
-   */
   destructive?: boolean;
-  /**
-   * この項目の直前に視覚的な区切り線を入れる。
-   * Render a visual separator immediately before this item.
-   */
   separatorBefore?: boolean;
 }
 
 interface PageEditorHeaderProps {
-  /**
-   * 最終保存時刻のタイムスタンプ。指定したときだけ「○○前に保存」を表示する。
-   * 閲覧専用やノート側のように保存時刻を持たないページ詳細では未指定でよい。
-   *
-   * Last-saved timestamp. The savedAt label is only shown when this is set,
-   * so read-only or note-detail callers without a save timestamp can omit it.
-   */
   lastSaved?: number | null;
   onBack: () => void;
-  /**
-   * ドロップダウンメニューに表示するアクション。空または未指定なら
-   * 「…」ボタン自体を出さない。
-   *
-   * Items in the more-actions dropdown. The trigger button is hidden when
-   * this is empty or undefined, so callers that have no actions get a clean
-   * toolbar with just the back button (plus any supplemental content).
-   */
   menuItems?: PageDetailToolbarAction[];
-  /**
-   * 戻るボタンと「…」メニューの間に並べる追加コンテンツ。閲覧専用ラベルや
-   * カスタムボタンを差し込むためのスロット。
-   *
-   * Extra content rendered between the back button and the more-actions
-   * menu. Use it for things like the "閲覧専用" badge on note pages.
-   */
   supplementalRightContent?: React.ReactNode;
-  /** リアルタイムコラボレーション状態（有効時のみ渡す） */
   collaboration?: {
     status: ConnectionStatus;
     isSynced: boolean;
@@ -160,16 +81,6 @@ interface PageEditorHeaderProps {
   };
 }
 
-/**
- * 共通ヘッダー直下に並べるページ詳細用ツールバー。`/pages/:id` と
- * `/notes/:noteId/:pageId` の両方で同じ sticky / scroll-hide / inert 挙動を
- * 共有するための薄いコンポーネント。
- *
- * Shared page-detail toolbar shown below the global `Header`. Both
- * `/pages/:id` and `/notes/:noteId/:pageId` reuse this component so they
- * share the same sticky / scroll-hide / inert focus behaviour; only the
- * action menu items and supplemental content differ.
- */
 export const PageEditorHeader: React.FC<PageEditorHeaderProps> = ({
   lastSaved,
   onBack,

@@ -2,13 +2,7 @@ import { createFrameBatcher } from "../lib/frameBatcher";
 import { createBlockSplitter } from "./blockSplitter";
 import { renderMarkdown } from "./renderMarkdown";
 
-/**
- * Streams Markdown into `container` at most once per frame. Completed blocks are rendered
- * once into their own element and never touched again; only the open tail block is
- * re-parsed and re-rendered, so per-frame cost stays flat as the answer grows.
- * Markdown をフレーム単位で描画する。確定ブロックは一度だけ描画して固定し、
- * 未確定の末尾ブロックだけを毎フレーム描き直すので、応答が長くなってもコストが増えない。
- */
+/** 確定ブロックは一度だけ描画して固定し、未確定の末尾ブロックだけを毎フレーム描き直す。 */
 export function createMarkdownStream(
   container: HTMLElement,
   schedule: (callback: () => void) => number = requestAnimationFrame,
@@ -46,11 +40,7 @@ export function createMarkdownStream(
   };
 }
 
-/**
- * Baseline for comparison: re-parses and re-renders the whole answer every frame
- * (what a component that re-renders the full Markdown on each update does).
- * 比較用: 毎フレーム全文を解析・描画し直す（全文を再描画するコンポーネントと同じ方式）。
- */
+/** 比較用の基準実装: 毎フレーム全文を解析・描画し直す。 */
 export function createNaiveMarkdownStream(
   container: HTMLElement,
   schedule: (callback: () => void) => number = requestAnimationFrame,

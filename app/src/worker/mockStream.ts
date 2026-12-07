@@ -25,10 +25,6 @@ const WORDS = [
   "中。",
 ];
 
-/**
- * Deterministic pseudo tokens that imitate an LLM response.
- * LLM の応答を模した決定的なトークン列。
- */
 export function mockTokens(count: number, seed: number): string[] {
   return Array.from({ length: count }, (_, i) => WORDS[(i * 7 + seed) % WORDS.length] as string);
 }
@@ -58,11 +54,6 @@ export async function load(id: string) {
 
 `;
 
-/**
- * Deterministic tokens (1–4 characters, like LLM tokens) of a Markdown answer with headings,
- * lists, code, tables and quotes.
- * 見出し・リスト・コード・表・引用を含む Markdown 応答を、1〜4 文字のトークンに分けたもの。
- */
 export function mockMarkdownTokens(count: number, seed: number): string[] {
   const tokens: string[] = [];
   let section = 1;
@@ -84,10 +75,6 @@ export function mockMarkdownTokens(count: number, seed: number): string[] {
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/**
- * Encodes tokens as a server-sent event stream, waiting `intervalMs` before each token.
- * トークンを SSE ストリームに変換する（各トークンの前に `intervalMs` 待つ）。
- */
 export function createSseStream(
   tokens: readonly string[],
   intervalMs: number,

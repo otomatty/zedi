@@ -1,9 +1,5 @@
 import { adminFetch, getErrorMessage } from "./client";
 
-/**
- * 活動ログの種別。
- * Activity kind enumeration.
- */
 export type ActivityKind =
   | "clip_ingest"
   | "chat_promote"
@@ -12,16 +8,8 @@ export type ActivityKind =
   | "index_build"
   | "wiki_schema_update";
 
-/**
- * 活動ログの起点（user / ai / system）。
- * Activity actor.
- */
 export type ActivityActor = "user" | "ai" | "system";
 
-/**
- * 1 件の活動ログ。
- * A single activity entry.
- */
 export interface ActivityEntry {
   id: string;
   kind: ActivityKind;
@@ -31,20 +19,12 @@ export interface ActivityEntry {
   created_at: string;
 }
 
-/**
- * 活動ログ取得レスポンス。
- * Response from GET /api/activity.
- */
 export interface ActivityListResponse {
   entries: ActivityEntry[];
   total: number;
   limit: number;
 }
 
-/**
- * 一覧クエリパラメータ。
- * List query parameters.
- */
 export interface ActivityListParams {
   kind?: ActivityKind;
   actor?: ActivityActor;
@@ -54,12 +34,6 @@ export interface ActivityListParams {
   offset?: number;
 }
 
-/**
- * 自分の活動ログを取得する。
- * Fetches the current user's activity entries.
- *
- * @param params - フィルタ・ページング / Filters and paging
- */
 export async function listActivity(params: ActivityListParams = {}): Promise<ActivityListResponse> {
   const query = new URLSearchParams();
   if (params.kind) query.set("kind", params.kind);

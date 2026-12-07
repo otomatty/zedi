@@ -6,15 +6,10 @@ import type {
   TreeChatMessage,
 } from "../types/aiChat";
 
-/** Attach `parentId` for tree storage. / ツリー保存用に `parentId` を付与 */
 function toTreeMessage(message: ChatMessage, parentId: string | null): TreeChatMessage {
   return { ...message, parentId };
 }
 
-/**
- * Convert a legacy flat transcript to {@link ChatTreeState}.
- * 旧フラット履歴を {@link ChatTreeState} に変換する。
- */
 export function flatMessagesToTree(messages: ChatMessage[]): ChatTreeState {
   const conv = migrateConversation({
     id: "migration",
@@ -30,10 +25,7 @@ export function flatMessagesToTree(messages: ChatMessage[]): ChatTreeState {
   };
 }
 
-/**
- * Migrate legacy flat `messages` to `messageMap` + root/leaf pointers. Idempotent if `messageMap` exists.
- * フラット `messages` を `messageMap` と root/leaf に移行する。`messageMap` がある場合は冪等。
- */
+/** `messageMap` が既にあれば何もしない(冪等)。 */
 export function migrateConversation(conversation: Conversation): Conversation {
   if (conversation.messageMap !== undefined) {
     return conversation;

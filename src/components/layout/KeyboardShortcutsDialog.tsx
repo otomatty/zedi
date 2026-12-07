@@ -13,9 +13,6 @@ interface KeyboardShortcutsDialogProps {
 
 const categoryOrder: ShortcutInfo["category"][] = ["navigation", "page", "editor"];
 
-/**
- *
- */
 export function KeyboardShortcutsDialog({ open, onOpenChange }: KeyboardShortcutsDialogProps) {
   const { t } = useTranslation();
   const categoryLabels: Record<ShortcutInfo["category"], string> = {

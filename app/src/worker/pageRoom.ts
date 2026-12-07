@@ -9,20 +9,11 @@ import { getPageRoles } from "./services/access";
 
 type ConnectionState = { readOnly: boolean; userId: string | null };
 
-/**
- * One Durable Object per page: holds the Y.js document, syncs editors over hibernatable
- * WebSockets, persists to its own SQLite and projects text and page metadata back to D1.
- * ページごとの Durable Object。Y.js 文書を同期・保存し、本文とページの索引を D1 へ書き戻す。
- */
 export class PageRoom extends YServer {
   static options = { hibernate: true };
   static callbackOptions = { debounceWait: 2_000, debounceMaxWait: 10_000 };
   private saving: Promise<void> = Promise.resolve();
 
-  /**
-   * Remembers the verified user and their write permission, then starts checking access.
-   * 認証済みユーザーと書き込み権限を保持し、アクセス権の再確認を始める。
-   */
   async onConnect(connection: Connection<ConnectionState>, ctx: ConnectionContext): Promise<void> {
     connection.setState({
       readOnly: ctx.request.headers.get(ROLE_HEADER) === "viewer",
@@ -32,10 +23,6 @@ export class PageRoom extends YServer {
     await super.onConnect(connection, ctx);
   }
 
-  /**
-   * Rechecks open connections and schedules another check while the room is in use.
-   * 接続中のアクセス権を再確認し、接続が残っていれば次の確認を予約する。
-   */
   async onAlarm(): Promise<void> {
     const connections = [...this.getConnections<ConnectionState>()];
     if (connections.length === 0) return;
@@ -71,10 +58,7 @@ export class PageRoom extends YServer {
     }
   }
 
-  /**
-   * Also called when the room wakes for connections established before reauthorization existed.
-   * 再認可の導入前から残っている接続のため、部屋が起きたときにも呼ぶ。
-   */
+  /** 再認可の導入前から残る接続のため、部屋が起きたときにも呼ぶ。 */
   async resumeReauthorization(): Promise<void> {
     let hasCurrentConnection = false;
     for (const connection of this.getConnections<ConnectionState>()) {
@@ -94,16 +78,12 @@ export class PageRoom extends YServer {
     }
   }
 
-  /**
-   * Rejects writes without a verified user ID so legacy sockets cannot edit before reauthorization.
-   * 旧接続が権限の再確認前に編集できないよう、確認済みのユーザー ID がない接続は読み取り専用にする。
-   */
+  /** 確認済みのユーザー ID がない旧接続は、権限の再確認前に編集できないよう読み取り専用にする。 */
   isReadOnly(connection: Connection<ConnectionState>): boolean {
     const state = connection.state;
     return typeof state?.userId !== "string" || (state.readOnly ?? true);
   }
 
-  /** Restores the persisted document when the object starts (also after hibernation). */
   async onLoad(): Promise<void> {
     this.ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS ydoc (id INTEGER PRIMARY KEY, state BLOB NOT NULL)",
@@ -115,10 +95,6 @@ export class PageRoom extends YServer {
     await this.resumeReauthorization();
   }
 
-  /**
-   * Persists the merged state and updates the page's D1 projections (debounced).
-   * 統合済みの文書を保存し、D1 の検索とページ用の索引を更新する（デバウンスあり）。
-   */
   async onSave(): Promise<void> {
     this.ctx.storage.sql.exec(
       "INSERT OR REPLACE INTO ydoc (id, state) VALUES (1, ?)",

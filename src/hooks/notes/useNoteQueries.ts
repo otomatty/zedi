@@ -23,82 +23,30 @@ import type { Page, PageSummary } from "@/types/page";
 import type { SelectedTags } from "@/types/tagFilter";
 import { serializeTagsParam } from "@/lib/noteTagFilterBar/urlTagsCodec";
 
-/** Page in a note with who added it (for canDeletePage). */
 export type NotePageSummary = PageSummary & { addedByUserId: string };
 
-/**
- * `useNoteTitleIndex` が返す軽量タイトル行（issue #860 Phase 6）。
- * wiki link の解決・AI chat scope sync・追加 dialog の重複判定など、
- * ノート全ページの「タイトル文字列だけ」を完全集合として必要とする経路で
- * 使うため、`PageSummary` 全体ではなく id / title / isDeleted / updatedAt
- * の 4 フィールドだけを返す。
- *
- * Lightweight title row returned by {@link useNoteTitleIndex} (issue #860
- * Phase 6). Carries only the four fields the full-set consumers actually
- * read, so the entry stays small even on notes with thousands of pages.
- */
 export interface NotePageTitle {
-  /** Page id (UUID). */
   id: string;
-  /** Page title; empty string when the page has no title yet. */
   title: string;
-  /** Soft-delete flag from the source row; consumers exclude tombstones from autocomplete. */
   isDeleted: boolean;
-  /** Epoch milliseconds derived from `pages.updated_at`. */
   updatedAt: number;
 }
 
-/**
- * Note 関連クエリ・ミューテーションで共有する React Query キー群。
- * React Query key factory shared by note-related queries and mutations.
- */
+/** myNote は userId 単位、titleIndex は認証プリンシパル単位でキーを分ける(別アカウントや role の違いでキャッシュ・ETag を混ぜない)。 */
 export const noteKeys = {
   all: ["notes"] as const,
   lists: () => [...noteKeys.all, "list"] as const,
   list: (userId: string, userEmail?: string) =>
     [...noteKeys.lists(), userId, userEmail ?? ""] as const,
-  /**
-   * `GET /api/notes/me` のキー。`/notes/me` ランディングがデフォルトノート ID を
-   * 解決する際に使う（issue #825）。userId 単位でキャッシュし、別アカウントへの
-   * 切り替え時は別キーになるようにする。
-   *
-   * Cache key for `GET /api/notes/me`. Used by the `/notes/me` landing page to
-   * resolve the default note id (issue #825). Keyed per `userId` so account
-   * switches do not bleed cache.
-   */
   myNote: (userId: string) => [...noteKeys.all, "me", userId] as const,
   details: () => [...noteKeys.all, "detail"] as const,
   detail: (noteId: string, userId?: string, userEmail?: string) =>
     [...noteKeys.details(), noteId, userId ?? "", userEmail ?? ""] as const,
-  /**
-   * `noteId` 配下のすべての detail エントリ（任意の `userId` / `userEmail`）に
-   * 一致するプレフィックスキー。`invalidateQueries` のターゲットとして使う。
-   * Issue #848 で `useNotePages` を `useNote` と同じキーに統一した結果、
-   * 旧 `pageList(noteId)` 無効化はこちらに置き換えられる。
-   *
-   * Prefix key matching every detail entry for `noteId` regardless of caller
-   * `userId` / `userEmail`. Used as the `invalidateQueries` target after
-   * mutations that change the page list. Issue #848 collapsed `useNotePages`
-   * onto the same key as `useNote`, so the old `pageList(noteId)` invalidator
-   * is replaced by this one.
-   */
   detailsByNoteId: (noteId: string) => [...noteKeys.details(), noteId] as const,
   publicList: (sort: string, limit: number, offset: number) =>
     [...noteKeys.all, "public", sort, limit, offset] as const,
   pages: () => [...noteKeys.all, "pages"] as const,
   page: (noteId: string, pageId: string) => [...noteKeys.pages(), noteId, pageId] as const,
-  /**
-   * `useInfiniteNotePages` の queryKey ファクトリ。`useNote` 系の detail キーとは
-   * 別系統で持ち、include トークンと pageSize までキーに含めることで、同一
-   * ノートでも異なる include / pageSize で同居できるようにする（issue #860
-   * Phase 3）。
-   *
-   * Query-key factory for `useInfiniteNotePages`. Kept separate from the
-   * `useNote` detail key so the windowed list does not collide with the legacy
-   * shell payload. `include` and `pageSize` are part of the key so different
-   * call sites can co-exist without cross-contaminating cached pages
-   * (issue #860 Phase 3).
-   */
   pagesWindow: (
     noteId: string,
     userId: string,
@@ -122,40 +70,9 @@ export const noteKeys = {
       // windows from polluting the next filter state.
       serializeTagsParam(tagFilter) ?? "",
     ] as const,
-  /**
-   * `noteId` 配下のすべての window エントリ（任意の include / pageSize / 認証
-   * プリンシパル）にマッチするプレフィックスキー。Mutation 後の
-   * `invalidateQueries` ターゲットに使う。
-   *
-   * Prefix key matching every window entry for a note regardless of include
-   * tokens, page size, or auth principal. Used as the invalidation target
-   * after mutations that change the note's page list.
-   */
   pagesWindowByNoteId: (noteId: string) => [...noteKeys.pages(), "window", noteId] as const,
-  /**
-   * `useNoteTitleIndex` の queryKey ファクトリ。`useNote` 系の detail キー
-   * とも `useInfiniteNotePages` の window キーとも独立して持つ。認証
-   * プリンシパルでキーを分けるのは、role が変わると `/page-titles` の ETag
-   * が変わるため（同じ noteId でも owner と guest は別 cache）。
-   *
-   * Query-key factory for `useNoteTitleIndex` (issue #860 Phase 6). Kept
-   * separate from both the `useNote` detail key and the
-   * `useInfiniteNotePages` window key. The auth principal is part of the
-   * key because the server's title-index ETag is role-aware (owner /
-   * editor / guest get distinct validators for the same note id).
-   */
   titleIndex: (noteId: string, userId: string, userEmail: string | undefined) =>
     [...noteKeys.all, "title-index", noteId, userId, userEmail ?? ""] as const,
-  /**
-   * Prefix key matching every title-index entry for `noteId` regardless of
-   * auth principal. Used by SSE event handlers to patch all variants of the
-   * cached title index after a `page.added` / `page.deleted` event.
-   *
-   * `noteId` 配下のすべての title-index エントリ（任意の認証プリンシパル）
-   * に一致するプレフィックスキー。SSE イベントハンドラが
-   * `page.added` / `page.deleted` 後にキャッシュを差分更新する際の
-   * `setQueriesData` ターゲットに使う。
-   */
   titleIndexByNoteId: (noteId: string) => [...noteKeys.all, "title-index", noteId] as const,
   members: () => [...noteKeys.all, "members"] as const,
   memberList: (noteId: string) => [...noteKeys.members(), noteId] as const,
@@ -215,7 +132,6 @@ function apiNoteToNoteSummary(item: NoteListItem): import("@/types/note").NoteSu
   };
 }
 
-/** Map Discover API item to NoteSummary for NoteCard. */
 export function mapDiscoverItemToNoteSummary(
   item: DiscoverResponse["official"][0],
 ): import("@/types/note").NoteSummary {
@@ -255,15 +171,6 @@ function buildAccessFromApi(
   };
 }
 
-/**
- * `GET /api/pages/:pageId` の snake_case レスポンス行（issue #860 Phase 6 で
- * 追加した単一ページメタデータ取得経路）。`useNotePage` などが consume する。
- *
- * Snake-case row returned by `GET /api/pages/:pageId`, the single-page
- * metadata route added in Phase 6 of issue #860. Consumed by `useNotePage`
- * and any other caller that needs a single page's metadata without going
- * through the (removed) note-shell `pages[]` array.
- */
 interface ApiPageMetadataRow {
   id: string;
   owner_id: string;
@@ -328,9 +235,6 @@ function apiMemberToNoteMember(m: NoteMemberItem, noteId: string): NoteMember {
   };
 }
 
-/**
- * C3-9: Hook to get API client and auth for note queries (replaces useNoteRepository).
- */
 export function useNoteApi() {
   const { getToken, isSignedIn, userId, isLoaded } = useAuth();
   const { user } = useUser();
@@ -347,10 +251,6 @@ export function useNoteApi() {
   };
 }
 
-/**
- * 認証済みユーザーが所属する全 Note のサマリ一覧を取得するフック。
- * React Query hook that fetches the current user's note summaries.
- */
 export function useNotes() {
   const { api, userId, userEmail, isLoaded, isSignedIn } = useNoteApi();
 
@@ -370,33 +270,10 @@ export function useNotes() {
   };
 }
 
-/**
- * デフォルトノート解決 hook の実行オプション。
- *
- * Runtime options for the default-note resolver hook.
- */
 export interface UseMyNoteOptions {
-  /**
-   * クエリ実行を追加で制御する。オンボーディング中など、副作用のある
-   * default note 解決を遅らせたい画面で利用する。
-   *
-   * Additional query gate for screens that need to defer the side-effecting
-   * default-note resolution, such as the setup wizard redirect path.
-   */
   enabled?: boolean;
 }
 
-/**
- * デフォルトノート（マイノート）の ID を解決するフック。`GET /api/notes/me`
- * を呼び、未作成ならサーバ側で idempotent に作成された ID を受け取る。
- * `/notes/me` ランディング（`NoteMeRedirect`）がこの hook を使ってリダイレクト
- * 先の `noteId` を決める。Issue #825。
- *
- * Resolves the caller's default note ("マイノート") id. Hits
- * `GET /api/notes/me`, which idempotently creates one when missing. The
- * `/notes/me` landing page (`NoteMeRedirect`) consumes the resolved `noteId`
- * to issue the single-step redirect to `/notes/:noteId`. Issue #825.
- */
 export function useMyNote(options: UseMyNoteOptions = {}) {
   const { api, userId, isLoaded, isSignedIn } = useNoteApi();
   const shouldResolve = options.enabled ?? true;
@@ -417,29 +294,7 @@ export function useMyNote(options: UseMyNoteOptions = {}) {
 
 type UseNoteOptions = { allowRemote?: boolean };
 
-/**
- * `useNote` / `useNotePages` が `GET /api/notes/:id` を叩く際に再利用する
- * 直近 ETag を覚えておくモジュールスコープのキャッシュ（Issue #853）。
- * 認証プリンシパルでキーを分けているのは、同じ noteId でもロールが
- * 変われば ETag も変わるため。React Query 本体のキャッシュとは別に持つ
- * 理由は、queryFn の中から軽量に参照したい + 304 時のフォールバックを
- * シンプルにするため。
- *
- * Map の挿入順保証を利用した LRU バウンディングで、長時間セッションでも
- * 際限なくエントリが積み上がらないようにする（上限を超えたら最古を捨てる、
- * PR #856 Gemini medium review）。
- *
- * Module-scoped cache for the most-recent ETag seen for each
- * `GET /api/notes/:id` request (Issue #853). Keyed by note id + auth
- * principal so a role change invalidates the cached validator. Kept
- * separate from React Query's query cache so the `queryFn` can both read
- * and write without going through the (potentially stale) query data
- * snapshot, and so the 304 fallback path stays straightforward.
- *
- * Bounded via LRU eviction (using `Map`'s insertion-order guarantee) so a
- * long browsing session does not accumulate unbounded entries (PR #856
- * Gemini medium review).
- */
+/** 直近 ETag のキャッシュ。認証プリンシパルでキーを分ける(ロールが変わると ETag も変わる)。Map の挿入順で LRU 上限を設け、超えたら最古を捨てる。 */
 const NOTE_ETAG_CACHE_MAX_ENTRIES = 64;
 const noteEtagCache = new Map<string, string>();
 
@@ -447,7 +302,6 @@ function noteEtagKey(noteId: string, userId: string, userEmail: string | undefin
   return `${noteId}:${userId}:${userEmail ?? ""}`;
 }
 
-/** LRU read: bump the entry to most-recently-used by re-inserting it. */
 function noteEtagCacheGet(key: string): string | undefined {
   const value = noteEtagCache.get(key);
   if (value === undefined) return undefined;
@@ -456,7 +310,6 @@ function noteEtagCacheGet(key: string): string | undefined {
   return value;
 }
 
-/** LRU write: insert as most-recently-used, evict oldest if over capacity. */
 function noteEtagCacheSet(key: string, value: string): void {
   if (noteEtagCache.has(key)) noteEtagCache.delete(key);
   noteEtagCache.set(key, value);
@@ -466,21 +319,10 @@ function noteEtagCacheSet(key: string, value: string): void {
   }
 }
 
-/** Test-only helper. ETag キャッシュをクリアする。 */
 export function __resetNoteEtagCacheForTesting(): void {
   noteEtagCache.clear();
 }
 
-/**
- * `useNote` / `useNotePages` の共通 queryFn ファクトリ。
- * `If-None-Match` を載せて `getNoteWithCache` を呼び、304 が返れば
- * React Query キャッシュ上の前回レスポンスをそのまま返す。
- *
- * Shared `queryFn` factory for `useNote` / `useNotePages`. Sends
- * `If-None-Match` and, on a 304 response, returns the previously cached
- * `GetNoteResponse` straight from the React Query cache so consumers see
- * the same object reference (skipping unnecessary `select` re-runs).
- */
 function makeNoteQueryFn(
   noteId: string,
   api: ReturnType<typeof createApiClient>,
@@ -515,20 +357,7 @@ function makeNoteQueryFn(
   };
 }
 
-/**
- * `useNote` / `useNotePages` 共通の `placeholderData` ファクトリ。
- * `noteId` をまたぐ遷移では前ノートの結果を残して白画面を回避するが、
- * 認証コンテキスト (`userId` / `userEmail`) が変化する遷移
- * （ログアウト・別アカウントへの切替）では前ユーザーのデータを残さない
- * よう `undefined` を返す。Issue #855 review (Codex P1)。
- *
- * Shared `placeholderData` factory for `useNote` and `useNotePages`. The
- * previous result is preserved across `noteId` transitions to avoid the
- * blank loading state, but it is discarded when the auth principal
- * (`userId` / `userEmail`) changes (sign-out, account switch) so a private
- * note that becomes inaccessible stops rendering the previous user's data
- * mid-transition.
- */
+/** noteId をまたぐ遷移では前の結果を残すが、認証コンテキスト(userId / userEmail)が変わるときは前ユーザーのデータを見せないよう undefined を返す。 */
 function notePlaceholderDataIfSamePrincipal(userId: string, userEmail: string | undefined) {
   const currentEmail = userEmail ?? "";
   return (
@@ -547,18 +376,6 @@ function notePlaceholderDataIfSamePrincipal(userId: string, userEmail: string | 
   };
 }
 
-/**
- * 単一の Note とアクセス権情報を取得するフック。
- * Hook that fetches a single Note alongside the caller's access context.
- *
- * `useNotePages` と同じ `queryKey` / `queryFn` を共有し、`select` で
- * `{ note, access }` を導出する。これにより `GET /api/notes/:id` の
- * 重複フェッチが回避される（Issue #848）。
- *
- * Shares the `queryKey` / `queryFn` with `useNotePages` and derives
- * `{ note, access }` via `select`. This dedupes `GET /api/notes/:id` so the
- * heavy JSON is fetched only once per note (Issue #848).
- */
 export function useNote(noteId: string, _options?: UseNoteOptions) {
   const { api, userId, userEmail, isLoaded, isSignedIn } = useNoteApi();
 
@@ -592,10 +409,6 @@ export function useNote(noteId: string, _options?: UseNoteOptions) {
   };
 }
 
-/**
- * 公開ノートの発見（Discover）向け一覧を取得するフック。
- * Hook that fetches the public Discover listing of notes.
- */
 export function usePublicNotes(sort: "updated" | "popular" = "updated", limit = 20, offset = 0) {
   const { api } = useNoteApi();
   return useQuery({
@@ -607,43 +420,10 @@ export function usePublicNotes(sort: "updated" | "popular" = "updated", limit = 
   });
 }
 
-/**
- * `useNoteTitleIndex` のオプション。
- *
- * Options for {@link useNoteTitleIndex}.
- */
 export interface UseNoteTitleIndexOptions {
-  /**
-   * フェッチ抑止用ゲート。`noteId` が空文字、または wiki link / AI chat
-   * scope のような遅延起動 UI で「必要になるまで叩かない」場合に `false` を渡す。
-   *
-   * Suppress the fetch entirely. Pass `false` when `noteId` is empty or when
-   * a lazy-start UI (wiki-link autocomplete, AI chat scope) does not need
-   * the title set yet.
-   */
   enabled?: boolean;
 }
 
-/**
- * ノート配下の全ページのタイトルインデックスを取得するフック（issue #860 Phase 6）。
- *
- * Phase 6 で `GET /api/notes/:noteId` から `pages[]` を撤去するのに合わせて、
- * wiki link / AI chat scope / 重複判定など「ノート全ページのタイトルだけ」を
- * 完全集合として必要とする経路向けに専用 fetch を切り出した。サーバの
- * `GET /api/notes/:noteId/page-titles` 経路を叩き、`id / title / isDeleted /
- * updatedAt` の最小 payload を返す。サーバ順 (`updated_at DESC, id DESC`)
- * を保ったまま flatten した {@link NotePageTitle} 配列を返す。
- *
- * Hook that fetches every page title in a note (issue #860 Phase 6).
- *
- * Phase 6 dropped `pages[]` from the note shell, so this hook is the
- * replacement path for consumers that need the *complete* title set:
- * wiki-link resolution, AI-chat scope sync, and add-dialog dedup. Hits
- * `GET /api/notes/:noteId/page-titles` and returns a flat array of
- * {@link NotePageTitle} preserving the server order (`updated_at DESC,
- * id DESC`). The payload omits preview / thumbnail / source_url to keep
- * the fetch cheap even on huge notes.
- */
 export function useNoteTitleIndex(noteId: string, options: UseNoteTitleIndexOptions = {}) {
   const { api, userId, userEmail, isLoaded } = useNoteApi();
   const enabled = (options.enabled ?? true) && isLoaded && !!noteId;
@@ -663,84 +443,22 @@ export function useNoteTitleIndex(noteId: string, options: UseNoteTitleIndexOpti
   });
 }
 
-/**
- * `useInfiniteNotePages` のデフォルト 1 ページサイズ（issue #860 Phase 3）。
- * サーバ側上限 ({@link MAX_PAGES_LIMIT}) と整合させる。
- *
- * Default page size for `useInfiniteNotePages` (issue #860 Phase 3). Aligned
- * with the server-side cap defined in
- * `server/api/src/routes/notes/pages.ts` (`MAX_PAGES_LIMIT = 100`).
- */
+/** サーバ側上限 `MAX_PAGES_LIMIT`(100)と揃える。 */
 export const DEFAULT_INFINITE_NOTE_PAGES_SIZE = 50;
 
-/**
- * `useInfiniteNotePages` のデフォルト include。一覧カード描画には preview と
- * thumbnail が必要なため、両方とも要求する。
- *
- * Default `include` set for `useInfiniteNotePages`. The grid cards render the
- * head preview and the thumbnail, so both extras are requested.
- */
 const DEFAULT_INFINITE_NOTE_PAGES_INCLUDE: ReadonlyArray<NotePageWindowInclude> = [
   "preview",
   "thumbnail",
 ];
 
-/**
- * `useInfiniteNotePages` のオプション。
- *
- * Options for {@link useInfiniteNotePages}.
- */
 export interface UseInfiniteNotePagesOptions {
-  /**
-   * 取得する追加フィールド。デフォルトでは `preview` と `thumbnail` の両方を
-   * 要求する。サーバは未指定トークンを無視するため、将来追加された値も後方
-   * 互換に渡せる。
-   *
-   * Optional extra fields to request via `?include=`. Defaults to both
-   * `preview` and `thumbnail`. The server silently drops unknown tokens, so
-   * passing future values stays backward compatible.
-   */
   include?: ReadonlyArray<NotePageWindowInclude>;
-  /**
-   * 1 ページあたりの取得件数（1..100）。省略時は {@link DEFAULT_INFINITE_NOTE_PAGES_SIZE}。
-   *
-   * Items per request (1..100). Defaults to
-   * {@link DEFAULT_INFINITE_NOTE_PAGES_SIZE}.
-   */
   pageSize?: number;
-  /**
-   * 取得を抑止するゲート。`noteId` がまだ確定していない、もしくは権限判定が
-   * 終わるまで遅らせたい呼び出し側で使う。
-   *
-   * Gate to suppress fetching, e.g. while `noteId` is still being resolved or
-   * before the caller has confirmed view permission.
-   */
   enabled?: boolean;
-  /**
-   * タグフィルタバー由来の `?tags=` フィルタ。`none-selected` を渡したときは
-   * パラメータを付けずに全件取得する。値を変えると React Query は別 query
-   * 扱いし、既存 InfiniteData は破棄される。
-   *
-   * Tag filter bar selection. `none-selected` fetches everything (no param);
-   * changing the filter spawns a new React Query so prior `InfiniteData` is
-   * not reused.
-   */
   tagFilter?: SelectedTags;
 }
 
-/**
- * `NotePageWindowItem`（snake_case の API 行）を `NotePageSummary`（camelCase の
- * フロント型）に正規化する。ISO 文字列の timestamp は `parseTs` で ms に
- * 落とし、`addedByUserId` には `owner_id` を流す（issue #823 以降ページ
- * オーナー＝追加者と等価で、サーバ window レスポンスも legacy
- * `added_by_user_id` を返さないため）。
- *
- * Maps a `NotePageWindowItem` (snake_case API row) to the camelCase
- * `NotePageSummary` consumed by the grid. ISO timestamps go through
- * `parseTs` to millisecond integers, and `addedByUserId` is populated from
- * `owner_id` since after issue #823 page owner ≡ adder and the windowed
- * response no longer carries the legacy `added_by_user_id` field.
- */
+/** issue #823 以降ページオーナー = 追加者で、window レスポンスは added_by_user_id を返さないため、addedByUserId には owner_id を入れる。 */
 function notePageWindowItemToSummary(p: NotePageWindowItem): NotePageSummary {
   return {
     id: p.id,
@@ -760,29 +478,6 @@ function notePageWindowItemToSummary(p: NotePageWindowItem): NotePageSummary {
   };
 }
 
-/**
- * ノート配下のページ一覧を keyset cursor pagination で段階取得するフック
- * （issue #860 Phase 3）。サーバの `GET /api/notes/:noteId/pages` 経路に
- * 対応し、`fetchNextPage()` で `next_cursor` を辿る。React Query の
- * `useInfiniteQuery` を使うので、UI 側は仮想スクロールの末尾検知から
- * 続きを要求するだけで済む。
- *
- * 戻り値の `pages` は全 window をフラット化した {@link NotePageSummary} 配列
- * （サーバ順 `updated_at DESC, id DESC` を維持）。`hasNextPage` /
- * `isFetchingNextPage` は仮想スクロール側で「これ以上要求しない」「重複呼び
- * 出しを抑止する」ためにそのまま使う。
- *
- * Step-paginated infinite query for a note's page list (issue #860 Phase 3).
- * Wraps `GET /api/notes/:noteId/pages` and threads the opaque `next_cursor`
- * back into the next request via `useInfiniteQuery`. UI consumers can flip
- * the `pages` array directly into a virtualized list and trigger
- * `fetchNextPage()` when the visible window approaches the tail.
- *
- * Returned `pages` is the flattened, server-ordered (`updated_at DESC,
- * id DESC`) array of {@link NotePageSummary}. `hasNextPage` /
- * `isFetchingNextPage` are surfaced so the caller can debounce repeated
- * tail-trigger fetches.
- */
 export function useInfiniteNotePages(noteId: string, options: UseInfiniteNotePagesOptions = {}) {
   const { api, userId, userEmail, isLoaded } = useNoteApi();
   const include = options.include ?? DEFAULT_INFINITE_NOTE_PAGES_INCLUDE;
@@ -834,9 +529,7 @@ export function useInfiniteNotePages(noteId: string, options: UseInfiniteNotePag
   }, [query.data]);
 
   return {
-    /** Flattened, server-ordered page summaries across all fetched windows. */
     pages: flattened,
-    /** Raw infinite-query pages, exposed for advanced callers that need cursor state. */
     rawPages: query.data?.pages ?? [],
     isLoading: query.isLoading,
     isFetching: query.isFetching,
@@ -848,24 +541,7 @@ export function useInfiniteNotePages(noteId: string, options: UseInfiniteNotePag
   };
 }
 
-/**
- * ノート内の単一ページ（noteId + pageId）を取得するフック。
- *
- * Issue #860 Phase 6 で `GET /api/notes/:noteId` から `pages[]` を撤去した
- * のに合わせて、`GET /api/pages/:pageId` 経路（同じく Phase 6 で追加）に
- * 移行した。ノート所属チェックはサーバ側 `getNoteRole(pages.note_id)` で
- * 行うため、`noteId` パラメータはレスポンスの `noteId` と整合するかの
- * クライアント側ガードとしてのみ使う。一致しない場合は `null` を返して、
- * 呼び出し側 (`NotePageView`) が「ページが見つからなかった」分岐に倒れる。
- *
- * Hook that fetches a single page's metadata. Issue #860 Phase 6 migrated
- * this away from the (now-removed) `pages[]` slice on the note shell to
- * the dedicated `GET /api/pages/:pageId` route added in the same phase.
- * The route already enforces note-role-based view access; the local
- * `noteId` parameter is kept only as a client-side guard so that a stale
- * URL pointing at a page that has moved to another note resolves to
- * `null` instead of silently rendering the wrong page.
- */
+/** ノート所属チェックはサーバ側で行う。noteId は、別ノートへ移動済みのページを誤って表示しないためのクライアント側ガードで、不一致なら null を返す。 */
 export function useNotePage(
   noteId: string,
   pageId: string,
@@ -910,10 +586,6 @@ export function useNotePage(
   });
 }
 
-/**
- * ノートの招待済み・参加中メンバー一覧を取得するフック。
- * Hook that fetches invited / joined members of a note.
- */
 export function useNoteMembers(noteId: string, enabled: boolean = true) {
   const { api, isLoaded, isSignedIn } = useNoteApi();
 
@@ -927,10 +599,6 @@ export function useNoteMembers(noteId: string, enabled: boolean = true) {
   });
 }
 
-/**
- * 新規ノート作成のミューテーションフック。成功時にノート系キャッシュを無効化する。
- * Mutation hook for creating a new note; invalidates note caches on success.
- */
 export function useCreateNote() {
   const { api } = useNoteApi();
   const queryClient = useQueryClient();
@@ -958,17 +626,6 @@ export function useCreateNote() {
   });
 }
 
-/**
- * ノートの title / visibility / editPermission およびタグフィルタバー設定を
- * 更新するミューテーションフック。`showTagFilterBar` / `defaultFilterTags` は
- * オーナーが既定値を管理するためのフィールドで、ユーザーは localStorage で
- * 上書きできる（フックは扱わない）。
- *
- * Mutation hook for updating note attributes, including the owner-side
- * defaults for the tag filter bar (`showTagFilterBar` / `defaultFilterTags`).
- * Per-user filter-bar overrides live in localStorage and are not touched
- * here.
- */
 export function useUpdateNote() {
   const { api } = useNoteApi();
   const queryClient = useQueryClient();
@@ -1004,10 +661,6 @@ export function useUpdateNote() {
   });
 }
 
-/**
- * ノートを削除するミューテーションフック。
- * Mutation hook for deleting a note.
- */
 export function useDeleteNote() {
   const { api } = useNoteApi();
   const queryClient = useQueryClient();
@@ -1023,10 +676,6 @@ export function useDeleteNote() {
   });
 }
 
-/**
- * ノートにページを追加するミューテーションフック（既存ページの参照またはタイトル指定作成）。
- * Mutation hook for attaching a page to a note (reference or title-based create).
- */
 export function useAddPageToNote() {
   const { api } = useNoteApi();
   const queryClient = useQueryClient();
@@ -1056,10 +705,6 @@ export function useAddPageToNote() {
   });
 }
 
-/**
- * ノートからページを外すミューテーションフック。
- * Mutation hook for detaching a page from a note.
- */
 export function useRemovePageFromNote() {
   const { api } = useNoteApi();
   const queryClient = useQueryClient();
@@ -1078,10 +723,6 @@ export function useRemovePageFromNote() {
   });
 }
 
-/**
- * ノートにメンバー（viewer / editor）を招待するミューテーションフック。
- * Mutation hook for inviting a member (viewer / editor) to a note.
- */
 export function useAddNoteMember() {
   const { api } = useNoteApi();
   const queryClient = useQueryClient();
@@ -1105,10 +746,6 @@ export function useAddNoteMember() {
   });
 }
 
-/**
- * 既存メンバーのロールを viewer ↔ editor で更新するミューテーションフック。
- * Mutation hook for updating an existing member's role (viewer ↔ editor).
- */
 export function useUpdateNoteMemberRole() {
   const { api } = useNoteApi();
   const queryClient = useQueryClient();
@@ -1132,10 +769,6 @@ export function useUpdateNoteMemberRole() {
   });
 }
 
-/**
- * ノートからメンバーを外す（招待取り消し／強制脱退）ミューテーションフック。
- * Mutation hook for removing a member from a note (revoke invite / kick).
- */
 export function useRemoveNoteMember() {
   const { api } = useNoteApi();
   const queryClient = useQueryClient();
@@ -1151,10 +784,6 @@ export function useRemoveNoteMember() {
   });
 }
 
-/**
- * 招待メールを再送信する Mutation hook。
- * Mutation hook for resending an invitation email.
- */
 export function useResendInvitation() {
   const { api } = useNoteApi();
   const queryClient = useQueryClient();

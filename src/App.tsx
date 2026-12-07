@@ -54,34 +54,18 @@ import { AppLayout } from "./components/layout/AppLayout";
 
 const queryClient = new QueryClient();
 
-/**
- * Redirect `/ai-chat/*` legacy URLs to `/ai/*`.
- * 旧パス `/ai-chat/*` を `/ai/*` へリダイレクト。
- */
 function LegacyAIChatConversationRedirect() {
   const { conversationId } = useParams<{ conversationId: string }>();
   return <Navigate to={`/ai/${conversationId}`} replace />;
 }
 
-/**
- * Redirect legacy `/home` to `/notes/me`, preserving search and hash.
- * 旧 `/home` へのブックマークを救済するため、クエリ・ハッシュをそのまま転送する。
- */
+/** 旧 `/home` ブックマーク救済のため、search / hash を保持して転送する。 */
 function LegacyHomeRedirect() {
   const { search, hash } = useLocation();
   return <Navigate to={`/notes/me${search}${hash}`} replace />;
 }
 
-/**
- * Redirect singular `/note/:noteId` (and sub-routes) to plural `/notes/:noteId/...`.
- * 旧パス `/note/:noteId` 系を複数形 `/notes/:noteId/...` にリダイレクト。
- *
- * `suffix === "members"` は新仕様で `/notes/:id/settings/members` 配下に
- * 統合済みなので、設定画面のメンバーセクションへ転送する。
- *
- * `suffix === "members"` is folded into the settings layout under
- * `/notes/:id/settings/members`, so the redirect targets that subroute.
- */
+/** `suffix === "members"` は `/notes/:id/settings/members` に統合済みのため、そこへ転送する。 */
 function LegacyNoteRedirect({ suffix }: { suffix?: "settings" | "members" }) {
   const { noteId } = useParams<{ noteId: string }>();
   const { search, hash } = useLocation();
@@ -90,47 +74,25 @@ function LegacyNoteRedirect({ suffix }: { suffix?: "settings" | "members" }) {
   return <Navigate to={`/notes/${noteId}${tail}${search}${hash}`} replace />;
 }
 
-/**
- * Redirect the legacy standalone `/notes/:noteId/members` page to the
- * settings subroute `/notes/:noteId/settings/members`. Preserves search /
- * hash so any deep-linked filters keep working.
- *
- * 旧 `/notes/:noteId/members` ページを `/notes/:noteId/settings/members` に
- * リダイレクト。search / hash はそのまま転送するので、メンバー一覧への
- * ディープリンクは引き続き動作する。
- */
+/** search / hash は保持する(メンバー一覧へのディープリンクを維持)。 */
 function LegacyMembersRedirect() {
   const { noteId } = useParams<{ noteId: string }>();
   const { search, hash } = useLocation();
   return <Navigate to={`/notes/${noteId}/settings/members${search}${hash}`} replace />;
 }
 
-/**
- * Redirect `/note/:noteId/page/:pageId` to `/notes/:noteId/:pageId`.
- * 旧パス `/note/:noteId/page/:pageId` を新ルートへリダイレクト。
- */
 function LegacyNotePageRedirect() {
   const { noteId, pageId } = useParams<{ noteId: string; pageId: string }>();
   const { search, hash } = useLocation();
   return <Navigate to={`/notes/${noteId}/${pageId}${search}${hash}`} replace />;
 }
 
-/**
- * Redirect `/notes/:noteId/pages/:pageId` to `/notes/:noteId/:pageId`.
- * 旧パス `/notes/:noteId/pages/:pageId` を新しい短縮パスへリダイレクト。
- */
 function LegacyNotePagesRedirect() {
   const { noteId, pageId } = useParams<{ noteId: string; pageId: string }>();
   const { search, hash } = useLocation();
   return <Navigate to={`/notes/${noteId}/${pageId}${search}${hash}`} replace />;
 }
 
-/**
- * Layout route that renders the shared `AppLayout` (header + AI dock)
- * around nested route elements via `<Outlet />`.
- *
- * ネストしたルート要素を共通 `AppLayout`（ヘッダー・AI ドック）でラップするレイアウトルート。
- */
 function AppShellRoute() {
   return (
     <AppLayout>
@@ -139,10 +101,6 @@ function AppShellRoute() {
   );
 }
 
-/**
- * Root app component. Sets up providers and route tree.
- * ルートアプリコンポーネント。プロバイダーとルートを構成する。
- */
 const App = (): JSX.Element => (
   <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
     <QueryClientProvider client={queryClient}>

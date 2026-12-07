@@ -3,28 +3,10 @@ import { NodeViewWrapper, NodeViewContent, type NodeViewProps } from "@tiptap/re
 import { Copy, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-/**
- *
- */
-export /**
- *
- */
-const CodeBlockWithCopyNodeView: React.FC<NodeViewProps> = ({ node }) => {
-  /**
-   *
-   */
+export const CodeBlockWithCopyNodeView: React.FC<NodeViewProps> = ({ node }) => {
   const { t } = useTranslation();
-  /**
-   *
-   */
   const preRef = useRef<HTMLPreElement>(null);
-  /**
-   *
-   */
   const [copied, setCopied] = useState(false);
-  /**
-   *
-   */
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -34,13 +16,7 @@ const CodeBlockWithCopyNodeView: React.FC<NodeViewProps> = ({ node }) => {
     [],
   );
 
-  /**
-   *
-   */
   const handleCopy = async () => {
-    /**
-     *
-     */
     const text = preRef.current?.textContent ?? "";
     if (!text) return;
     try {
@@ -53,9 +29,6 @@ const CodeBlockWithCopyNodeView: React.FC<NodeViewProps> = ({ node }) => {
     }
   };
 
-  /**
-   *
-   */
   const language = (node.attrs.language as string) ?? "";
 
   return (

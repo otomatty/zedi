@@ -4,18 +4,7 @@ import { BookOpen } from "lucide-react";
 import { Button } from "@zedi/ui";
 import Container from "@/components/layout/Container";
 
-/**
- * 公式ノート「Zedi の使い方」のプレースホルダーページ。
- * Official guide note placeholder page.
- *
- * ウェルカムページから `/notes/official-guide` へリンクしても 404 にならない
- * よう、プレースホルダーを提供する。公式ノートの実装は別 PR で差し替える
- * 予定（README を参照）。ロケールは URL の `?lang=` で切り替える。
- *
- * The welcome page links to `/notes/official-guide`; this placeholder keeps
- * those links from 404-ing until the real note ships in a follow-up PR. The
- * locale follows the `?lang=` query parameter.
- */
+/** 公式ノートの実体が入るまで `/notes/official-guide` を 404 にしないためのプレースホルダー。 */
 export default function OfficialGuidePlaceholder() {
   const { t } = useTranslation();
 

@@ -16,9 +16,6 @@ type Props = Pick<
   | "isTesting"
 >;
 
-/**
- *
- */
 export function ExternalStorageProviderSelect({
   useExternalStorageEffective,
   effectiveProvider,
@@ -27,9 +24,6 @@ export function ExternalStorageProviderSelect({
   isSaving,
   isTesting,
 }: Props) {
-  /**
-   *
-   */
   const { t } = useTranslation();
   if (!useExternalStorageEffective) return null;
   return (
