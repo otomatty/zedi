@@ -150,7 +150,7 @@ On the final build, which also writes every update to IndexedDB, two runs gave 6
 ### Offline (PWA)
 
 18. **A hand-written 1.6 KB service worker is enough; no Workbox needed.** The trap: a module shared with the app becomes a separate chunk that a classic service worker cannot import, so the build checks for it (the app clears caches by name prefix instead of importing the constant).
-19. **With Static Assets' SPA fallback, `/index.html` is not the app shell.** The default HTML handling redirects it to `/`, which here is the Worker's SSR page. The service worker caches `/notes` (any SPA route) as the shell instead.
+19. **With Static Assets' SPA fallback, `/index.html` is not the app shell.** The default HTML handling redirects it to `/`, which here is the Worker's root route (a redirect to `/notes`). The service worker caches `/notes` (any SPA route) as the shell instead.
 20. **Client-generated ids keep offline creation simple**: one code path online and offline, an idempotent server insert, and the room connects only once the page exists. Y.js handles the content, so there is no conflict logic for page bodies.
 21. **TanStack Query pauses queries while the browser reports offline**; `networkMode: "offlineFirst"` lets them run so the service worker can answer from its cache.
 22. **The provider only reports a disconnect after it has connected once**, so the editor's offline label also follows `navigator.onLine`.

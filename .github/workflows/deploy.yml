@@ -108,9 +108,11 @@ jobs:
       # Environment の APP_URL があるときだけ確認する。公開ホスト名が付くまではスキップする。
       # staging は Worker 内の門番で守る。Secret STAGING_GATE_SECRET があれば x-staging-gate を付ける。
       # 本番には登録しないので、本番ではヘッダーを付けない。
+      # `/` は `/notes` へリダイレクトするので、--location で追って最終応答が 200 であることを確かめる。
       # Run only when the environment has an APP_URL. Until there is a hostname, this step is skipped.
       # Staging is protected by the in-Worker gate. Send x-staging-gate when STAGING_GATE_SECRET is set.
       # Production does not register that secret, so the header is omitted there.
+      # `/` redirects to `/notes`, so --location follows it and checks that the final response is 200.
       - name: Smoke check
         if: vars.APP_URL != ''
         env:
@@ -118,7 +120,7 @@ jobs:
           STAGING_GATE_SECRET: ${{ secrets.STAGING_GATE_SECRET }}
         run: |
           set -euo pipefail
-          args=(--silent --show-error --max-time 30 --retry 3 --retry-delay 5 --output /dev/null --write-out '%{http_code}')
+          args=(--silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 --output /dev/null --write-out '%{http_code}')
           if [ -n "${STAGING_GATE_SECRET:-}" ]; then
             args+=(--header "x-staging-gate: ${STAGING_GATE_SECRET}")
           fi

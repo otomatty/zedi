@@ -4,7 +4,6 @@ import { getAuth, googleConfigured } from "./auth";
 import { decodeCursor, encodeCursor } from "./db/cursor";
 import { buildSearchPlan } from "./db/searchPlan";
 import { isDevelopment, type Env } from "./env";
-import { Landing } from "./landing";
 import { createSseStream, mockMarkdownTokens, mockTokens } from "./mockStream";
 import { secondFactorRoutes } from "./secondFactor/routes";
 import { currentSession } from "./secondFactor/session";
@@ -113,7 +112,7 @@ export function createApp({
 }: { routeRealtime?: RealtimeRouter } = {}): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
-  app.get("/", (c) => c.html(`<!DOCTYPE html>${(<Landing />).toString()}`));
+  app.get("/", (c) => c.redirect("/notes", 302));
   // Better Auth. A session that has passed only Google may finish signing in, read itself or
   // sign out; its account endpoints (sessions, linked accounts, profile) wait for the second
   // factor. Once its ten minutes are up it is gone everywhere, get-session included.

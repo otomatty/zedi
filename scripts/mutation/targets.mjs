@@ -16,7 +16,6 @@ export const INTEGRATION_ONLY = [
   "src/worker/db/d1Schema.ts",
   "src/worker/db/schema.ts",
   "src/worker/index.ts",
-  "src/worker/landing.tsx",
   "src/worker/pageRoom.ts",
   "src/worker/realtime/authorize.ts",
   "src/worker/secondFactor/context.ts",
