@@ -72,19 +72,53 @@ try {
     assert.equal((await apiFrom(page, "/api/me")).status, 401);
   });
 
-  await check("the sign-in introduction adapts at 900px and 640px", async () => {
+  await check("the sign-in introduction grows a canvas scene from 900px", async () => {
     const viewport = page.viewportSize();
-    const headline = page.getByText(/書いたものが、/);
-    const illustration = page.locator(".auth-illustration");
     try {
       await page.setViewportSize({ width: 900, height: 800 });
-      await headline.waitFor();
-      await illustration.waitFor();
+      await page.reload();
+      const canvas = page.locator(".auth-network canvas");
+      await canvas.waitFor();
+      assert.equal(await canvas.count(), 1);
+      assert.equal(await page.locator(".auth-network svg").count(), 0);
+      const scenePixels = () =>
+        canvas.evaluate((element) => {
+          const ctx = element.getContext("2d");
+          const paper = document.createElement("canvas").getContext("2d");
+          if (!ctx || !paper || !element.width || !element.height) {
+            throw new Error("The scene canvas has no drawable area");
+          }
+          paper.fillStyle = getComputedStyle(element).getPropertyValue("--paper").trim();
+          paper.fillRect(0, 0, 1, 1);
+          const baseline = paper.getImageData(0, 0, 1, 1).data;
+          const pixels = ctx.getImageData(0, 0, element.width, element.height).data;
+          let changed = 0;
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (
+              pixels[i + 3] === 255 &&
+              (pixels[i] !== baseline[0] ||
+                pixels[i + 1] !== baseline[1] ||
+                pixels[i + 2] !== baseline[2])
+            )
+              changed++;
+          }
+          return changed;
+        });
+      await page.waitForTimeout(1000);
+      const early = await scenePixels();
+      assert.ok(early > 0, "the opening frame contains visible dots");
+      // The scene fades out from 10 s of its 12 s cycle, so poll for the grown state
+      // instead of sampling once at a fixed time (a slow run would catch the fade).
+      let overview = early;
+      for (let waited = 0; waited < 30000 && !(overview > early * 4); waited += 250) {
+        await page.waitForTimeout(250);
+        overview = await scenePixels();
+      }
+      assert.ok(overview > early * 4, `scene coverage grew from ${early} to ${overview} pixels`);
+      assert.equal(await page.getByText(/書いたものが、/).count(), 0);
+      assert.equal(await page.getByText(/2 つの鍵/).count(), 0);
       await page.setViewportSize({ width: 899, height: 800 });
-      await illustration.waitFor({ state: "hidden" });
-      assert.ok(await headline.isVisible());
-      await page.setViewportSize({ width: 640, height: 800 });
-      await headline.waitFor({ state: "hidden" });
+      await page.locator(".auth-intro").waitFor({ state: "hidden" });
       assert.ok(await page.getByTestId("sign-in-test-idp").isVisible());
     } finally {
       await page.setViewportSize(viewport);
