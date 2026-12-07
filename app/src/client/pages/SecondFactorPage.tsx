@@ -161,7 +161,13 @@ export function SecondFactorPage({
   return (
     <AuthLayout step="verify">
       <h1>2 段階目の確認</h1>
-      {view.kind === "loading" && <p class="muted">読み込み中…</p>}
+      {view.kind === "loading" && (
+        <div class="factor-skeleton" role="status" aria-label="読み込み中">
+          <span />
+          <span />
+          <span />
+        </div>
+      )}
       {view.kind === "loadFailed" && (
         <p role="alert">
           確認の方法を読み込めませんでした。{" "}
@@ -239,9 +245,11 @@ export function SecondFactorPage({
         />
       )}
       {error && <p role="alert">{error}</p>}
-      <Button variant="ghost" onClick={() => void signOut()}>
-        サインアウト
-      </Button>
+      <div class="auth-signout">
+        <Button variant="ghost" onClick={() => void signOut()}>
+          サインアウト
+        </Button>
+      </div>
     </AuthLayout>
   );
 }

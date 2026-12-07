@@ -38,23 +38,30 @@ describe("AuthLayout", () => {
     );
   });
 
-  it("renders the Zedi introduction and the supplied step content", () => {
-    const container = document.createElement("div");
-    render(
-      <AuthLayout step="google">
-        <button type="button">Google で続ける</button>
-      </AuthLayout>,
-      container,
-    );
+  it.each(["google", "verify", "notes"] as const)(
+    "shows the logo and the network, and no text, on the left in %s",
+    (step) => {
+      const container = document.createElement("div");
+      render(
+        <AuthLayout step={step}>
+          <button type="button">Google で続ける</button>
+        </AuthLayout>,
+        container,
+      );
 
-    expect(getByText(container, "Zedi").textContent).toBe("Zedi");
-    expect(getByText(container, /書いたものが、\s*つながっていく。/).textContent).toMatch(
-      /書いたものが、\s*つながっていく。/,
-    );
-    expect(getByText(container, "[リンク]").textContent).toBe("[リンク]");
-    expect(container.querySelector(".auth-illustration")?.getAttribute("aria-hidden")).toBe("true");
-    expect(getByRole(container, "button", { name: "Google で続ける" }).textContent).toBe(
-      "Google で続ける",
-    );
-  });
+      const intro = container.querySelector(".auth-intro");
+      if (!intro) throw new Error("no introduction");
+      expect(intro.querySelector(".auth-brand")?.textContent).toBe("Zedi");
+      expect(intro.querySelector(".auth-network")?.getAttribute("aria-hidden")).toBe("true");
+      // Only the logo carries text; the network draws pictures.
+      expect(intro.textContent).toBe("Zedi");
+      expect(container.textContent).not.toContain("書いたものが");
+      expect(container.textContent).not.toContain("2 つの鍵");
+      expect(container.textContent).not.toContain("[リンク]");
+      expect(intro.querySelector(".auth-headline, .auth-lead")).toBeNull();
+      expect(getByRole(container, "button", { name: "Google で続ける" }).textContent).toBe(
+        "Google で続ける",
+      );
+    },
+  );
 });

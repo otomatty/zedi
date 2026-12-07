@@ -75,4 +75,23 @@ describe("SignInPage", () => {
     expect((await findByRole(container, "alert")).textContent).toContain("開始できませんでした");
     expect((button as HTMLButtonElement).disabled).toBe(false);
   });
+
+  it("keeps the Google button name and shows a short hint chip instead of a paragraph", async () => {
+    const { container } = mount({ google: true, testIdp: false });
+    const button = await findByRole(container, "button", { name: "Google で続ける" });
+    expect(button.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    const hint = container.querySelector(".auth-hint");
+    expect(hint?.textContent).toContain("はじめてでも同じボタンで登録");
+    expect(container.textContent).not.toContain("はじめての方も");
+  });
+
+  it("labels the test IdP as for development only where it is enabled", async () => {
+    const withIdp = mount({ google: true, testIdp: true });
+    await findByRole(withIdp.container, "button", { name: "テスト用 IdP でサインイン" });
+    expect(withIdp.container.textContent).toContain("開発用");
+
+    const without = mount({ google: true, testIdp: false });
+    await findByRole(without.container, "button", { name: "Google で続ける" });
+    expect(without.container.textContent).not.toContain("開発用");
+  });
 });
