@@ -4,17 +4,14 @@ import { describe, expect, it } from "vitest";
 
 const clientRoot = import.meta.dirname;
 
-/** Reads a file under `src/client` as text. */
 function read(file: string): string {
   return readFileSync(join(clientRoot, file), "utf8");
 }
 
-/** Returns the value of a custom property declared in the CSS text. */
 function customProperty(css: string, name: string): string | undefined {
   return new RegExp(`${name}:\\s*([^;]+);`).exec(css)?.[1]?.trim();
 }
 
-/** Lists every .css file below a directory (relative to `src/client`). */
 function listCss(dir = ""): string[] {
   return readdirSync(join(clientRoot, dir), { withFileTypes: true }).flatMap((entry) => {
     const rel = join(dir, entry.name);
