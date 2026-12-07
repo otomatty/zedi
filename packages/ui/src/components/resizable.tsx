@@ -8,9 +8,6 @@ type ResizablePanelGroupProps = Omit<React.ComponentProps<typeof Group>, "orient
   direction?: "horizontal" | "vertical";
 };
 
-/**
- *
- */
 const ResizablePanelGroup = ({
   className,
   direction = "horizontal",
@@ -25,9 +22,6 @@ type ResizableHandleProps = React.ComponentProps<typeof Separator> & {
   withHandle?: boolean;
 };
 
-/**
- *
- */
 const ResizableHandle = ({ withHandle, className, ...props }: ResizableHandleProps) => (
   <Separator
     className={cn(

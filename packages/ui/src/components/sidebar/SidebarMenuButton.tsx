@@ -7,10 +7,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip";
 import { useSidebar } from "./useSidebar";
 import { sidebarMenuButtonVariants } from "./sidebarMenuButtonVariants";
 
-/**
- * Menu row button with optional tooltip when the sidebar is collapsed.
- * サイドバー折りたたみ時用ツールチップ付きのメニュー行ボタン。
- */
 const SidebarMenuButton = React.forwardRef<
   HTMLButtonElement,
   React.ComponentProps<"button"> & {

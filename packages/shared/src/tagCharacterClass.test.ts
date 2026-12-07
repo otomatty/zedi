@@ -1,12 +1,3 @@
-/**
- * `TAG_NAME_CHAR_CLASS` の最低限のスペックテスト。文字列リテラル仕様（正規表現
- * の文字クラス内側のみ、グローバル/アンカー無し）と、組み立てた正規表現が
- * 期待通りの字種を受理／拒否することを確認する。
- *
- * Lock down the minimum contract for `TAG_NAME_CHAR_CLASS`: it is the inner
- * contents of a regex character class (no flags, no anchors), and a regex
- * built from it accepts/rejects the documented script families.
- */
 import { describe, it, expect } from "vitest";
 
 import { TAG_NAME_CHAR_CLASS } from "./tagCharacterClass.js";

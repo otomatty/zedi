@@ -1,10 +1,3 @@
-/**
- * use-toast のテスト。
- * - reducer の state 遷移（ADD / UPDATE / DISMISS / REMOVE）
- * - useToast フックの subscription / dispatch 経路
- *
- * Tests for the use-toast module.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { reducer, toast, useToast } from "./use-toast";

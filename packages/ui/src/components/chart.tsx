@@ -7,9 +7,6 @@ import { cn } from "../lib/utils";
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
 
-/**
- *
- */
 export type ChartConfig = {
   [k in string]: {
     label?: React.ReactNode;
@@ -65,9 +62,6 @@ const ChartContainer = React.forwardRef<
 });
 ChartContainer.displayName = "Chart";
 
-/**
- *
- */
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(([_, config]) => config.theme || config.color);
 
@@ -99,10 +93,6 @@ ${colorConfig
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
-/**
- * Extra props for shadcn-style chart tooltip (Recharts 3 passes {@link TooltipContentProps} to custom content).
- * shadcn 風チャート用の追加プロップ（Recharts 3 ではカスタム content に TooltipContentProps が渡る）。
- */
 type ChartTooltipContentExtra = {
   hideLabel?: boolean;
   hideIndicator?: boolean;
