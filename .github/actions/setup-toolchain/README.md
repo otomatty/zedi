@@ -39,8 +39,7 @@ callers should wrap `actions/checkout` with `Wandalen/wretry.action@v3`
 | `action.yml`    | composite action 定義 / composite action definition    |
 | `README.md`     | 使用方法・引数の文書化 / usage and input documentation |
 
-呼び出し元 / called from: `.github/workflows/ci.yml`,
-`.github/workflows/nightly-mutation.yml`.
+呼び出し元 / called from: `.github/workflows/ci.yml`.
 
 ---
 

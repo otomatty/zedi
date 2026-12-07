@@ -175,8 +175,7 @@ bun run test        # unit tests + workerd integration tests
 bun run typecheck
 bun run smoke       # browser smoke test (build first)
 
-# Mutation testing (full scope and changed files)
-bun run test:mutation
+# Mutation testing (changed implementations and the implementations of changed tests)
 bun run test:mutation:changed
 ```
 

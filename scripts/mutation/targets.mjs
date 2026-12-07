@@ -51,25 +51,97 @@ export function isMutationTarget(appPath) {
 }
 
 /**
+ * @typedef {{ status: string, similarity: number | null, path: string, oldPath: string | null }} NameStatusEntry
+ */
+
+/**
+ * `git diff --name-status -z -M` の出力を読む。R と C だけパスが 2 つ続く。
+ * @param {string} output
+ * @returns {NameStatusEntry[]}
+ */
+export function parseNameStatus(output) {
+  const tokens = output.split("\0").filter(Boolean);
+  const entries = [];
+  for (let i = 0; i < tokens.length;) {
+    const [, status, digits] = /^([A-Z])(\d*)$/.exec(tokens[i++]) ?? [];
+    if (!status) continue;
+    const similarity = digits ? Number(digits) : null;
+    if (status === "R" || status === "C") {
+      entries.push({ status, similarity, oldPath: tokens[i++], path: tokens[i++] });
+    } else {
+      entries.push({ status, similarity, oldPath: null, path: tokens[i++] });
+    }
+  }
+  return entries;
+}
+
+/**
+ * 中身が変わったファイルのパス。中身が同じ名前変更・移動と削除は含めない。
+ * @param {NameStatusEntry[]} entries
+ * @returns {string[]}
+ */
+export function changedContentPaths(entries) {
+  return entries
+    .filter(({ status, similarity }) => {
+      if (status === "A" || status === "M" || status === "C") return true;
+      return status === "R" && similarity !== 100;
+    })
+    .map(({ path }) => path);
+}
+
+/**
+ * テストファイルが対応する実装ファイルの候補。
+ * workerd の統合テストは Stryker が実行できないので対応先を持たない。
+ * @param {string} testPath
+ * @returns {string[]}
+ */
+export function counterpartCandidates(testPath) {
+  if (!testPath.startsWith("src/") || !/\.test\.tsx?$/.test(testPath)) return [];
+  if (testPath.startsWith("src/worker/integration/") || /\.worker\.test\.tsx?$/.test(testPath)) {
+    return [];
+  }
+  const slash = testPath.lastIndexOf("/");
+  const dir = testPath.slice(0, slash + 1);
+  const base = testPath.slice(slash + 1).split(".")[0];
+  return [`${dir}${base}.ts`, `${dir}${base}.tsx`];
+}
+
+/**
+ * 変わったテストの対応先のうち、実在するもの。
+ * @param {string[]} repoPaths
+ * @param {(path: string) => boolean} exists
+ * @returns {string[]}
+ */
+function existingCounterparts(repoPaths, exists) {
+  return repoPaths.flatMap(counterpartCandidates).filter(exists);
+}
+
+/**
  * @param {string[]} repoPaths
  * @returns {string[]}
  */
-function selectAppPaths(repoPaths) {
+function uniqueSorted(repoPaths) {
   return [...new Set(repoPaths)].sort();
 }
 
 /**
- * @param {string[]} repoPaths
+ * @param {string[]} contentPaths 中身が変わったファイル
+ * @param {(path: string) => boolean} exists
  * @returns {string[]}
  */
-export function selectChangedTargets(repoPaths) {
-  return selectAppPaths(repoPaths).filter(isMutationTarget);
+export function selectChangedTargets(contentPaths, exists) {
+  return uniqueSorted([...contentPaths, ...existingCounterparts(contentPaths, exists)]).filter(
+    isMutationTarget,
+  );
 }
 
 /**
- * @param {string[]} repoPaths
+ * @param {string[]} contentPaths 中身が変わったファイル
+ * @param {(path: string) => boolean} [exists]
  * @returns {string[]}
  */
-export function selectSkippedIntegrationOnly(repoPaths) {
-  return selectAppPaths(repoPaths).filter((path) => INTEGRATION_ONLY.includes(path));
+export function selectSkippedIntegrationOnly(contentPaths, exists = () => true) {
+  return uniqueSorted([...contentPaths, ...existingCounterparts(contentPaths, exists)]).filter(
+    (path) => INTEGRATION_ONLY.includes(path),
+  );
 }

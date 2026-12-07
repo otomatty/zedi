@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   INTEGRATION_ONLY,
   TYPE_ONLY,
+  changedContentPaths,
+  counterpartCandidates,
   isMutationTarget,
+  parseNameStatus,
   selectChangedTargets,
   selectSkippedIntegrationOnly,
 } from "./targets.mjs";
@@ -76,8 +79,104 @@ describe("isMutationTarget", () => {
   });
 });
 
+// git diff --name-status -z -M の解釈 / Parsing name-status output
+describe("parseNameStatus", () => {
+  it("reads status, similarity and paths, including renames with two paths", () => {
+    const out = [
+      "M",
+      "a.ts",
+      "A",
+      "b.ts",
+      "R095",
+      "old.ts",
+      "new.ts",
+      "D",
+      "c.ts",
+      "R100",
+      "x",
+      "y",
+    ];
+    expect(parseNameStatus(out.join("\0") + "\0")).toEqual([
+      { status: "M", similarity: null, path: "a.ts", oldPath: null },
+      { status: "A", similarity: null, path: "b.ts", oldPath: null },
+      { status: "R", similarity: 95, path: "new.ts", oldPath: "old.ts" },
+      { status: "D", similarity: null, path: "c.ts", oldPath: null },
+      { status: "R", similarity: 100, path: "y", oldPath: "x" },
+    ]);
+  });
+
+  it("returns an empty list for empty output", () => {
+    expect(parseNameStatus("")).toEqual([]);
+  });
+
+  it("reads copies with a similarity", () => {
+    expect(parseNameStatus("C075\0a.ts\0b.ts\0")).toEqual([
+      { status: "C", similarity: 75, path: "b.ts", oldPath: "a.ts" },
+    ]);
+  });
+});
+
+describe("changedContentPaths", () => {
+  const entry = (status, path, similarity = null) => ({ status, similarity, path, oldPath: null });
+
+  it("keeps added, modified and copied files", () => {
+    expect(changedContentPaths([entry("A", "a"), entry("M", "m"), entry("C", "c", 100)])).toEqual([
+      "a",
+      "m",
+      "c",
+    ]);
+  });
+
+  it("keeps renames below 100% similarity at the destination path", () => {
+    expect(changedContentPaths([entry("R", "new", 99)])).toEqual(["new"]);
+  });
+
+  it("drops pure renames, deletions and type changes", () => {
+    expect(
+      changedContentPaths([entry("R", "new", 100), entry("D", "gone"), entry("T", "t")]),
+    ).toEqual([]);
+  });
+});
+
+// テストと実装の対応 / Test to implementation mapping
+describe("counterpartCandidates", () => {
+  it.each([
+    [
+      "src/client/ui/AuthNetwork.behavior.test.tsx",
+      ["src/client/ui/AuthNetwork.ts", "src/client/ui/AuthNetwork.tsx"],
+    ],
+    [
+      "src/worker/stagingGate/token.node.test.ts",
+      ["src/worker/stagingGate/token.ts", "src/worker/stagingGate/token.tsx"],
+    ],
+    ["src/client/lib/outbox.test.ts", ["src/client/lib/outbox.ts", "src/client/lib/outbox.tsx"]],
+  ])("maps %s", (path, expected) => {
+    expect(counterpartCandidates(path)).toEqual(expected);
+  });
+
+  it.each([
+    "src/client/lib/outbox.ts",
+    "src/worker/services/pages.worker.test.ts",
+    "src/worker/integration/pages.test.ts",
+    "scripts/mutation/targets.test.mjs",
+    "README.md",
+  ])("returns nothing for %s", (path) => {
+    expect(counterpartCandidates(path)).toEqual([]);
+  });
+});
+
 // Selection from Git paths / Git のパスからの抽出
 describe("changed file selection", () => {
+  const files = new Set([
+    "src/client/lib/outbox.ts",
+    "src/client/ui/SearchPalette.tsx",
+    "src/client/ui/AuthNetwork.tsx",
+    "src/worker/stagingGate/token.ts",
+    "src/worker/services/pages.ts",
+    "src/worker/app.tsx",
+    "src/worker/index.ts",
+  ]);
+  const exists = (path) => files.has(path);
   const changed = [
     "src/worker/services/pages.ts",
     "admin/src/x.ts",
@@ -93,10 +192,47 @@ describe("changed file selection", () => {
   ];
 
   it("returns unique repository-relative mutation targets in ascending order", () => {
-    expect(selectChangedTargets(changed)).toEqual([
+    expect(selectChangedTargets(changed, exists)).toEqual([
       "src/client/lib/outbox.ts",
       "src/client/ui/SearchPalette.tsx",
     ]);
+  });
+
+  it("selects the implementation of a changed test", () => {
+    expect(selectChangedTargets(["src/client/lib/outbox.test.ts"], exists)).toEqual([
+      "src/client/lib/outbox.ts",
+    ]);
+    expect(selectChangedTargets(["src/client/ui/AuthNetwork.behavior.test.tsx"], exists)).toEqual([
+      "src/client/ui/AuthNetwork.tsx",
+    ]);
+    expect(selectChangedTargets(["src/worker/stagingGate/token.node.test.ts"], exists)).toEqual([
+      "src/worker/stagingGate/token.ts",
+    ]);
+  });
+
+  it("selects nothing for a test without an existing implementation", () => {
+    expect(selectChangedTargets(["src/worker/wranglerConfig.node.test.ts"], exists)).toEqual([]);
+  });
+
+  it("selects nothing for worker integration tests", () => {
+    expect(
+      selectChangedTargets(
+        ["src/worker/services/pages.worker.test.ts", "src/worker/integration/outbox.test.ts"],
+        exists,
+      ),
+    ).toEqual([]);
+  });
+
+  it("selects nothing when the counterpart is integration-only or type-only", () => {
+    expect(
+      selectChangedTargets(["src/worker/app.test.tsx", "src/shared/types.test.ts"], exists),
+    ).toEqual([]);
+  });
+
+  it("deduplicates an implementation and its test changed together", () => {
+    expect(
+      selectChangedTargets(["src/client/lib/outbox.test.ts", "src/client/lib/outbox.ts"], exists),
+    ).toEqual(["src/client/lib/outbox.ts"]);
   });
 
   it("returns only changed paths from the integration-only list", () => {
@@ -106,13 +242,22 @@ describe("changed file selection", () => {
     ]);
   });
 
+  it("lists integration-only counterparts of changed tests as skipped", () => {
+    expect(
+      selectSkippedIntegrationOnly(
+        ["src/worker/index.test.ts", "src/worker/services/pages.node.test.ts"],
+        exists,
+      ),
+    ).toEqual(["src/worker/index.ts", "src/worker/services/pages.ts"]);
+  });
+
   it("returns empty lists when there are no applicable changes", () => {
-    expect(selectChangedTargets(["README.md"])).toEqual([]);
-    expect(selectSkippedIntegrationOnly(["README.md"])).toEqual([]);
+    expect(selectChangedTargets(["README.md"], exists)).toEqual([]);
+    expect(selectSkippedIntegrationOnly(["README.md"], exists)).toEqual([]);
   });
 
   it("returns no mutation targets when only the shared types changed", () => {
-    expect(selectChangedTargets(["src/shared/types.ts"])).toEqual([]);
+    expect(selectChangedTargets(["src/shared/types.ts"], exists)).toEqual([]);
   });
 });
 

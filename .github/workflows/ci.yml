@@ -42,10 +42,10 @@ jobs:
 
   # PR で変わった src/ のファイルだけを Mutation の対象とし、スコアで失敗させず Summary に結果を出す（#1159）。
   # 判定には単体テストを使う。Stryker は workerd の統合テストを実行できない。
-  # main への push では実行せず、全体は nightly-mutation.yml で毎週確認する。
+  # 変えたテストの対応先の実装も含める。main への push では実行せず、全体実行はしない。
   # Run mutation tests on changed src/ files in PRs and report scores in the Summary without a score gate (#1159).
   # Stryker uses unit tests only because it cannot run workerd integration tests.
-  # Skip pushes to main. The weekly nightly-mutation.yml workflow covers the full scope.
+  # Include the implementations of changed tests. Skip pushes to main; there is no full run.
   app-mutation:
     name: App — mutation (changed files)
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
