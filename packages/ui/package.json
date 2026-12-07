@@ -51,14 +51,14 @@
     "cmdk": "^1.1.1",
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.5.0",
-    "lucide-react": "^1.81.0",
+    "lucide-react": "^1.87.0",
     "next-themes": "^0.4.6",
     "react-day-picker": "^10.0.2",
     "react-hook-form": "^7.92.0",
-    "react-resizable-panels": "^4.24.3",
-    "recharts": "^3.11.1",
+    "react-resizable-panels": "^4.27.0",
+    "recharts": "^3.11.3",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.7.1",
+    "tailwind-merge": "^3.7.3",
     "tailwindcss-animate": "^1.0.7",
     "vaul": "^1.1.2"
   }
