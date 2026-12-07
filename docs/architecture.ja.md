@@ -148,6 +148,9 @@ bun run db:migrate    # ローカル D1 にマイグレーションを適用
 bun run dev:worker    # アプリとテスト用 IdP を wrangler dev で起動（パスキーは http://localhost:8787 で）
 bun run smoke         # 空の D1 でサインインからサインアウトまでをブラウザで確認（build 済みが前提）
 bun run bundle:report # バンドルサイズ → results/bundle.json
+# 0006 が埋めた title_key をアプリと同じ正規化で作り直す（#1220）。0006 より前のページがある環境で
+# 一度実行する。先に --dry-run で確かめる。何度実行しても同じ結果
+node scripts/repairTitleKeys.mjs --remote --env production --dry-run
 # 確認方法をすべて失った人の 2 段階目を消す（docs/secondFactorRecovery.ja.md）
 node scripts/resetSecondFactor.mjs --email user@example.com --remote --env production --dry-run
 bun run measure       # D1 に 1 万ページを投入して API とブラウザを計測 → results/measurements.json

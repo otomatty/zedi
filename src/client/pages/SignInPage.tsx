@@ -3,6 +3,7 @@ import { useEffect, useState } from "hono/jsx/dom";
 import { AuthLayout } from "../ui/AuthLayout";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { signInReturnPath } from "../lib/returnPath";
 
 export interface SignInOptions {
   google: boolean;
@@ -17,9 +18,9 @@ async function fetchSignInOptions(): Promise<SignInOptions> {
   return (await res.json()) as SignInOptions;
 }
 
-async function startSocialSignIn(provider: Provider): Promise<void> {
+async function startSocialSignIn(provider: Provider, returnTo: string): Promise<void> {
   const { authClient } = await import("../authClient");
-  const { error } = await authClient.signIn.social({ provider, callbackURL: "/notes" });
+  const { error } = await authClient.signIn.social({ provider, callbackURL: returnTo });
   if (error) throw new Error(error.message);
 }
 
@@ -29,7 +30,7 @@ export function SignInPage({
   startSignIn = startSocialSignIn,
 }: {
   loadOptions?: () => Promise<SignInOptions>;
-  startSignIn?: (provider: Provider) => Promise<void>;
+  startSignIn?: (provider: Provider, returnTo: string) => Promise<void>;
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   const [options, setOptions] = useState<SignInOptions | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -52,7 +53,10 @@ export function SignInPage({
     setPending(provider);
     setStartFailed(false);
     try {
-      await startSignIn(provider);
+      await startSignIn(
+        provider,
+        signInReturnPath(window.location.pathname, window.location.search),
+      );
     } catch {
       setStartFailed(true);
       setPending(null);
