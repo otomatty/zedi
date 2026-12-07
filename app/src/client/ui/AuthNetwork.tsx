@@ -19,6 +19,29 @@ function readColors(canvas: HTMLCanvasElement): SceneColors {
   };
 }
 
+/**
+ * 画面の倍率が変わるたびに `onChange` を呼ぶ。戻り値で登録を外す。
+ * Calls `onChange` each time devicePixelRatio changes; the returned function stops watching.
+ */
+function watchPixelRatio(onChange: () => void): () => void {
+  let query: MediaQueryList | undefined;
+  const handle = () => {
+    onChange();
+    listen();
+  };
+  function unlisten() {
+    query?.removeEventListener("change", handle);
+    query = undefined;
+  }
+  function listen() {
+    unlisten();
+    query = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    query.addEventListener("change", handle);
+  }
+  listen();
+  return unlisten;
+}
+
 function runScene(
   canvas: HTMLCanvasElement,
   parent: HTMLElement,
@@ -150,10 +173,12 @@ function runScene(
   observer.observe(parent);
   theme.addEventListener("change", updateTheme);
   motion.addEventListener("change", updateMotion);
+  const stopWatchingDensity = watchPixelRatio(resize);
   resize();
 
   return () => {
     alive = false;
+    stopWatchingDensity();
     clearResizeTimer();
     stop();
     observer.disconnect();

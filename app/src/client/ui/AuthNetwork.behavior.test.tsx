@@ -46,12 +46,15 @@ function setup({ reduced = false, width = 120, height = 80, pixelRatio = 1.5 } =
   const reducedTarget = Object.assign(new EventTarget(), { matches: reduced });
   const themeTarget = Object.assign(new EventTarget(), { matches: false });
   const queries: string[] = [];
+  const resolutionTargets: { query: string; target: EventTarget }[] = [];
   vi.spyOn(window, "matchMedia").mockImplementation((query) => {
     queries.push(query);
     if (query === "(prefers-reduced-motion: reduce)")
       return reducedTarget as unknown as MediaQueryList;
     if (query === "(prefers-color-scheme: dark)") return themeTarget as unknown as MediaQueryList;
-    return Object.assign(new EventTarget(), { matches: false }) as unknown as MediaQueryList;
+    const target = Object.assign(new EventTarget(), { matches: false });
+    if (query.startsWith("(resolution:")) resolutionTargets.push({ query, target });
+    return target as unknown as MediaQueryList;
   });
   const removeTheme = vi.spyOn(themeTarget, "removeEventListener");
   const removeMotion = vi.spyOn(reducedTarget, "removeEventListener");
@@ -121,6 +124,11 @@ function setup({ reduced = false, width = 120, height = 80, pixelRatio = 1.5 } =
     container,
     ctx,
     queries,
+    /** Fire a screen-density change on every live `(resolution: …)` query. */
+    changePixelRatio(next: number) {
+      vi.stubGlobal("devicePixelRatio", next);
+      for (const { target } of [...resolutionTargets]) target.dispatchEvent(new Event("change"));
+    },
     removeTheme,
     removeMotion,
     reducedTarget,
@@ -303,6 +311,25 @@ describe("AuthNetwork resizing, stopping and cleanup", () => {
       expect.anything(),
       120 / 90,
     );
+  });
+
+  it("recreates the canvas when only the screen density changes, every time, until unmount", async () => {
+    const { container, changePixelRatio, unmount } = setup({ width: 120, height: 80 });
+    const canvas = container.querySelector("canvas") as HTMLCanvasElement;
+    expect(canvas.width).toBe(180);
+    changePixelRatio(2);
+    expect(canvas.width).toBe(180);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(canvas.width).toBe(240);
+    expect(canvas.height).toBe(160);
+    changePixelRatio(1);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(canvas.width).toBe(120);
+    expect(canvas.height).toBe(80);
+    unmount();
+    changePixelRatio(2);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(canvas.width).toBe(120);
   });
 
   it("stops playback when either dimension is zero and cancels a waiting rebuild on unmount", async () => {

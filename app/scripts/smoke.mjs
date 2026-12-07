@@ -107,8 +107,13 @@ try {
       await page.waitForTimeout(1000);
       const early = await scenePixels();
       assert.ok(early > 0, "the opening frame contains visible dots");
-      await page.waitForTimeout(7500);
-      const overview = await scenePixels();
+      // The scene fades out from 10 s of its 12 s cycle, so poll for the grown state
+      // instead of sampling once at a fixed time (a slow run would catch the fade).
+      let overview = early;
+      for (let waited = 0; waited < 30000 && !(overview > early * 4); waited += 250) {
+        await page.waitForTimeout(250);
+        overview = await scenePixels();
+      }
       assert.ok(overview > early * 4, `scene coverage grew from ${early} to ${overview} pixels`);
       assert.equal(await page.getByText(/書いたものが、/).count(), 0);
       assert.equal(await page.getByText(/2 つの鍵/).count(), 0);
