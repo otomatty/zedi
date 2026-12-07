@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0](https://github.com/otomatty/zedi/compare/zedi-v0.24.0...zedi-v1.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **app:** require an authenticator app after Google sign-in ([#1160](https://github.com/otomatty/zedi/issues/1160))
+* **app:** magic-link sign-in is gone. Copy .dev.vars.example again for the TEST_IDP_* values, and run the dev Worker with both configs (bun run dev:worker).
+* the old backend (server/*), its Railway and Pages deploys, Terraform and the browser extension with /api/ext are gone. The API, sign-in and collaborative editing now run in the single Worker in app/.
+* there is no desktop build any more. The desktop-only features are gone, and migration 0034 deletes PDF highlights and pdf_local sources.
+
+### Features
+
+* **app:** add note visibility (private, unlisted, public) ([#1211](https://github.com/otomatty/zedi/issues/1211)) ([e111c08](https://github.com/otomatty/zedi/commit/e111c08e65eb2fa7fd9fa5892f03bfa0ca30df4b))
+* **app:** add passkeys as a second factor ([#1161](https://github.com/otomatty/zedi/issues/1161)) ([b69e72d](https://github.com/otomatty/zedi/commit/b69e72da391a3b6f03d450e85a177ec9f9df99b3))
+* **app:** gate staging behind a passphrase in the Worker ([#1225](https://github.com/otomatty/zedi/issues/1225)) ([d769f19](https://github.com/otomatty/zedi/commit/d769f19d17aa1e94b44a2801962b721b920a563b))
+* **app:** manage second-factor methods behind a fresh second step ([#1162](https://github.com/otomatty/zedi/issues/1162)) ([b14d2b9](https://github.com/otomatty/zedi/commit/b14d2b9f9f3055c342483a8fb3f2d2c5787bd87d)), closes [#1156](https://github.com/otomatty/zedi/issues/1156)
+* **app:** rebuild the UI on the paper-and-ink design system ([#1222](https://github.com/otomatty/zedi/issues/1222)) ([b757926](https://github.com/otomatty/zedi/commit/b757926f1ba0aee64264b47f790eb34d9b7bf1b8))
+* **app:** redesign the sign-in screens and draw the left panel as moving node scenes ([#1229](https://github.com/otomatty/zedi/issues/1229)) ([3c8c094](https://github.com/otomatty/zedi/commit/3c8c094c9dc8860f277ca3d6fcbb1d27e42a1996))
+* **app:** require an authenticator app after Google sign-in ([#1160](https://github.com/otomatty/zedi/issues/1160)) ([fc5623c](https://github.com/otomatty/zedi/commit/fc5623c4ecc90fc4837be28ce85af4c377b3a882))
+* **app:** sign in with Google or the test IdP, and drop magic links ([#1158](https://github.com/otomatty/zedi/issues/1158)) ([216c9b2](https://github.com/otomatty/zedi/commit/216c9b2f4e2ca3c4340ed7970391f12150ad2857))
+* remove the old backend, its deploys, Terraform and the browser extension, and start the rebuilt app in app/ ([0102723](https://github.com/otomatty/zedi/commit/0102723709ae8154d5697056b9d8596aafd268c2))
+* remove the Tauri desktop app and add the hono/jsx/dom rebuild PoC ([45ef59d](https://github.com/otomatty/zedi/commit/45ef59d93b1fb231ba2b20f2f796bd4a0beadaeb))
+
+
+### Bug Fixes
+
+* **app:** keep pages another tab queued when the outbox writes ([#1199](https://github.com/otomatty/zedi/issues/1199)) ([63041a0](https://github.com/otomatty/zedi/commit/63041a0e6d74caf527924dd22ebda807f9be86f8))
+* **app:** wait for header re-render in shared-caret smoke check ([#1224](https://github.com/otomatty/zedi/issues/1224)) ([649a1c3](https://github.com/otomatty/zedi/commit/649a1c389e1790c264952e36eef90c94ba7afefd))
+
 ## 0.24.0 (2026-06-14)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->

@@ -1,6 +1,6 @@
 {
   "name": "zedi",
-  "version": "0.24.0",
+  "version": "1.0.0",
   "description": "Zero-Friction Knowledge Network - AIネイティブなナレッジアプリ（単一の Cloudflare Worker: hono/jsx/dom クライアント、Hono API、D1、Durable Objects）",
   "private": true,
   "type": "module",
