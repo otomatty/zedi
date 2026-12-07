@@ -4,7 +4,7 @@ export type PageId = "notes" | "editor" | "new" | "ai" | "security";
 
 // window に触れない定義。サインイン後の戻り先の判定も同じ一覧を使う。
 export const routes: readonly RouteDef<PageId>[] = [
-  // `/` is the Worker's SSR landing page online; offline the cached app shell lands here.
+  // Online, the Worker redirects `/` to `/notes`; offline, the cached app shell lands here.
   { path: "/", value: "notes" },
   { path: "/notes", value: "notes" },
   { path: "/notes/:id", value: "editor" },

@@ -7,7 +7,7 @@ declare const self: ServiceWorkerGlobalScope;
 
 const PRECACHE: string[] = ["__ZEDI_PRECACHE__"];
 const SHELL_CACHE = "zedi-shell-__ZEDI_VERSION__";
-/** SPA のどのルートも index.html を返す（Static Assets の SPA フォールバック）。`/` 自体は SSR のランディング。 */
+/** SPA のどのルートも index.html を返す（Static Assets の SPA フォールバック）。`/` 自体は Worker が `/notes` へリダイレクトする。 */
 const SHELL_URL = "/notes";
 
 async function install() {

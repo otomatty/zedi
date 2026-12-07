@@ -12,7 +12,7 @@ One Cloudflare Worker serves everything (`wrangler.jsonc`). The front end and th
 
 | Path                     | Content                                                                                                                                            | Technology                                                                                                                                                     |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                      | Public page (no JS)                                                                                                                                | Server-rendered with `hono/jsx` on the Worker (`src/worker/landing.tsx`)                                                                                       |
+| `/`                      | Redirects to `/notes` (signed out: sign-in page; signed in: notes list)                                                                            | 302 from the Worker; the SPA decides what to show                                                                                                              |
 | `/api/auth/*`            | Authentication                                                                                                                                     | Better Auth (`better-auth/minimal` + Drizzle adapter + D1). Google sign-in (enabled only when credentials are set); outside production, the test IdP as well   |
 | `/test-idp/authorize`    | The test IdP's sign-in page                                                                                                                        | Forwarded to the test IdP Worker only when the `TEST_IDP` binding exists. Production has no binding, so it answers 404                                         |
 | `/api/*`                 | Page list/create/detail, note visibility (GET and PATCH `/api/notes/:noteId`), note members, full-text search, mock AI streaming (text / Markdown) | Hono (`src/worker/app.tsx`) + D1. Every route requires a session, with per-note authorization                                                                  |
@@ -98,12 +98,12 @@ Two notable in-house parts:
 
 The manifest and icon live in `src/client/public/`. The service worker (`src/client/sw/sw.ts`) is a separate build entry; the build fills in its precache list and cache version (`vite.config.ts`) and fails if `sw.js` would import a shared chunk, so it loads as a classic script.
 
-| Request                                                   | Strategy (`src/client/sw/strategy.ts`)                                                     |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `/assets/*` (hashed build output)                         | Precached at install, cache first                                                          |
-| Page navigations                                          | Network first; offline, the cached app shell (`/` is the SSR page online, the SPA offline) |
-| `/api/me`, `/api/notes/:id/pages`, `/api/pages/:id` (GET) | Network first, keeping the last 200 response; a 401 or 403 deletes the API cache           |
-| Auth, search, AI, realtime, every write, other origins    | Not handled (straight to the network)                                                      |
+| Request                                                   | Strategy (`src/client/sw/strategy.ts`)                                                           |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `/assets/*` (hashed build output)                         | Precached at install, cache first                                                                |
+| Page navigations                                          | Network first; offline, the cached app shell (`/` redirects to `/notes` online, the SPA offline) |
+| `/api/me`, `/api/notes/:id/pages`, `/api/pages/:id` (GET) | Network first, keeping the last 200 response; a 401 or 403 deletes the API cache                 |
+| Auth, search, AI, realtime, every write, other origins    | Not handled (straight to the network)                                                            |
 
 On top of that:
 

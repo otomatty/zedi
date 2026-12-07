@@ -60,6 +60,12 @@ try {
     assert.equal((await apiFrom(page, "/api/me")).status, 401);
   });
 
+  await check("the root redirects a signed-out visitor to the sign-in page", async () => {
+    await page.goto(`${BASE}/`);
+    assert.equal(new URL(page.url()).pathname, "/notes");
+    await page.waitForSelector("[data-testid=sign-in-test-idp]");
+  });
+
   await check("the sign-in introduction grows a canvas scene from 900px", async () => {
     const viewport = page.viewportSize();
     try {
@@ -395,6 +401,15 @@ try {
     await page.goto(`${BASE}/notes`);
     await page.waitForSelector(".z-card");
   });
+
+  await check(
+    "the root opens the notes list for a signed-in user (service worker in control)",
+    async () => {
+      await page.goto(`${BASE}/`);
+      assert.equal(new URL(page.url()).pathname, "/notes");
+      await page.waitForSelector(".z-card");
+    },
+  );
 
   let offlinePageUrl = "";
   await check("offline, the list and a visited page reopen from the device", async () => {

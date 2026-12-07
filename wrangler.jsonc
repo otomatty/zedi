@@ -11,7 +11,7 @@
   "assets": {
     "directory": "./dist/client",
     "not_found_handling": "single-page-application",
-    // `/` is the server-rendered landing page; API and realtime are Worker routes.
+    // `/` is redirected to `/notes` by the Worker; API and realtime are Worker routes.
     "run_worker_first": ["/", "/api/*", "/parties/*", "/test-idp/*"],
   },
   "durable_objects": {
