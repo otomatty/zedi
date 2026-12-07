@@ -35,9 +35,9 @@ Zedi: `overlay: zedi` → [spec-test/references/overlays/zedi.md](spec-test/refe
 ## 使い方（例）
 
 ```
-/test-inventory src/
+/test-inventory app/
 # → project-profile と test-backlog を得る
 
-/spec-test src/lib/validateEmail.ts
+/spec-test app/src/client/lib/excerpt.ts
 # → profile をチャットに貼り付けた状態で P0 を実行
 ```

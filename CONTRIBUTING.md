@@ -47,6 +47,7 @@ bun run init
 
 # Or manually
 bun install
+(cd app && bun install)
 bun run setup:agent-mirrors
 ```
 
@@ -75,10 +76,14 @@ Canonical skills live in `.agents/` (tracked in git). `.claude/` remains local-o
 git remote add upstream https://github.com/otomatty/zedi.git
 ```
 
-### 5. Start the dev server
+### 5. Start the app
 
 ```bash
-bun run dev
+cd app
+cp .dev.vars.example .dev.vars   # skip if `bun run init` already created it
+bun run db:migrate
+bun run build
+bun run dev:worker               # http://localhost:8787
 ```
 
 ---
@@ -120,11 +125,11 @@ bun run dev
 4. **Run tests and quality checks**
 
    ```bash
-   # Unit tests
-   bun run test
+   # App: types, unit and workerd integration tests, build
+   (cd app && bun run typecheck && bun run test && bun run build)
 
-   # E2E tests
-   bun run test:e2e
+   # App: browser smoke test (needs the build above)
+   (cd app && bun run smoke)
 
    # Lint
    bun run lint
@@ -136,10 +141,10 @@ bun run dev
    bun run format:check
    ```
 
-   > **E2E policy (issue #1036):** never use `page.waitForTimeout()` in Playwright specs.
+   > **Smoke test policy (issue #1036):** never use `page.waitForTimeout()` in Playwright scripts.
    > Wait on state instead — `expect(...).toBeVisible()`, `waitForURL`, `waitForRequest` /
-   > `waitForResponse`. Fixed sleeps are the primary source of flaky E2E runs.
-   > （Playwright spec での `page.waitForTimeout()` は新規使用禁止。状態ベースの待機を使うこと。）
+   > `waitForResponse`. Fixed sleeps are the primary source of flaky browser runs.
+   > （Playwright での `page.waitForTimeout()` は新規使用禁止。状態ベースの待機を使うこと。）
 
    > **Note:** [husky](https://typicode.github.io/husky/) + [lint-staged](https://github.com/lint-staged/lint-staged) run lint and format on commit.
    > Commit messages must follow [Conventional Commits](https://www.conventionalcommits.org/) ([commitlint](https://commitlint.js.org/) validates them).
@@ -218,42 +223,41 @@ function getPage(id) {
 }
 ```
 
-### React
+### Components
 
-- Use function components
-- Extract logic into custom hooks
+- The client uses `hono/jsx/dom` function components (no React)
+- Extract logic into `use*` hooks or `lib/` modules
 - Explicit prop types
 
 ```typescript
 // ✅ Good
-interface PageCardProps {
-  page: Page;
-  onClick: (id: string) => void;
+export interface PageCardProps {
+  href: string;
+  title: string;
 }
 
-export function PageCard({ page, onClick }: PageCardProps) {
-  return <div onClick={() => onClick(page.id)}>{page.title}</div>;
+export function PageCard({ href, title }: PageCardProps): JSX.Element {
+  return <a href={href}>{title}</a>;
 }
 ```
 
 ### File layout
 
 ```
-src/
-├── components/
-│   └── feature/
-│       ├── FeatureComponent.tsx
-│       └── FeatureComponent.test.tsx
-├── hooks/
-│   └── useFeature.ts
-└── lib/
-    └── featureUtils.ts
+app/src/
+├── client/
+│   ├── ui/        # Shared components (PascalCase.tsx + tests alongside)
+│   ├── pages/     # One *Page.tsx per route
+│   ├── editor/
+│   └── lib/       # Non-component logic
+├── worker/        # Hono API, Durable Objects, auth, D1
+└── shared/        # Code shared by client and worker
 ```
 
 ### Styling
 
-- Use Tailwind CSS
-- Prefer shadcn/ui components
+- Plain CSS; design tokens live in `app/src/client/styles.css`
+- Reuse the components in `app/src/client/ui/`
 - Keep custom styles minimal
 
 ---

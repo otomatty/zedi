@@ -24,7 +24,7 @@
     - [レビュープロセス](#レビュープロセス)
   - [Coding Standards](#coding-standards)
     - [TypeScript](#typescript)
-    - [React](#react)
+    - [コンポーネント](#コンポーネント)
     - [ファイル構成](#ファイル構成)
     - [スタイリング](#スタイリング)
   - [Commit Message Guidelines](#commit-message-guidelines)
@@ -67,6 +67,7 @@ bun run init
 
 # または手動で
 bun install
+(cd app && bun install)
 bun run setup:agent-mirrors
 ```
 
@@ -95,10 +96,14 @@ bun run setup:agent-mirrors
 git remote add upstream https://github.com/otomatty/zedi.git
 ```
 
-### 5. 開発サーバーを起動
+### 5. アプリを起動
 
 ```bash
-bun run dev
+cd app
+cp .dev.vars.example .dev.vars   # `bun run init` が作成済みなら不要
+bun run db:migrate
+bun run build
+bun run dev:worker               # http://localhost:8787
 ```
 
 ---
@@ -140,11 +145,11 @@ bun run dev
 4. **テストとコード品質チェック**
 
    ```bash
-   # ユニットテスト
-   bun run test
+   # アプリ: 型チェック・単体テスト・workerd の統合テスト・ビルド
+   (cd app && bun run typecheck && bun run test && bun run build)
 
-   # E2E テスト
-   bun run test:e2e
+   # アプリ: ブラウザのスモークテスト（上のビルドが必要）
+   (cd app && bun run smoke)
 
    # Lint
    bun run lint
@@ -233,42 +238,41 @@ function getPage(id) {
 }
 ```
 
-### React
+### コンポーネント
 
-- 関数コンポーネントを使用
-- カスタムフックで ロジックを分離
+- クライアントは `hono/jsx/dom` の関数コンポーネントを使用（React は使わない）
+- ロジックは `use*` フックか `lib/` のモジュールに分離
 - Props には明示的な型定義
 
 ```typescript
 // ✅ Good
-interface PageCardProps {
-  page: Page;
-  onClick: (id: string) => void;
+export interface PageCardProps {
+  href: string;
+  title: string;
 }
 
-export function PageCard({ page, onClick }: PageCardProps) {
-  return <div onClick={() => onClick(page.id)}>{page.title}</div>;
+export function PageCard({ href, title }: PageCardProps): JSX.Element {
+  return <a href={href}>{title}</a>;
 }
 ```
 
 ### ファイル構成
 
 ```
-src/
-├── components/
-│   └── feature/
-│       ├── FeatureComponent.tsx
-│       └── FeatureComponent.test.tsx
-├── hooks/
-│   └── useFeature.ts
-└── lib/
-    └── featureUtils.ts
+app/src/
+├── client/
+│   ├── ui/        # 共有コンポーネント（PascalCase.tsx。テストは同階層）
+│   ├── pages/     # ルートごとに *Page.tsx
+│   ├── editor/
+│   └── lib/       # コンポーネント以外のロジック
+├── worker/        # Hono の API・Durable Objects・認証・D1
+└── shared/        # client と worker の共有コード
 ```
 
 ### スタイリング
 
-- Tailwind CSS を使用
-- shadcn/ui コンポーネントを活用
+- 素の CSS を使用。デザイントークンは `app/src/client/styles.css`
+- `app/src/client/ui/` のコンポーネントを再利用
 - カスタムスタイルは最小限に
 
 ---

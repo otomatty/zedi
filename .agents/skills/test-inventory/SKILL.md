@@ -5,7 +5,7 @@ description: >
   成果物は project-profile と test-backlog。次の spec-test 実行対象を決める入口スキル。
   Analyze untested or lightly tested repos — detect test stack, map gaps, produce prioritized backlog
   for spec-test. Use when starting test adoption, improving coverage strategy, or before /spec-test
-  on a new project. Args - repo root or target directory (optional scope, e.g. src/ or app/).
+  on a new project. Args - repo root or target directory (optional scope, e.g. app/src/worker/).
 ---
 
 # test-inventory — テストギャップ分析
@@ -98,5 +98,5 @@ description: >
 ## 注意事項
 
 - inventory だけでは Mutation は実行しない。
-- 巨大モノリスはスコープ引数で分割（例: `src/lib/` のみ）。
+- 巨大モノリスはスコープ引数で分割（例: `app/src/worker/` のみ）。
 - overlay があるリポジトリ（例: Zedi）は overlay の配置規約を profile にマージする。

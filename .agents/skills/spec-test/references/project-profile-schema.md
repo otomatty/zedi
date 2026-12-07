@@ -39,7 +39,7 @@
 ## spec-test 引数例
 
 ```
-/spec-test src/lib/validateEmail.ts
+/spec-test app/src/client/lib/excerpt.ts
 # profile をチャットに貼り付けたうえで:
 /spec-test app/src/worker/foo.ts
 ```

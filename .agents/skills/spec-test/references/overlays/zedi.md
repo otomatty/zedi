@@ -10,26 +10,23 @@ Rules merged by spec-test / test-inventory when `project_profile.overlay: zedi`.
 
 ## test_placement
 
-| スコープ                       | テスト配置                                                                              | 見本探索                     |
-| ------------------------------ | --------------------------------------------------------------------------------------- | ---------------------------- |
-| `src/`, `packages/*`, `admin/` | 実装と **同階層** colocated（`foo.test.ts`）                                            | 同ディレクトリの `*.test.ts` |
-| `app/`                         | 実装と同階層。workerd 上の統合テストは `*.worker.test.ts`、Node 専用は `*.node.test.ts` | 同ディレクトリ               |
-| E2E                            | `e2e/*.spec.ts`                                                                         | Playwright                   |
+| スコープ | テスト配置                                                                              | 見本探索                     |
+| -------- | --------------------------------------------------------------------------------------- | ---------------------------- |
+| `app/`   | 実装と同階層。workerd 上の統合テストは `*.worker.test.ts`、Node 専用は `*.node.test.ts` | 同ディレクトリの `*.test.ts` |
+| ブラウザ | `app/scripts/smoke.mjs`（`cd app && bun run smoke`）                                    | —                            |
 
 ## コマンド（profile 未設定時のデフォルト）
 
-| スコープ               | test_run_command                                                                        | coverage_command        |
-| ---------------------- | --------------------------------------------------------------------------------------- | ----------------------- |
-| ルート `src/`          | `bunx vitest run <path>`                                                                | `bun run test:coverage` |
-| `admin` / `packages/*` | `bunx vitest run --config <ws>/vitest.config.ts <path>`                                 | 同左 + `--coverage`     |
-| `app/`                 | `cd app && bunx vitest run <path>`（workerd 統合は `--config vitest.config.worker.ts`） | 同左 + `--coverage`     |
-| E2E                    | `bunx playwright test <spec>`                                                           | —                       |
+| スコープ | test_run_command                                                                        | coverage_command    |
+| -------- | --------------------------------------------------------------------------------------- | ------------------- |
+| `app/`   | `cd app && bunx vitest run <path>`（workerd 統合は `--config vitest.config.worker.ts`） | 同左 + `--coverage` |
+| ブラウザ | `cd app && bun run smoke`（先に `bun run build`）                                       | —                   |
 
 ## Mutation
 
 - Stryker の対象は `app/` のみ。差分実行は `cd app && bun run test:mutation:changed`。
 - スコープ確認は `cd app && bun run test:mutation:changed:list`。
-- 対象外の `INTEGRATION_ONLY`（`app/scripts/mutation/targets.mjs`）と `src/`・`admin/`・`packages/*` は `verification_level: B`（coverage + §5）。
+- 対象外の `INTEGRATION_ONLY`（`app/scripts/mutation/targets.mjs`）は `verification_level: B`（統合テストかスモークテスト + §5）。
 
 ## モックヘルパー（example 探索キーワード）
 

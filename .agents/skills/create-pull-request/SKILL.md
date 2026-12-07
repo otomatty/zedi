@@ -115,7 +115,7 @@ Run before pushing:
 ```bash
 bun run lint
 bun run format:check
-bun run test:run
+(cd app && bun run typecheck && bun run test)
 ```
 
 If any command fails, fix the issues and amend or add a commit, then re-run until all pass.
@@ -131,15 +131,15 @@ Using the investigation results, fill in the PR template. Follow these rules:
 
 ### 変更点 (Changes)
 
-- Group changes by area (e.g., `admin/`, `app/`, `.github/`).（ローカル専用の `docs/` はコミットに含まれないため PR の変更一覧には通常出ない）
+- Group changes by area (e.g., `app/src/client`, `app/src/worker`, `.github/`).（ローカル専用の `docs/` はコミットに含まれないため PR の変更一覧には通常出ない）
 - Each group: 1-line heading + bullet list of key changes.
 - For large PRs (>30 files), use a table format:
 
 ```markdown
-| 領域     | 主な変更                             |
-| -------- | ------------------------------------ |
-| `admin/` | 管理画面UI、認証ガード、AIモデル管理 |
-| `app/`   | admin用ミドルウェア、ロール追加      |
+| 領域              | 主な変更                     |
+| ----------------- | ---------------------------- |
+| `app/src/client/` | 共有コンポーネント、設定画面 |
+| `app/src/worker/` | 認可ミドルウェア、ロール追加 |
 ```
 
 ### 変更の種類 (Change type)
@@ -157,7 +157,7 @@ Using the investigation results, fill in the PR template. Follow these rules:
 
 ### スクリーンショット
 
-- If UI changes exist (files in `admin/src/pages/`, `src/components/`, etc.), note that screenshots should be added.
+- If UI changes exist (files in `app/src/client/pages/`, `app/src/client/ui/`, etc.), note that screenshots should be added.
 
 ### 関連 Issue
 

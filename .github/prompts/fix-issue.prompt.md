@@ -26,7 +26,7 @@ argument-hint: "イシュー番号または .github/issues/ のファイル名"
 
 4. **検証**
    - `bun run lint` で Lint エラーがないことを確認
-   - `bun run test:run` で既存テストがパスすることを確認
+   - `(cd app && bun run test)` で既存テストがパスすることを確認
 
 5. **コミットとPR**
    - Conventional Commits 形式でコミット（例: `fix: ページ再表示時のコンテンツ複製を修正`）

@@ -1,10 +1,10 @@
 > **Language:** English | [日本語](tauriRemoval.ja.md)
 
-# Dropping Tauri: inventory of desktop-only features (current app)
+# Dropping Tauri: inventory of desktop-only features (earlier app)
 
-> Written during the verification (`poc/honoJsx/`). "This PoC" below means what is now `app/`. Applying migrations on deploy was later dropped together with Railway.
+> The earlier app has since been deleted; paths below (`src/`, `packages/`, `server/*`) refer to the code at commit `d523a97`. Written during the verification (`poc/honoJsx/`). "This PoC" below means what is now `app/`. Applying migrations on deploy was later dropped together with Railway.
 
-Decision: Zedi becomes a web app only (PWA, with offline support). This document lists everything in the current app (`/`, not this PoC) that depends on Tauri or exists only for the desktop app.
+Decision: Zedi becomes a web app only (PWA, with offline support). This document lists everything in the earlier app (the repository root, not this PoC) that depends on Tauri or exists only for the desktop app.
 
 **Status: everything below has been deleted**, including the items that needed a product decision (the owner chose to delete them too). Stored documents keep their content: hocuspocus converts executable code blocks, MCP resource embeds and `@file:` marks into web nodes when it loads a document (`server/hocuspocus/src/desktopContentMigration.ts`). Migration `0034_remove_desktop_pdf_reader.sql` drops PDF highlights and `pdf_local` sources when it is deployed.
 
@@ -31,7 +31,7 @@ How it is wired today: every Tauri call in the front end sits behind `isTauriDes
 
 Not found (nothing to remove): deep links, global shortcuts, tray, notifications, Tauri file system plugin. Leftover help text only: the `zedi://oauth/callback` desktop callback in the Gyazo settings. No `tauri://` origin appears in code (CORS comes from the `CORS_ORIGIN` env; check the deployed values).
 
-Note on the current PWA: it is a manifest only (`public/site.webmanifest`) with no service worker. The offline design proven in this PoC (README, "Offline (PWA)") would be new work.
+Note on the earlier app's PWA: it is a manifest only (`public/site.webmanifest`) with no service worker. The offline design proven in this PoC (README, "Offline (PWA)") would be new work.
 
 ## Recommendation
 
