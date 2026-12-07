@@ -13,14 +13,8 @@ import { createAIClient } from "@/lib/aiClient";
 import { getEffectiveAPIMode } from "@/lib/aiService";
 import { fileToBase64 } from "@/lib/storage/types";
 
-/**
- * describeImage に渡すオプション
- * Options for {@link describeImage}.
- */
 export interface DescribeImageOptions {
-  /** 中断用の signal / AbortSignal for cancellation. */
   signal?: AbortSignal;
-  /** プロンプト上書き / Override the default prompt. */
   prompt?: string;
 }
 
@@ -31,10 +25,6 @@ const DEFAULT_PROMPT_JA =
 const DEFAULT_PROMPT_EN =
   "Describe this image concisely, including headings, tables, diagrams, and any important text, in language suitable for a document body.";
 
-/**
- * 現在の UI ロケールに応じたデフォルトプロンプトを返す
- * Pick the default prompt based on the current UI locale.
- */
 function getDefaultPrompt(): string {
   const lang = i18n?.language;
   if (typeof lang === "string" && lang.toLowerCase().startsWith("ja")) {
@@ -43,16 +33,9 @@ function getDefaultPrompt(): string {
   return DEFAULT_PROMPT_EN;
 }
 
-/** Vision API 共通でサポートされる MIME 型 / MIME types commonly supported across Vision APIs. */
 type SupportedMediaType = "image/png" | "image/jpeg" | "image/gif" | "image/webp";
 
-/**
- * File の MIME から Vision API で受け付けられるメディアタイプを決定する。
- * 未対応の MIME（例: image/heic）は `null` を返し、呼び出し側で弾く。
- *
- * Resolve a Vision-supported media type from the file's MIME.
- * Returns `null` for unsupported MIMEs (e.g. HEIC); the caller must reject.
- */
+/** 未対応の MIME（例: image/heic）は `null`。呼び出し側で弾く。 */
 function resolveMediaType(file: File): SupportedMediaType | null {
   const type = file.type.toLowerCase();
   if (type === "image/jpeg" || type === "image/jpg") return "image/jpeg";
@@ -62,13 +45,7 @@ function resolveMediaType(file: File): SupportedMediaType | null {
   return null;
 }
 
-/**
- * LLM Vision API を呼び出して画像の説明を生成する。
- * Call an LLM Vision API and return a description of the image.
- *
- * @throws AI 設定が未構成 (`AISettings.isConfigured === false`) の場合
- *         Throws when AI settings are not configured.
- */
+/** AI 設定が未構成（`AISettings.isConfigured === false`）なら throw する。 */
 export async function describeImage(
   file: File,
   settings: AISettings,

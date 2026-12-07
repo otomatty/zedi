@@ -9,20 +9,6 @@ interface MobileHeaderProps {
   className?: string;
 }
 
-/**
- * Compact mobile title bar that shows ONLY the search bar inline. Navigation,
- * AI toggle, and the user menu have moved to the bottom nav, so this bar
- * stays deliberately minimal (h-16) and surfaces the single most-used input
- * without an extra tap through a Sheet. The vertical padding around the
- * h-12 search input (py-2) gives the bar 8px breathing room above and below
- * so the input does not feel cramped on small viewports.
- *
- * モバイル用のコンパクトなタイトルバー。検索バーのみをインラインで表示する。
- * ナビゲーション・AI 開閉・ユーザーメニューはボトムナビへ移譲済みのため、
- * 高さ h-16 を維持しつつ、最も利用頻度の高い検索を Sheet を介さず直接操作で
- * きるようにしている。h-12 の検索入力の上下に py-2（8px）の余白を持たせて、
- * 小さなビューポートでも詰まった印象にならないようにしている。
- */
 export const MobileHeader: React.FC<MobileHeaderProps> = ({ className }) => {
   const searchContext = useGlobalSearchContextOptional();
   const hasSearchContext = searchContext != null;

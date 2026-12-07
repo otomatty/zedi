@@ -1,10 +1,5 @@
 /// <reference lib="webworker" />
-/**
- * Service worker: app shell and build assets precached at install, page data APIs kept for
- * offline use. The precache list and version are filled in by the build (vite.config.ts).
- * Service Worker。インストール時にアプリシェルとビルド成果物を保存し、データ API は
- * オフライン用に最後の応答を保持する。保存一覧とバージョンはビルド時に埋め込む。
- */
+/** 保存一覧とバージョンはビルド時（vite.config.ts）に埋め込む。 */
 import { networkFirst } from "./networkFirst";
 import { API_CACHE, strategyFor, type Strategy } from "./strategy";
 
@@ -12,7 +7,7 @@ declare const self: ServiceWorkerGlobalScope;
 
 const PRECACHE: string[] = ["__ZEDI_PRECACHE__"];
 const SHELL_CACHE = "zedi-shell-__ZEDI_VERSION__";
-/** Any SPA route returns index.html (Static Assets SPA fallback); `/` itself is the SSR landing. */
+/** SPA のどのルートも index.html を返す（Static Assets の SPA フォールバック）。`/` 自体は SSR のランディング。 */
 const SHELL_URL = "/notes";
 
 async function install() {

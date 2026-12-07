@@ -1,16 +1,9 @@
-/**
- * AI サービス — API サーバー経由の呼び出し（SSE ストリーミング）。
- * AI service — API server calls via SSE streaming.
- */
-
 import i18n from "@/i18n";
 import type { AIResponseUsage } from "@/types/ai";
 import type { AIServiceRequest, AIServiceCallbacks, AIServiceResponse } from "./aiService";
 
-/** Uses same base URL as REST API (VITE_API_BASE_URL). */
 const getAIAPIBaseUrl = () => (import.meta.env.VITE_API_BASE_URL as string) ?? "";
 
-/** SSE 1行（data: ペイロード）を処理し、ストリーム完了なら true を返す */
 function processSSEDataLine(
   payload: string,
   state: { fullContent: string; finishReason?: string; lastUsage?: AIResponseUsage },
@@ -46,7 +39,6 @@ function processSSEDataLine(
   return false;
 }
 
-/** HTTP ストリーミングレスポンスを SSE として読み、onComplete まで処理する。正常完了時は true を返す。 */
 async function consumeSSEStream(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   state: { fullContent: string; finishReason?: string; lastUsage?: AIResponseUsage },
@@ -171,9 +163,6 @@ async function handleAIChatHttpResponse(
   });
 }
 
-/**
- * API サーバー経由の呼び出し / Call via API server
- */
 export async function callAIWithServer(
   request: AIServiceRequest,
   callbacks: AIServiceCallbacks,

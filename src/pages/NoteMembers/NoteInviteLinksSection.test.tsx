@@ -1,7 +1,3 @@
-/**
- * NoteInviteLinksSection: 招待リンクの発行・コピー・取り消しと権限分岐。
- * Tests invite-link create/copy/revoke flows and role-based UI constraints.
- */
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";

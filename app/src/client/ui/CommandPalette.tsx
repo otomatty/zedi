@@ -13,7 +13,6 @@ interface PaletteItem extends ListItem {
   command?: boolean;
 }
 
-/** Props of the command palette. / コマンドパレットのプロパティ。 */
 export interface CommandPaletteProps<T extends PaletteItem> {
   open: boolean;
   items: readonly T[];
@@ -22,7 +21,7 @@ export interface CommandPaletteProps<T extends PaletteItem> {
   showPreview?: boolean;
   offline?: boolean;
   message?: string;
-  /** Set to false when `items` are already filtered by the server (e.g. full-text search). */
+  /** `items` がサーバー側で絞り込み済み（全文検索など）なら false にする。 */
   filterLocally?: boolean;
   onQueryChange?(query: string): void;
   onSelect(item: T): void;
@@ -43,10 +42,6 @@ function Highlight({ text, query }: { text: string; query: string }) {
   return <>{parts}</>;
 }
 
-/**
- * Keyboard-first command palette built on a native dialog and a combobox/listbox.
- * ネイティブダイアログと combobox/listbox によるキーボード操作のパレット。
- */
 export function CommandPalette<T extends PaletteItem>(
   props: CommandPaletteProps<T>,
 ): HtmlEscapedString | Promise<HtmlEscapedString> {

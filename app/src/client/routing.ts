@@ -1,7 +1,6 @@
 import { useCallback, useSyncExternalStore } from "hono/jsx/dom";
 import { createRouter, type HistoryLike, type RouteMatch } from "./lib/router";
 
-/** Page identifiers used by the app shell. */
 export type PageId = "notes" | "editor" | "new" | "ai" | "security";
 
 const browserHistory: HistoryLike = {
@@ -14,7 +13,6 @@ const browserHistory: HistoryLike = {
   removeEventListener: (type, listener) => window.removeEventListener(type, listener),
 };
 
-/** The app-wide router instance (History API). */
 export const router = createRouter<PageId>(
   [
     // `/` is the Worker's SSR landing page online; offline the cached app shell lands here.
@@ -29,10 +27,6 @@ export const router = createRouter<PageId>(
   browserHistory,
 );
 
-/**
- * Subscribes a component to the current route.
- * 現在のルートを購読するフック。
- */
 export function useRoute(): RouteMatch<PageId> | null {
   const subscribe = useCallback((notify: () => void) => router.subscribe(notify), []);
   return useSyncExternalStore(subscribe, router.current);

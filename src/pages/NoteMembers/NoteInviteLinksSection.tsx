@@ -1,16 +1,3 @@
-/**
- * 共有リンク（invite-links）管理セクション — Phase 5 (viewer / editor 対応)。
- *
- * - 発行: ロール (viewer / editor) / 有効期限 (1/7/30/最大 90 日) / 利用上限 (1..100 / 無制限) / ラベル
- * - editor を選んだ瞬間に確認モーダルを出し、OK したときだけ発行ボタンを押せる
- * - 一覧: 取り消し済みを除外して表示（API が `isNull(revoked_at)` でフィルタ）
- * - editor リンクには赤系の `Editor` バッジを強調表示
- * - コピー / 取り消し
- *
- * Share-link management UI. Phase 5 (#662) unlocks editor-role links behind a
- * confirmation modal and highlights them in red so operators can eyeball risky
- * rows at a glance.
- */
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Copy, Loader2, Plus, ShieldAlert, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -42,9 +29,7 @@ import type { InviteLinkRow } from "@/lib/api/types";
 import type { NoteEditPermission } from "@/types/note";
 
 /**
- * 各有効期限プリセットの内部値（ms）。
- * Expiry preset values (in ms). Keep these aligned with the API upper bound
- * of 90 days enforced by `normalizeCreateInviteLinkInput`.
+ * ミリ秒。API の上限 90 日(`normalizeCreateInviteLinkInput`)と揃える。
  */
 const EXPIRY_PRESETS_MS = {
   d1: 1 * 24 * 60 * 60 * 1000,
@@ -56,8 +41,7 @@ const EXPIRY_PRESETS_MS = {
 type ExpiryPreset = keyof typeof EXPIRY_PRESETS_MS;
 
 /**
- * 利用上限プリセット。`unlimited` は API 側で `null` にマップする。
- * Use-limit presets. `unlimited` maps to `null` at the API boundary.
+ * `unlimited` は API 境界で `null` になる。
  */
 type MaxUsesPreset = "1" | "10" | "50" | "100" | "unlimited";
 
@@ -69,18 +53,10 @@ const MAX_USES_LOOKUP: Record<MaxUsesPreset, number | null> = {
   unlimited: null,
 };
 
-/**
- * 招待リンクの完全な URL をクライアント側で組み立てる。
- * Build the full redeemable URL from a token on the client.
- */
 function buildInviteLinkUrl(token: string): string {
   return `${window.location.origin}/invite-links/${encodeURIComponent(token)}`;
 }
 
-/**
- * Copy-to-clipboard with a graceful fallback on older browsers.
- * 古いブラウザでも動くようにクリップボード API をフォールバックする。
- */
 async function copyToClipboard(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
@@ -107,46 +83,26 @@ async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 /**
- * 発行できるロール。`editor` は確認モーダルの承諾後のみ発行できる (#662)。
- * Roles available for creation; `editor` requires a confirmation-modal ack (#662).
+ * `editor` は確認モーダルの承諾後のみ発行できる (#662)。
  */
 type InviteLinkRoleChoice = "viewer" | "editor";
 
-/**
- * Section props.
- * セクションの Props。
- */
 export interface NoteInviteLinksSectionProps {
   noteId: string;
-  /** Test-only injection point for "now" so expiry labels are deterministic. */
+  /**
+   * テスト専用。有効期限ラベルを固定するための現在時刻。
+   */
   now?: () => number;
   /**
-   * ノートの編集権限ポリシー。`owner_only` の場合は editor リンクを発行できない
-   * （UI でも選択肢を無効化し、誤発行の余地を残さない）。ドメイン型を共有して
-   * ドリフトを防ぐ (#676 coderabbit)。
-   * Edit permission of the note. When `owner_only`, editor links are disabled
-   * in the UI so they match the server-side 400 guard. Reuses the shared
-   * `NoteEditPermission` domain type (#676 coderabbit).
+   * `owner_only` のときは editor リンクを発行できない(サーバー側の 400 と揃える)。
    */
   editPermission?: NoteEditPermission;
   /**
-   * read-only モードで描画するか。editor 向けに既存のリンクだけ閲覧（コピー）
-   * させたいときに `true` を渡す。
-   * - 発行フォーム（Label / Role / Expiry / MaxUses / Create）は非表示
-   * - 既存リンクのコピーボタンは引き続き表示（共有用途）
-   * - 取り消しボタンは非表示（破壊的操作なので owner 限定）
-   *
-   * Render in read-only mode. Hides the create form and revoke buttons but
-   * keeps the per-row copy button so editors can still distribute existing
-   * links. Owner-only destructive ops stay hidden.
+   * `true` で発行フォームと取り消しボタンを隠す(コピーは残す)。editor 向け。
    */
   readOnly?: boolean;
 }
 
-/**
- * 発行フォーム + 一覧を組み合わせたセクション。
- * Create form + list rolled into a single section.
- */
 export const NoteInviteLinksSection: React.FC<NoteInviteLinksSectionProps> = ({
   noteId,
   now,
@@ -164,25 +120,13 @@ export const NoteInviteLinksSection: React.FC<NoteInviteLinksSectionProps> = ({
   const [maxUsesPreset, setMaxUsesPreset] = useState<MaxUsesPreset>("10");
   const [label, setLabel] = useState("");
   /**
-   * 「editor を選んだ瞬間に確認モーダルを出し、OK で初めて発行ボタンが押せる」
-   * という #662 の仕様を満たすためのフラグ。cancel / role 変更で false に戻す。
-   *
-   * Tracks whether the user has acknowledged the editor-role warning modal.
-   * Flipped back to `false` on cancel or when the role is changed away from
-   * editor so the warning cannot be bypassed by switching back and forth.
+   * editor 選択後の確認モーダルを承諾済みか。cancel やロール変更で false に戻し、切り替えで警告を回避できないようにする (#662)。
    */
   const [editorAcknowledged, setEditorAcknowledged] = useState(false);
-  /** editor を選んだ直後に表示される確認モーダルの open 状態。 */
   const [editorConfirmOpen, setEditorConfirmOpen] = useState(false);
   /**
-   * AlertDialog の `onOpenChange` は accept / cancel / outside-click を区別しない。
-   * accept ボタン押下時は role を `editor` のまま保持したいので、accept 経由での
-   * クローズかどうかを ref で記録し、onOpenChange 側で判定する (#676 codex/coderabbit)。
-   *
-   * Radix `AlertDialog` collapses accept / cancel / outside-click into a single
-   * `onOpenChange(false)` callback, so we can't tell them apart from state. A
-   * ref flipped to `true` inside the accept handler lets `onOpenChange`
-   * distinguish and skip the cancel-path reset when the user confirmed.
+   * Radix AlertDialog の `onOpenChange(false)` は accept / cancel / 外側クリックを区別しない。
+   * accept 時だけ ref を立て、キャンセル用のリセットを飛ばす (#676)。
    */
   const acknowledgedJustNowRef = useRef(false);
 
@@ -478,10 +422,6 @@ interface InviteLinkRowViewProps {
   onCopy: () => void;
   onRevoke: () => void;
   revoking: boolean;
-  /**
-   * read-only モードでは取り消しボタンを出さない（コピーは引き続き可）。
-   * In read-only mode the revoke button is hidden; copy stays available.
-   */
   readOnly?: boolean;
 }
 

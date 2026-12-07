@@ -12,32 +12,16 @@ import {
   UsersRound,
 } from "lucide-react";
 
-/**
- * 設定画面サイドナビの 1 項目。アイコン / ラベル i18n キー / サブルートパスを持つ。
- *
- * One sidebar entry — icon, label i18n key, and the sub-route path under
- * `/notes/:noteId/settings/`.
- */
 export interface NoteSettingsNavItem {
-  /** サブパス。`/notes/:noteId/settings/<key>` の `<key>` 部分。 */
   key: "general" | "visibility" | "members" | "links" | "domains" | "filter-bar" | "danger";
-  /** i18n キー（`notes.settingsNav.<key>` ベース）。 */
   labelI18nKey: string;
-  /** 行頭アイコン（lucide-react）。 */
   Icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  /** 危険操作セクションを赤系で見せるためのフラグ。 */
   variant?: "danger";
 }
 
 /**
- * 描画する項目の順序。`visibleFor` に列挙したロールにのみ表示される。
- *
- * - owner: 全項目
- * - editor: visibility / members / links / domains（read-only セクションを閲覧）
- * - viewer: visibility のみ（公開設定を read-only で見られる）
- *
- * Items rendered in the sidebar (top → bottom). `visibleFor` lists the roles
- * that should see each entry. Sections themselves still enforce read-only.
+ * `visibleFor` に列挙したロールにのみ表示する。owner: 全項目、editor: visibility / members / links / domains(read-only)、
+ * viewer: visibility のみ。
  */
 type SidebarRole = "owner" | "editor" | "viewer";
 type NavItemSpec = NoteSettingsNavItem & { visibleFor: ReadonlyArray<SidebarRole> };
@@ -88,28 +72,11 @@ const NAV_ITEMS: NavItemSpec[] = [
   },
 ];
 
-/**
- * `NoteSettingsSidebar` の Props。レイアウト側から noteId と現在ロールを渡す。
- *
- * `sidebarRole` は `NoteSettingsContext.role` から導出した値で、サイドバーの
- * 表示制御だけに使う簡略化済みロール（owner/editor/viewer のいずれか）。
- * `guest` / `none` のときはレイアウトが描画自体を抑止する想定。
- */
 export interface NoteSettingsSidebarProps {
   noteId: string;
-  /** 現在ユーザーの簡略化済みロール。表示項目の絞り込みに使う。 */
   sidebarRole: SidebarRole;
 }
 
-/**
- * 設定画面の左サイドナビ（デスクトップ）/ 上部横スクロールタブ（モバイル）。
- * `NavLink` を使い、現在のサブルートに `aria-current=page` を付ける。
- *
- * Sidebar for `/notes/:noteId/settings/*`. Desktop renders a vertical nav;
- * narrow viewports collapse to a horizontally-scrollable tab strip. The
- * active subroute is marked with `aria-current="page"` so screen readers can
- * announce the current section.
- */
 export const NoteSettingsSidebar: React.FC<NoteSettingsSidebarProps> = ({
   noteId,
   sidebarRole,

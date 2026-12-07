@@ -1,8 +1,3 @@
-/**
- * Renders slash menu rows.
- * スラッシュメニューの行を描画する。
- */
-
 import { cn } from "@zedi/ui";
 import { slashMenuIconMap } from "./slashSuggestionIcons";
 import type { SlashCommandItem } from "./slashCommandItems";
@@ -14,10 +9,6 @@ interface SlashMenuRowsProps {
   t: (key: string) => string;
 }
 
-/**
- * Listbox rows for slash commands.
- * スラッシュコマンドの listbox 行。
- */
 export function SlashMenuRows({ items, selectedIndex, onSelectIndex, t }: SlashMenuRowsProps) {
   return (
     <>

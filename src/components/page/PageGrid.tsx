@@ -12,16 +12,6 @@ import { hasNeverSynced } from "@/lib/sync";
 import type { PageSummary } from "@/types/page";
 import type { SelectedTags } from "@/types/tagFilter";
 
-/**
- * 末尾検知の前倒し量（行数）。virtual range の末尾がリストの末尾から
- * `INFINITE_FETCH_THRESHOLD_ROWS` 行以内に入ったら次の window をフェッチする。
- * 数値が大きいほどスクロール体感は滑らかになる代わりに余分なリクエストが
- * 増えるため、virtualizer の `overscan` (4) と同じオーダーに揃える。
- *
- * Number of rows from the tail at which we trigger the next infinite fetch.
- * Matches the virtualizer's `overscan`, so the next window is requested
- * roughly as the user enters the overscan zone.
- */
 const INFINITE_FETCH_THRESHOLD_ROWS = 4;
 
 const skeletonItems = Array.from({ length: 20 }, (_, index) => index);
@@ -34,36 +24,9 @@ const gridColsClass: Record<2 | 3 | 4 | 5 | 6, string> = {
   6: "grid-cols-6",
 };
 
-/**
- * カード 1 枚 + grid gap-3 (12px) 込みの推定高さ。aspect-square の正方形カードと
- * 縦方向の gap を含むため、列数によらず 1 行あたりの高さはほぼ一定。実測値が
- * 取れた行は `measureElement` 経由で動的に補正される。
- *
- * Estimated row height (square card + 12px vertical gap). The virtualizer
- * refines this per row via `measureElement` once each row is laid out.
- */
 const ESTIMATED_ROW_HEIGHT = 220;
 
-/**
- * 親要素を辿って overflow-y が auto/scroll の最初の祖先を返す。
- * `PageGrid` の親が `ContentWithAIChat` 内の overflow-y-auto コンテナなので、
- * スクロールコンテナを自分で持たずに既存レイアウトに同調する。
- *
- * `getComputedStyle` をループで呼ぶため理論的にはレイアウトスラッシュの懸念が
- * あるが、本関数は `useLayoutEffect` から mount 時に 1 回だけ実行される。
- * 祖先深さもページ全体で 5〜10 階層に収まるため、実用上のコストは無視できる
- * （PR #856 Gemini medium review に対する acknowledged comment）。
- *
- * Walk up the DOM to find the nearest ancestor whose `overflow-y` is
- * `auto` or `scroll`. Falls back to `null` (which the virtualizer treats as
- * window-less, i.e. it will skip measurement until a scroll element appears).
- *
- * Calling `getComputedStyle` in a loop could in principle cause layout
- * thrashing, but this runs exactly once from `useLayoutEffect` on mount and
- * the ancestor chain in this app is shallow (~5-10 nodes), so the cost is
- * negligible in practice. Documented in response to PR #856 Gemini medium
- * review.
- */
+/** getComputedStyle をループで呼ぶが、mount 時に 1 回だけで祖先も浅いので許容(PR #856)。 */
 function findScrollParent(el: HTMLElement | null): HTMLElement | null {
   let cur = el?.parentElement ?? null;
   while (cur) {
@@ -74,16 +37,6 @@ function findScrollParent(el: HTMLElement | null): HTMLElement | null {
   return null;
 }
 
-/**
- * スケルトン表示。列数は親の PageGrid で計測した columns を渡す（表示の一貫性のため）。
- * `NoteMeRedirect` のように PageGrid 本体をマウントせずに先行表示したい箇所からも
- * 再利用できるよう export している。
- *
- * Page grid skeleton. The `columns` prop comes from the parent's
- * `useContainerColumns` measurement so the skeleton lines up with the eventual
- * content. Exported so surfaces that resolve a target before mounting the real
- * `PageGrid` (e.g. `NoteMeRedirect`) can render the same placeholder.
- */
 export const PageGridSkeleton: React.FC<{ columns: 2 | 3 | 4 | 5 | 6 }> = ({ columns }) => (
   <div className={cn("grid gap-3", gridColsClass[columns])}>
     {skeletonItems.map((index) => (
@@ -110,74 +63,14 @@ export const PageGridSkeleton: React.FC<{ columns: 2 | 3 | 4 | 5 | 6 }> = ({ col
 
 interface PageGridProps {
   isSeeding?: boolean;
-  /**
-   * ノート文脈で表示する場合に対象のノート ID を渡す。データソースが
-   * `useNotePages(noteId)` に切り替わり、各カードの遷移先・削除導線も
-   * `/notes/:noteId/:pageId` 経由になる。未指定時は従来通り個人ページ集合
-   * (`usePagesSummary`) を表示する。
-   *
-   * Render the grid in a note context. Switches the data source to
-   * `useNotePages(noteId)` and routes each card's navigation/delete through
-   * the note-scoped endpoints. Without it the grid behaves as the legacy
-   * personal-pages grid backed by `usePagesSummary`.
-   */
   noteId?: string;
-  /**
-   * ノート文脈で削除メニューを許可するか。`useNote` の access から導出した
-   * `canEdit` を渡す想定。`noteId` 未指定時は無視される（個人ページは常に
-   * 削除可能）。
-   *
-   * Whether the per-card delete action is enabled in a note context. Callers
-   * pass the note's `canEdit` flag. Ignored when `noteId` is not set, since
-   * personal pages are always deletable by their owner.
-   */
   canEdit?: boolean;
-  /**
-   * ページごとに削除可否を判定する関数。ノート文脈で「オーナーは全削除可・
-   * エディターは自分が追加したページのみ」のような細かい制御を復元するための
-   * フック。渡されない場合は `canEdit`（ノート文脈）または常に true（個人）が
-   * 適用される。サーバ側 `canEdit` ガードと併走する UX 向けのフィルタで、
-   * 実際の権限判定は API が行う。
-   *
-   * Per-page delete guard. Restores the granular rule used by the previous
-   * `NoteViewPageGrid` (owners may delete any page, editors only the ones
-   * they added). When omitted the grid falls back to the coarse `canEdit`
-   * boolean (note) or always-true (personal). This is a UX-side filter; the
-   * server's `canEdit` guard remains the source of truth.
-   */
+  /** UX 向けのフィルタ。実際の権限判定はサーバの canEdit ガードが行う。 */
   canDeletePage?: (page: PageSummary) => boolean;
-  /**
-   * ノート文脈時に適用するタグフィルタ。`none-selected` (デフォルト) のときは
-   * フィルタ無し。値が変わると `useInfiniteNotePages` の queryKey も変わるので
-   * ウィンドウキャッシュは混ざらない。`noteId` 未指定時は無視される。
-   *
-   * Tag filter forwarded to `useInfiniteNotePages` when rendering in a note
-   * context. Changing the filter spawns a new infinite query so prior windows
-   * never leak. Ignored when `noteId` is not provided.
-   */
+  /** 値が変わると useInfiniteNotePages の queryKey が変わり、ウィンドウキャッシュが混ざらない。 */
   tagFilter?: SelectedTags;
 }
 
-/**
- * Recent-pages grid. Shows a skeleton while the initial data is loading
- * (including first-time sign-in syncs), an empty state when there are no
- * pages, and the populated grid otherwise. When `noteId` is supplied the grid
- * is sourced from `useNotePages` and behaves as the note's page list (replaces
- * the previous note-specific grid).
- *
- * ページグリッド。ロード中はスケルトン、空時は空状態、それ以外はグリッドの
- * 3 状態構成。`noteId` を渡すとノート配下のページ一覧として動作する
- * （旧 `NoteViewPageGrid` の置き換え）。
- *
- * 大量ページ時の描画コストを定数化するため、`@tanstack/react-virtual` で
- * 行単位の windowing を行う（Issue #852）。スクロールコンテナは祖先を辿って
- * 見つけ、`ContentWithAIChat` 内の `overflow-y-auto` をそのまま使う。
- *
- * Uses `@tanstack/react-virtual` to window the grid by row so the rendered
- * DOM stays roughly constant regardless of page count (Issue #852). The
- * scroll container is resolved by walking up the DOM, reusing the existing
- * `overflow-y-auto` inside `ContentWithAIChat`.
- */
 const PageGrid: React.FC<PageGridProps> = ({
   isSeeding = false,
   noteId,

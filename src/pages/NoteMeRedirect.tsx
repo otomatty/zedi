@@ -8,33 +8,7 @@ import { useMyNote } from "@/hooks/notes/useNoteQueries";
 import { useOnboarding } from "@/hooks/auth/useOnboarding";
 
 /**
- * `/notes/me` ランディング。`GET /api/notes/me` を解決し、結果の note id へ
- * `<Navigate to={`/notes/${noteId}`} replace />` で 1 段リダイレクトする。
- * Issue #825（PR 2a）。
- *
- * - クエリはそのまま `/notes/:noteId` に引き継ぐ。
- * - 未ログインユーザーの導線は親ルート側 `ProtectedRoute` がカバーする。
- * - サインイン直後にオンボーディングを終えていない場合は `/onboarding` を
- *   優先し、`useMyNote` の解決結果より前にウィザード画面へ送る（旧
- *   `Home.tsx` から移植）。
- *
- * `/notes/me` landing page. Resolves the caller's default note via
- * `GET /api/notes/me` and performs a single client-side `<Navigate replace>`
- * into `/notes/:noteId`. See issue #825 (PR 2a).
- *
- * - The query string is forwarded to `/notes/:noteId` unchanged.
- * - Guests are bounced through the parent `ProtectedRoute`.
- * - When the user still owes the setup wizard, redirect to `/onboarding`
- *   before resolving the default note (ported from the old `Home.tsx`
- *   behavior).
- *
- * - 解決中はスケルトンを表示し、レイアウトのジャンプを防ぐ。
- * - 失敗時はそのまま例外を投げず、エラーメッセージのみ描画して
- *   ユーザがページ遷移で復帰できるようにする（404 にはしない）。
- *
- * - Renders a skeleton while resolving, to avoid layout flicker.
- * - On failure, renders an inline error rather than redirecting elsewhere so
- *   the user can recover via navigation.
+ * クエリは `/notes/:noteId` に引き継ぐ。オンボーディング未完了なら `useMyNote` の結果より先に `/onboarding` へ送る (#825)。
  */
 const NoteMeRedirect: React.FC = () => {
   const location = useLocation();

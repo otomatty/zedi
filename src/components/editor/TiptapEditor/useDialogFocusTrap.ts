@@ -17,10 +17,6 @@ export interface UseDialogFocusTrapOptions {
   initialFocusRef: RefObject<HTMLButtonElement | null>;
 }
 
-/**
- * Handles focus trap, Escape key, and body scroll lock for a modal dialog.
- * Call when the dialog is open; cleans up on close or unmount.
- */
 export function useDialogFocusTrap({
   open,
   onClose,

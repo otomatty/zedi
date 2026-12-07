@@ -7,7 +7,7 @@ import { useEditorBubbleMenu } from "./useEditorBubbleMenu";
 
 interface EditorBubbleMenuProps {
   editor: Editor;
-  /** 現在のページID。WikiLink 作成時の referenced 判定に使用（任意） */
+  /** WikiLink 作成時の referenced 判定に使う。 */
   pageId?: string;
 }
 

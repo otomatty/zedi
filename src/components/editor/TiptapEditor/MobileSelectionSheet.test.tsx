@@ -40,16 +40,6 @@ interface EditorMockOptions {
   activeMarks?: ReadonlySet<string>;
 }
 
-/**
- * 表示判定とボタン配線を検証するための最小エディタモック。
- * - `on/off` で `selectionUpdate` / `focus` / `blur` を購読できる
- * - `setActive`/`setHasFocus` でテストから内部状態を切り替えて `fireEvents` で通知
- * - `chain().focus().toggleX().run()` のチェーンを vi.fn() で観測する
- *
- * Minimal editor mock for the visibility logic and button wiring. Supports
- * subscribing to selectionUpdate / focus / blur, mutating state, and
- * observing chain command invocations via vi.fn().
- */
 function createMockEditor(initial: EditorMockOptions = {}) {
   let selectionEmpty = initial.selectionEmpty ?? false;
   let hasFocus = initial.hasFocus ?? true;

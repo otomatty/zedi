@@ -1,17 +1,7 @@
-/**
- * Tests for AI service server-mode (SSE streaming) calls.
- * AI サービス（API サーバー経由・SSE）のテスト。
- */
-
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { callAIWithServer } from "./aiServiceServer";
 import type { AIServiceRequest } from "./aiService";
 
-/**
- * Build a mock streaming Response whose body is a `ReadableStream<Uint8Array>`
- * fed by the chunks the test wants to deliver.
- * テストが指定したチャンク列を流す ReadableStream 入りのレスポンスを作る。
- */
 function makeStreamingResponse(chunks: string[], status = 200): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({

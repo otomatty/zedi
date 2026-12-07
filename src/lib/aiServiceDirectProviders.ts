@@ -1,8 +1,3 @@
-/**
- * AI サービス — プロバイダー直接呼び出し。
- * AI service — direct provider SDK calls.
- */
-
 import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI } from "@google/genai";
@@ -76,9 +71,6 @@ async function callOpenAINonStream(
   });
 }
 
-/**
- * OpenAI API 呼び出し / OpenAI API call
- */
 export async function callOpenAI(
   settings: AISettings,
   request: AIServiceRequest,
@@ -100,9 +92,6 @@ export async function callOpenAI(
 // Anthropic
 // ---------------------------------------------------------------------------
 
-/**
- * Anthropic API 呼び出し / Anthropic API call
- */
 export async function callAnthropic(
   settings: AISettings,
   request: AIServiceRequest,
@@ -191,9 +180,6 @@ export async function callAnthropic(
 // Google
 // ---------------------------------------------------------------------------
 
-/**
- * Google AI API 呼び出し / Google AI API call
- */
 export async function callGoogle(
   settings: AISettings,
   request: AIServiceRequest,

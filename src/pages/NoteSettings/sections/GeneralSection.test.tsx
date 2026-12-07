@@ -1,12 +1,3 @@
-/**
- * GeneralSection: タイトル編集セクション。
- *
- * 検証ポイント / Coverage:
- *   - owner はタイトル入力 + 保存ボタンを操作できる
- *   - 空タイトル保存はエラートースト + mutate 呼ばれない
- *   - dirty でないときボタンは disabled
- *   - read-only（非 owner）では Input が readonly + 保存ボタン非表示
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import GeneralSection from "./GeneralSection";

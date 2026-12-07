@@ -6,50 +6,15 @@ import { BubbleMenuButton } from "./BubbleMenuButton";
 import { useBubbleMenuWikiLink } from "./useBubbleMenuWikiLink";
 import { useMobileSelectionVisible } from "./useMobileSelectionVisible";
 
-/**
- * `MobileSelectionSheet` の props。モバイルで本文を選択中のとき、画面下端
- * （キーボードがあればその直上）にシートを表示するために、操作対象の
- * エディタと現在のページ id を受け取る。`pageId` は WikiLink 変換時の
- * `referenced` 判定 / 自己参照除外に使う。
- *
- * Props for {@link MobileSelectionSheet}. The host (`TiptapEditor`) mounts
- * the sheet only on mobile and passes the editor plus the editing page id.
- * `pageId` is forwarded to the wiki-link converter so the resulting mark
- * carries the correct `referenced` flag and skips self-references.
- */
 export interface MobileSelectionSheetProps {
-  /** 操作対象のエディタ。`null` の間は何も描画しない。 / Target editor; renders nothing while `null`. */
   editor: Editor | null;
-  /** 現在のページ id。WikiLink 変換時の参照スコープに使う。 / Current page id used by the wiki-link converter. */
+  /** WikiLink 変換時の referenced 判定と自己参照の除外に使う。 */
   pageId?: string;
 }
 
 /**
- * モバイルで本文を選択中のとき、キーボード直上に固定表示するシート。
- * デスクトップの `EditorBubbleMenu` は仮想キーボードと干渉するため
- * モバイルでは非表示にし、その代替としてこのシートを表示する
- * （issue #924 §2 / #929）。
- *
- * 表示条件は `EditorBubbleMenu` の `shouldShow` と同一で、選択が空で
- * かつ `wikiLink` マーク外、または `codeBlock` 内、または編集不可・
- * 非フォーカスの場合は描画しない（`useMobileSelectionVisible` に委譲）。
- *
- * 仮想キーボードの追従は `useVirtualKeyboardOffset` を使い、シートが
- * 表示されている間だけ `visualViewport` のリスナーを登録する
- * （issue #927 と同じ仕組み）。
- *
- * 提供アクション（最小セット）: Wiki Link 化（または解除）/ Bold /
- * Italic / Code / Strike。最終的なボタン一覧は要望に応じて段階的に
- * 拡張する想定。
- *
- * Sheet pinned to the bottom edge (and tracking the virtual keyboard via
- * `visualViewport`) that replaces the desktop bubble menu on mobile. The
- * bubble menu collides with the on-screen keyboard on phones, so it is
- * hidden on mobile and this sheet takes over for the same set of editing
- * actions (issue #924 §2 / #929). Visibility mirrors the bubble menu's
- * `shouldShow` predicate (see `useMobileSelectionVisible`). Initial action
- * set per the issue: convert/unset wiki link plus Bold / Italic / Code /
- * Strike — additional toolbar items can be folded in as the UX evolves.
+ * デスクトップの EditorBubbleMenu は仮想キーボードと干渉するため、モバイルでは代わりにこのシートを使う（issue #924 §2 / #929）。
+ * 表示条件は EditorBubbleMenu の shouldShow と同一（useMobileSelectionVisible に委譲）。
  */
 export const MobileSelectionSheet: React.FC<MobileSelectionSheetProps> = ({ editor, pageId }) => {
   const visible = useMobileSelectionVisible(editor);

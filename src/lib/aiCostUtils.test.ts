@@ -2,10 +2,6 @@ import { describe, it, expect } from "vitest";
 import type { AIModel } from "@/types/ai";
 import { getSonnetBaseline, formatCostMultiplierLabel } from "./aiCostUtils";
 
-/**
- * モデルを簡潔に作るテストヘルパー。
- * Small helper to build AIModel fixtures succinctly.
- */
 function model(overrides: Partial<AIModel> & { id: string }): AIModel {
   return {
     provider: "anthropic",

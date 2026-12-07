@@ -7,9 +7,6 @@ import { isStorageConfiguredForUpload } from "@/lib/storage";
 
 const STORAGE_KEY = "zedi-storage-settings";
 
-/**
- * 暗号化が必要なフィールドのリスト
- */
 const SENSITIVE_FIELDS = [
   "googleDriveClientSecret",
   "googleDriveAccessToken",
@@ -20,10 +17,7 @@ const SENSITIVE_FIELDS = [
   "githubToken",
 ] as const;
 
-/**
- * ストレージ設定を保存する
- * 認証情報は暗号化して保存
- */
+/** 認証情報は暗号化して保存する。 */
 export async function saveStorageSettings(settings: StorageSettings): Promise<void> {
   try {
     // 認証情報を暗号化したコピーを作成
@@ -48,10 +42,6 @@ export async function saveStorageSettings(settings: StorageSettings): Promise<vo
   }
 }
 
-/**
- * ストレージ設定を読み込む
- * 暗号化された認証情報を復号化して返す
- */
 export async function loadStorageSettings(): Promise<StorageSettings | null> {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -99,24 +89,15 @@ export async function loadStorageSettings(): Promise<StorageSettings | null> {
   }
 }
 
-/**
- * ストレージ設定をクリアする
- */
 export function clearStorageSettings(): void {
   localStorage.removeItem(STORAGE_KEY);
 }
 
-/**
- * ストレージ設定が有効かどうかを確認する（アップロード可能か）
- */
 export async function isStorageConfigured(): Promise<boolean> {
   const settings = await loadStorageSettings();
   return settings ? isStorageConfiguredForUpload(settings) : false;
 }
 
-/**
- * デフォルト設定を取得する
- */
 export function getDefaultStorageSettings(): StorageSettings {
   return { ...DEFAULT_STORAGE_SETTINGS, config: {} };
 }

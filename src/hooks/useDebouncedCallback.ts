@@ -1,9 +1,6 @@
 import { useCallback, useRef, useEffect, useLayoutEffect } from "react";
 
-/**
- * Returns a stable function that, when called, invokes the latest callback
- * after the specified delay. Repeated calls within the delay reset the timer.
- */
+/** 常に最新のコールバックを呼ぶ安定した関数を返す。遅延内の再呼び出しでタイマーをリセットする。 */
 export function useDebouncedCallback<T extends (...args: unknown[]) => void>(
   callback: T,
   delay: number,

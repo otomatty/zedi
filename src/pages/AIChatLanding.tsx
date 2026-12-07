@@ -18,12 +18,6 @@ import {
 
 const RECENT_LIMIT = 5;
 
-/**
- * AI chat landing page (`/ai`). Input is vertically centered above the recent list.
- * Sending a message creates a conversation and navigates to `/ai/:id` with state for the first send.
- * AI チャットのランディング（`/ai`）。入力欄は上段エリアの縦中央、下に最近5件（スクロール）。
- * 送信で会話を作成し、初回送信用の state を付けて `/ai/:id` へ遷移する。
- */
 export default function AIChatLanding() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();

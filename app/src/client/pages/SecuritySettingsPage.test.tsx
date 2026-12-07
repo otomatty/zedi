@@ -68,21 +68,18 @@ function mount(api: SecondFactorApi, webauthn = fakeWebAuthn()) {
   return { container, onSessionChange, webauthn };
 }
 
-/** Clicks a button once it is enabled. */
 async function click(container: HTMLElement, name: string) {
   const button = (await findByRole(container, "button", { name })) as HTMLButtonElement;
   await waitFor(() => expect(button.disabled).toBe(false));
   fireEvent.click(button);
 }
 
-/** Ticks "the new codes are saved". */
 async function saved(container: HTMLElement) {
   const box = (await findByLabelText(container, "新しいコードを保存しました")) as HTMLInputElement;
   fireEvent.click(box);
   expect(box.checked).toBe(true);
 }
 
-/** Submits a code form (see SecondFactorPage.test.tsx for why the event carries `detail`). */
 async function enter(container: HTMLElement, label: string, value: string, button: string) {
   const input = (await findByLabelText(container, label)) as HTMLInputElement;
   fireEvent.input(input, { target: { value } });

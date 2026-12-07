@@ -1,15 +1,5 @@
 import { sanitizeFilename } from "./markdownExport";
 
-/**
- * Tiptap JSON を HTML 文字列へ変換し、html2pdf.js による PDF 書き出しを行う。
- * `markdownExport.ts` と同じノード dispatch 方式で実装し、エクスポート経路で
- * 重い React Node View 拡張を読み込まずに済むようにしている。
- *
- * Convert Tiptap JSON into HTML and drive html2pdf.js for client-side PDF
- * export. Mirrors the dispatch pattern in `markdownExport.ts` so the
- * export path avoids pulling heavy React node-view extensions.
- */
-
 interface TiptapNode {
   type: string;
   attrs?: Record<string, unknown>;
@@ -23,19 +13,7 @@ interface TiptapMark {
   attrs?: Record<string, unknown>;
 }
 
-/**
- * Tiptap JSON 文字列を export 用 HTML 文字列へ変換する。
- * 入力が JSON でなければプレーンテキストとみなし、`\n` を段落区切りとして
- * `<p>` ブロックに包んで返す。これにより、読み取り専用パスから渡される
- * Hocuspocus 抽出の `content_text`（ブロック間に `\n` を挟むプレーンテキスト）
- * が PDF 上で 1 行に潰れずに描画される（PR #921 codex P1）。
- *
- * Convert a Tiptap JSON string to an HTML string suitable for PDF export.
- * For non-JSON inputs (e.g. the Y.Doc-extracted `content_text` fed from the
- * read-only path) split on consecutive newlines and emit each chunk as a
- * `<p>` block so paragraphs survive html2canvas rasterisation. Single `\n`
- * inside a chunk becomes `<br />` (PR #921 codex P1).
- */
+/** JSON でない入力はプレーンテキストとみなし、`\n` 区切りで `<p>` に包む。段落が PDF 上で 1 行に潰れないようにするため（PR #921）。 */
 export function tiptapToHtml(content: string): string {
   if (!content) return "";
 
@@ -47,13 +25,6 @@ export function tiptapToHtml(content: string): string {
   }
 }
 
-/**
- * プレーンテキストを段落 (`<p>`) と改行 (`<br />`) 構造の HTML に変換する。
- * 連続した空行をブロック区切り、単独の `\n` を行内改行として扱う。
- *
- * Convert plain text into a paragraph/`<br>` HTML structure: blank-line runs
- * delimit blocks, single `\n` becomes `<br />` inside a block.
- */
 function plainTextToHtmlParagraphs(input: string): string {
   // 改行コードを LF に統一してから、空行区切りでブロックに分割する。
   // Normalise line endings then split on one-or-more blank lines.
@@ -172,10 +143,6 @@ function convertListChildren(node: TiptapNode): string {
   return node.content.map(convertNode).join("");
 }
 
-/**
- * codeBlock のテキストノードはマークを無視して raw 文字列を集める。
- * Collect raw text content of a node tree (used by codeBlock).
- */
 function collectPlainText(node: TiptapNode): string {
   if (node.type === "text") return node.text ?? "";
   if (!node.content) return "";
@@ -224,23 +191,15 @@ const HTML_ESCAPES: Record<string, string> = {
   "'": "&#39;",
 };
 
-/**
- * テキストノードを安全に HTML body へ挿入するためエスケープする。
- * Escape text nodes for safe HTML body insertion.
- */
 export function escapeHtml(input: string): string {
   return input.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c] ?? c);
 }
 
-/** Escape attribute values. Same set as body, but kept as a separate fn for clarity. */
 function escapeHtmlAttr(input: string): string {
   return escapeHtml(input);
 }
 
-/**
- * 安全な URL スキームだけを許可する。`javascript:` 等をはじいて XSS を防ぐ。
- * Allow only safe URL schemes; strip `javascript:` and friends to prevent XSS.
- */
+/** `javascript:` 等を除いて XSS を防ぐ。 */
 export function sanitizeUrl(input: string): string {
   const trimmed = input.trim();
   if (!trimmed) return "";
@@ -257,23 +216,12 @@ export function sanitizeUrl(input: string): string {
   return "";
 }
 
-/**
- * PDF エクスポートのオプション。
- * Options for {@link downloadPdf}.
- */
 export interface PdfExportOptions {
-  /** Default title when the page title is empty. */
   defaultTitle?: string;
-  /** Label for the source-attribution block (e.g. "📎 引用元"). */
   attributionLabel?: string;
-  /** Page format. Defaults to `"a4"`. */
   format?: "a4" | "letter";
 }
 
-/**
- * 引用元ブロックを HTML として組み立てる。`sourceUrl` が空のときは空文字列を返す。
- * Build the source-attribution block. Returns "" when `sourceUrl` is empty.
- */
 function buildSourceAttribution(sourceUrl?: string | null, attributionLabel?: string): string {
   if (!sourceUrl?.trim()) return "";
   const safeUrl = sanitizeUrl(sourceUrl.trim());
@@ -286,10 +234,6 @@ function buildSourceAttribution(sourceUrl?: string | null, attributionLabel?: st
   );
 }
 
-/**
- * オフスクリーン DOM に組み立てたエクスポート用ルート要素を返す。
- * Compose the offscreen export root used as html2pdf.js source.
- */
 function buildExportRoot(html: string): HTMLDivElement {
   const root = document.createElement("div");
   root.className = "zedi-pdf-root";
@@ -310,27 +254,12 @@ function buildExportRoot(html: string): HTMLDivElement {
   return root;
 }
 
-/**
- * `downloadPdf` の内部で `html2pdf.js` を遅延 import するための疎結合点。
- * テストで `vi.mock("html2pdf.js")` 経由でモックしやすくしてある。
- *
- * Indirection so tests can `vi.mock("html2pdf.js")` and assert calls without
- * pulling the real library (which depends on canvas / DOM features absent in
- * jsdom).
- */
+/** テストで `vi.mock("html2pdf.js")` できるようにするための遅延 import の接点。 */
 async function loadHtml2Pdf(): Promise<typeof import("html2pdf.js").default> {
   const mod = await import("html2pdf.js");
   return mod.default;
 }
 
-/**
- * ページ本文を PDF として保存する。`tiptapToHtml` で組み立てた HTML を
- * オフスクリーン要素に流し込み、`html2pdf.js`（html2canvas + jsPDF）で
- * 直接ダウンロードを発火する。
- *
- * Save the page body as a PDF. Renders `tiptapToHtml` output into an
- * offscreen element and pipes it through `html2pdf.js` (html2canvas + jsPDF).
- */
 export async function downloadPdf(
   title: string,
   content: string,

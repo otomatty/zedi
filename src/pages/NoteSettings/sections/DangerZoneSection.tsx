@@ -16,16 +16,6 @@ import {
 import { useDeleteNote } from "@/hooks/notes/useNoteQueries";
 import { useNoteSettingsContext } from "../NoteSettingsContext";
 
-/**
- * `/notes/:noteId/settings/danger` — ノート削除（unrecoverable）セクション。
- *
- * owner のみアクセス可能。削除確認ダイアログでタイトルを再表示して人間の
- * 「うっかり削除」を抑止し、確定後は `/notes` 一覧へ戻す。
- *
- * Danger zone — owner-only note deletion. Confirms by echoing the note title
- * back to the user and returns to the notes index after the soft-delete
- * succeeds (the legacy behavior — clarified in PR #719's review).
- */
 const DangerZoneSection: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();

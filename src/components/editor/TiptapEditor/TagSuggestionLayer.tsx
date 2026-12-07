@@ -15,25 +15,10 @@ interface TagSuggestionLayerProps {
   suggestionRef: React.RefObject<TagSuggestionHandle | null>;
   onSelect: (item: TagSuggestionItem) => void;
   onClose: () => void;
-  /**
-   * 編集中ページの noteId。タグサジェストの候補スコープを WikiLink と同じ
-   * 規則で個人 (`null`) / 同一ノート (`string`) に絞るために使う。
-   *
-   * Owning note id of the page being edited. Scopes tag candidates the same
-   * way `WikiLinkSuggestionLayer` scopes WikiLink candidates.
-   */
+  /** 候補の絞り込みスコープ。WikiLinkSuggestionLayer と同じ規則で個人 (`null`) / 同一ノート (`string`) に絞る。 */
   pageNoteId: string | null;
 }
 
-/**
- * タグサジェスト UI の絶対配置層。`useTagCandidates` でスコープ別の候補を
- * 取得し、`TagSuggestion` に渡す。WikiLink 用 `WikiLinkSuggestionLayer` と
- * 同じ構造（描画・データ取得は層で吸収し、本体コンポーネントは純表示）。
- *
- * Floating layer for the `#name` suggestion popup. Fetches scope-aware tag
- * candidates via `useTagCandidates` and forwards them to `TagSuggestion`,
- * mirroring `WikiLinkSuggestionLayer`. See issue #767 (Phase 2).
- */
 export const TagSuggestionLayer: React.FC<TagSuggestionLayerProps> = ({
   editor,
   suggestionState,

@@ -7,10 +7,6 @@ interface SourceUrlBadgeProps {
   className?: string;
 }
 
-/**
- * 引用元URLを表示するバッジコンポーネント
- * ページエディタの上部に表示
- */
 export const SourceUrlBadge: React.FC<SourceUrlBadgeProps> = ({ sourceUrl, className }) => {
   // URLからホスト名を抽出
   const getDisplayUrl = (url: string): string => {

@@ -9,7 +9,6 @@ type ChipProps = {
   | { pressed?: never; onClick?: never; tone?: "filled" | "excluded" }
 );
 
-/** Renders a filter or an informational chip. / 絞り込みや情報表示のチップ。 */
 export function Chip({ label, count, pressed, onClick, tone = "filled" }: ChipProps): JSX.Element {
   const content = (
     <>

@@ -1,4 +1,3 @@
-/** Preset text colors for the bubble menu color picker */
 export const BUBBLE_MENU_PRESET_COLORS = [
   { label: "デフォルト", value: "" },
   { label: "グレー", value: "#6b7280" },

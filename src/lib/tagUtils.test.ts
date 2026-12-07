@@ -1,11 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { extractTagsFromContent, updateTagAttributes, getUniqueTagNames } from "./tagUtils";
 
-/**
- * Tests for tag-related Tiptap JSON utilities. Mirrors the corresponding
- * WikiLink tests (`wikiLinkUtils.test.ts`) since the two mark types share a
- * data model and resolution flow. See issue #725 (Phase 1).
- */
 describe("extractTagsFromContent", () => {
   it("extracts tags from Tiptap JSON", () => {
     const content = JSON.stringify({

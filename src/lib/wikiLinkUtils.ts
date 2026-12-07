@@ -1,26 +1,10 @@
-/**
- * WikiLink関連のユーティリティ関数
- * ページ内のWikiLinkの解析と状態更新を行う
- */
-
-/**
- * 同期・描画フローで扱う WikiLink マークの最小形。`exists` は同名ページが
- * 解決可能かどうか、`referenced` は他ページからゴーストリンクで参照されて
- * いるかを表す。
- *
- * Minimal shape of a WikiLink consumed by sync / render flows. `exists`
- * indicates whether a same-titled page resolves; `referenced` tracks ghost
- * references from other pages.
- */
+/** `exists`: 同名ページが解決可能か。`referenced`: 他ページからゴーストリンクで参照されているか。 */
 export interface WikiLinkInfo {
   title: string;
   exists: boolean;
   referenced: boolean;
 }
 
-/**
- * Tiptap JSONコンテンツからWikiLinkを抽出する
- */
 export function extractWikiLinksFromContent(content: string): WikiLinkInfo[] {
   if (!content) return [];
 
@@ -70,21 +54,7 @@ export function extractWikiLinksFromContent(content: string): WikiLinkInfo[] {
   }
 }
 
-/**
- * Tiptap JSONコンテンツ内のWikiLinkの属性を更新する
- * @param content 元のTiptap JSONコンテンツ
- * @param pageTitles 存在するページのタイトルセット（小文字正規化済み）
- * @param referencedTitles 他ページから参照されているリンクテキストのセット（小文字正規化済み）
- * @param pageTitleToId 正規化済みタイトル → ターゲットページ id のマップ。issue #737 で
- *  追加。`exists` が true になるリンクに `targetId` 属性を埋めることで、リネーム伝播
- *  が同名ページとの衝突を ID 一致で回避できるようにする。省略時は `targetId` を更新
- *  しない（既存マークの値を温存する）。
- *  Optional normalized title → target page id map (issue #737). When provided,
- *  resolved links get their `targetId` populated so server-side rename
- *  propagation can disambiguate same-title pages by id. When omitted, the
- *  existing `targetId` is left untouched.
- * @returns 更新されたコンテンツと変更があったかどうか
- */
+/** `pageTitles` / `referencedTitles` は小文字正規化済み。`pageTitleToId` を渡すと解決したリンクに `targetId` を埋め、リネーム伝播が同名ページと衝突しないようにする（issue #737）。省略時は既存の `targetId` を温存する。 */
 export function updateWikiLinkAttributes(
   content: string,
   pageTitles: Set<string>,
@@ -174,9 +144,6 @@ export function updateWikiLinkAttributes(
   }
 }
 
-/**
- * WikiLinkのタイトルリストから重複を除いてユニークなリストを返す
- */
 export function getUniqueWikiLinkTitles(wikiLinks: WikiLinkInfo[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];

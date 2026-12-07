@@ -45,16 +45,8 @@ import type { Extension } from "@tiptap/core";
 import type * as Y from "yjs";
 import type { Awareness } from "y-protocols/awareness";
 
-/**
- * Shared lowlight instance for code block syntax highlighting (built-in common languages).
- * コードブロックのシンタックスハイライト用の lowlight 共有インスタンス（common 言語セット）。
- */
 export const lowlight = createLowlight(common);
 
-/**
- * Language display name mapping for code block language selector.
- * Maps lowlight language identifiers to user-friendly display names.
- */
 export const CODE_BLOCK_LANGUAGES: { value: string; label: string }[] = [
   { value: "", label: "Plain text" },
   { value: "bash", label: "Bash" },
@@ -92,63 +84,28 @@ export const CODE_BLOCK_LANGUAGES: { value: string; label: string }[] = [
   { value: "yaml", label: "YAML" },
 ];
 
-/**
- * Collaboration options for real-time editing (Y.js + Hocuspocus)
- */
 export interface CollaborationExtensionsOptions {
   document: Y.Doc;
   field: string;
-  /** Awareness instance. When undefined (local mode), CollaborationCaret is not added. */
+  /** 未指定（ローカルモード）のとき CollaborationCaret は追加しない。 */
   awareness?: Awareness;
   user: { name: string; color: string };
 }
 
-/**
- * Options for creating editor extensions
- */
 export interface EditorExtensionsOptions {
   placeholder: string;
   onLinkClick: (title: string, options?: { newTab?: boolean }) => void;
-  /**
-   * Click handler for tag marks (`#name`). Receives the tag name without `#`
-   * so the caller can navigate to the corresponding page. See issue #725.
-   * タグマーク（`#name`）のクリックハンドラ。`#` を除いた名前を受け取る。
-   */
+  /** `#` を除いたタグ名を受け取る（issue #725）。 */
   onTagClick?: (name: string) => void;
   onStateChange: (state: WikiLinkSuggestionState) => void;
   onSlashStateChange: (state: SlashSuggestionState) => void;
-  /**
-   * `#name` タグサジェストの状態通知。`TagSuggestionPlugin` が状態変化のたび
-   * に呼ぶ。Issue #767 (Phase 2)。
-   *
-   * Tag (`#name`) suggestion state callback. Invoked by
-   * `TagSuggestionPlugin` whenever the popover opens, closes, or the query
-   * changes. See issue #767 (Phase 2).
-   */
   onTagSuggestionStateChange: (state: TagSuggestionState) => void;
-  /**
-   * 既存ページタイトルとプレフィックス一致するインライン・ゴースト補完
-   * （issue #930）に渡す候補ソース。`useWikiLinkCandidates` の結果を ref で
-   * 包んで `() => ref.current` の形で渡すことを想定する。
-   *
-   * Inline ghost completion (issue #930) candidate source. Expected to be a
-   * getter over the latest `useWikiLinkCandidates` snapshot held in a ref so
-   * the editor instance does not have to be re-created when candidates
-   * update.
-   */
+  /** ref を包んだ getter を渡す。候補が更新されてもエディタを再生成させないため。 */
   getGhostCompletionCandidates?: () => ReadonlyArray<WikiLinkGhostCompletionCandidate>;
-  /**
-   * Optional state observer for the ghost completion plugin (telemetry /
-   * tests). Confirmation is handled inside the plugin so most callers do
-   * not need this.
-   *
-   * ゴースト補完の状態通知（任意、テレメトリ・テスト用途）。確定処理は
-   * プラグイン内で完結するため通常は省略可。
-   */
   onGhostCompletionStateChange?: (state: WikiLinkGhostCompletionState) => void;
   imageUploadOptions: Partial<ImageUploadOptions>;
   imageOptions: Partial<StorageImageOptions>;
-  /** When set, enables Y.js collaboration and caret; StarterKit history is disabled */
+  /** 指定すると Y.js 協調編集とキャレットが有効になり、StarterKit の history は無効化される。 */
   collaboration?: CollaborationExtensionsOptions;
 }
 
@@ -159,9 +116,7 @@ interface CommonEditorExtensionsOptions {
   onStateChange?: (state: WikiLinkSuggestionState) => void;
   onSlashStateChange?: (state: SlashSuggestionState) => void;
   onTagSuggestionStateChange?: (state: TagSuggestionState) => void;
-  /** Inline ghost completion candidates (issue #930). / ゴースト補完候補ソース */
   getGhostCompletionCandidates?: () => ReadonlyArray<WikiLinkGhostCompletionCandidate>;
-  /** Optional ghost completion state observer (issue #930). / ゴースト補完状態通知 */
   onGhostCompletionStateChange?: (state: WikiLinkGhostCompletionState) => void;
   imageUploadOptions?: Partial<ImageUploadOptions>;
   imageOptions?: Partial<StorageImageOptions>;
@@ -354,13 +309,6 @@ function createCommonEditorExtensions(options: CommonEditorExtensionsOptions): E
   ] as Extension[];
 }
 
-/**
- * メインエディタ用の Tiptap 拡張配列を生成する（プレースホルダー、スラッシュ、コラボ等を含む）。
- * Creates the full Tiptap extension list for the main editor (placeholder, slash, collaboration, etc.).
- *
- * @param options - 拡張のオプション（リンク・画像・コラボ設定など） / Extension options (links, images, collaboration, …)
- * @returns Tiptap の `Extension[]` / Array of Tiptap extensions
- */
 export function createEditorExtensions(options: EditorExtensionsOptions): Extension[] {
   return createCommonEditorExtensions({
     placeholder: options.placeholder,
@@ -379,10 +327,6 @@ export function createEditorExtensions(options: EditorExtensionsOptions): Extens
   });
 }
 
-/**
- * スナップショットプレビュー用の拡張セットを返す。
- * Returns the shared extension set used by snapshot preview editors.
- */
 export function createSnapshotPreviewExtensions(): Extension[] {
   return createCommonEditorExtensions({
     onLinkClick: () => undefined,
@@ -393,11 +337,7 @@ export function createSnapshotPreviewExtensions(): Extension[] {
   });
 }
 
-/**
- * Default editor props for Tiptap (ProseMirror root `editorProps.attributes`).
- * エディタルートに付与する属性。コードブロックのスペルチェックは NodeView 側で制御する。
- * Root attributes; code-block spellcheck is handled in `CodeBlockWithCopyNodeView`.
- */
+/** コードブロックのスペルチェックは `CodeBlockWithCopyNodeView` 側で制御する。 */
 export const defaultEditorProps = {
   attributes: {
     class: "tiptap-editor focus:outline-none",

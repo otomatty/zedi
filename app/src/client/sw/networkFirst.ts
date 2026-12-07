@@ -1,4 +1,3 @@
-/** What `networkFirst` needs from the service worker global scope. */
 export interface NetworkFirstDeps {
   fetch: (request: Request) => Promise<Response>;
   caches: {
@@ -14,12 +13,7 @@ export interface NetworkFirstDeps {
 const isNoStore = (response: Response) =>
   /(?:^|,)\s*no-store\s*(?:,|$)/i.test(response.headers.get("Cache-Control") ?? "");
 
-/**
- * Network first, keeping the last good response for offline use. The cache is only an
- * optimisation: failures to write or clear it never replace a response the network gave.
- * ネットワーク優先で、最後の正常な応答をオフライン用に保持する。キャッシュの書き込み・削除の
- * 失敗で、ネットワークから得た応答を捨てない。
- */
+/** キャッシュは最適化にすぎない: 書き込み・削除の失敗で、ネットワークから得た応答を捨てない。 */
 export async function networkFirst(request: Request, deps: NetworkFirstDeps): Promise<Response> {
   let response: Response;
   try {

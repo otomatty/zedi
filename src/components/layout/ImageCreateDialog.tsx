@@ -36,44 +36,17 @@ interface ImageCreateDialogProps {
   onCreated: (imageUrl: string, extractedText?: string, description?: string) => void;
 }
 
-/**
- *
- */
-export /**
- *
- */
-const ImageCreateDialog: React.FC<ImageCreateDialogProps> = ({
+export const ImageCreateDialog: React.FC<ImageCreateDialogProps> = ({
   open,
   onOpenChange,
   onCreated,
 }): React.JSX.Element => {
-  /**
-   *
-   */
   const [step, setStep] = useState<"source" | "preview">("source");
-  /**
-   *
-   */
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
-  /**
-   *
-   */
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  /**
-   *
-   */
   const [processingMode, setProcessingMode] = useState<ProcessingMode>("none");
-  /**
-   *
-   */
   const [isProcessing, setIsProcessing] = useState(false);
-  /**
-   *
-   */
   const [error, setError] = useState<string | null>(null);
-  /**
-   * OCR 進捗 (0-100)。null の場合は非表示 / OCR progress 0-100; null hides the UI.
-   */
   const [ocrProgress, setOcrProgress] = useState<number | null>(null);
   const [previousOpen, setPreviousOpen] = useState(open);
 
@@ -90,39 +63,15 @@ const ImageCreateDialog: React.FC<ImageCreateDialogProps> = ({
     }
   }
 
-  /**
-   *
-   */
   const fileInputRef = useRef<HTMLInputElement>(null);
-  /**
-   *
-   */
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
-  /**
-   * 実行中の OCR / 画像解析を中断するための AbortController
-   * AbortController used to cancel in-flight OCR / describe calls.
-   */
   const abortRef = useRef<AbortController | null>(null);
 
-  /**
-   *
-   */
   const { uploadImage, isConfigured } = useImageUpload();
-  /**
-   * AI 設定 (プロバイダー・モデル・API キー) / AI settings used for the describe mode.
-   */
   const { settings: aiSettings } = useAISettings();
 
-  /**
-   * describe モードが現時点で利用できない理由を返す。
-   * - `not-configured`: AI 設定が未構成
-   * - `api-server`: `api_server` モード（本 PR では Vision 非対応、ユーザー API キーモードが必要）
-   *
-   * Why the describe mode is currently unavailable. Covers:
-   * - `not-configured`: AI settings are not configured
-   * - `api-server`: `api_server` mode (server-side Vision not yet supported in this PR)
-   */
+  /** api_server モードは Vision 非対応のため describe は使えない(ユーザー API キーモードが必要)。 */
   const describeUnavailableReason: "not-configured" | "api-server" | null = !aiSettings.isConfigured
     ? "not-configured"
     : getEffectiveAPIMode(aiSettings) === "api_server"
@@ -152,9 +101,6 @@ const ImageCreateDialog: React.FC<ImageCreateDialogProps> = ({
 
   // ダイアログを閉じたときにリセット
   // Reset all transient state and abort any in-flight OCR / describe request.
-  /**
-   *
-   */
   const handleClose = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -188,9 +134,6 @@ const ImageCreateDialog: React.FC<ImageCreateDialogProps> = ({
   }, [open, releasePreviewUrl]);
 
   // 画像選択
-  /**
-   *
-   */
   const handleImageSelect = useCallback(
     (file: File) => {
       // ファイルサイズチェック (10MB)
@@ -200,9 +143,6 @@ const ImageCreateDialog: React.FC<ImageCreateDialogProps> = ({
       }
 
       // 画像形式チェック
-      /**
-       *
-       */
       const validTypes = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic"];
       if (!validTypes.includes(file.type)) {
         setError("この画像形式には対応していません（JPEG, PNG, GIF, WebPをお使いください）");
@@ -218,14 +158,8 @@ const ImageCreateDialog: React.FC<ImageCreateDialogProps> = ({
   );
 
   // ファイル選択
-  /**
-   *
-   */
   const handleFileChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      /**
-       *
-       */
       const file = e.target.files?.[0];
       if (file) {
         handleImageSelect(file);
@@ -237,31 +171,13 @@ const ImageCreateDialog: React.FC<ImageCreateDialogProps> = ({
   );
 
   // クリップボードから
-  /**
-   *
-   */
   const handleClipboard = useCallback(async () => {
     try {
-      /**
-       *
-       */
       const items = await navigator.clipboard.read();
-      for (/**
-       *
-       */
-      const item of items) {
-        /**
-         *
-         */
+      for (const item of items) {
         const imageType = item.types.find((type) => type.startsWith("image/"));
         if (imageType) {
-          /**
-           *
-           */
           const blob = await item.getType(imageType);
-          /**
-           *
-           */
           const file = new File([blob], "clipboard-image.png", {
             type: imageType,
           });
@@ -278,9 +194,6 @@ const ImageCreateDialog: React.FC<ImageCreateDialogProps> = ({
 
   // 作成実行
   // Execute creation: upload the image, then run OCR or LLM description if requested.
-  /**
-   *
-   */
   const handleCreate = useCallback(async () => {
     if (!selectedImage) return;
 
@@ -303,19 +216,10 @@ const ImageCreateDialog: React.FC<ImageCreateDialogProps> = ({
       }
 
       // 画像をアップロード
-      /**
-       *
-       */
       const imageUrl = await uploadImage(selectedImage, { signal: controller.signal });
 
       // 処理モードに応じた処理 / Run OCR or describe depending on the selected mode.
-      /**
-       *
-       */
       let extractedText: string | undefined;
-      /**
-       *
-       */
       let description: string | undefined;
 
       if (processingMode === "ocr") {

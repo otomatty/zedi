@@ -18,11 +18,6 @@ import { usePagesSummary } from "@/hooks/pages/usePageQueries";
 import type { ReferencedPage } from "@/types/aiChat";
 import { useAIChatDetailLifecycle } from "@/hooks/aiChat/useAIChatDetailLifecycle";
 
-/**
- * Full-page AI chat for a single conversation (`/ai/:conversationId`).
- * Messages fill available height and scroll; input is pinned to the bottom.
- * 会話詳細ページ（`/ai/:conversationId`）。メッセージは残り高さでスクロール、入力欄は下端固定。
- */
 // oxlint-disable-next-line max-lines-per-function -- full-page chat with branch/workflow tabs
 export default function AIChatDetail() {
   const { conversationId } = useParams<{ conversationId: string }>();

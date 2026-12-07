@@ -3,7 +3,6 @@ import { networkFirst } from "./networkFirst";
 
 const CACHE = "zedi-api-test";
 
-/** In-memory CacheStorage with one cache; `put` can be made to throw. */
 function fakeCaches(options: { putFails?: boolean } = {}) {
   const store = new Map<string, Response>();
   const cache = {

@@ -57,10 +57,6 @@ interface EditorPageProps {
 const caretMode = (value: string | null) =>
   value === "0" ? "off" : value === "tiptap" ? "tiptap" : "shared";
 
-/**
- * WikiLink suggestions: full-text search for a query, the note's recent pages otherwise.
- * WikiLink 候補。入力があれば全文検索、なければノートの最近のページ。
- */
 async function searchTargets(noteId: string, query: string): Promise<LinkTarget[]> {
   const items = query.trim()
     ? (await searchPages(query)).items
@@ -134,11 +130,6 @@ function Connections({ id, noteId }: { id: string; noteId: string }) {
   );
 }
 
-/**
- * Collaborative editor page (lazy-loaded chunk): Tiptap + Y.js synced through the
- * `PageRoom` Durable Object via y-partyserver. Viewers get a read-only editor.
- * 共同編集ページ（遅延読み込み）。閲覧者は読み取り専用。
- */
 export default function EditorPage(
   props: EditorPageProps,
 ): HtmlEscapedString | Promise<HtmlEscapedString> {

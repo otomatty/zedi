@@ -6,16 +6,9 @@ import type { OutgoingLinkWithChildren } from "@/hooks/pages/useLinkedPages";
 
 interface LinkGroupRowProps {
   linkGroup: OutgoingLinkWithChildren;
-  /**
-   * `/notes/:noteId/:pageId` 遷移用に noteId も渡す（Issue #889 Phase 3）。
-   * Passes `noteId` so the parent can build the `/notes/:noteId/:pageId` URL.
-   */
   onPageClick: (pageId: string, noteId: string) => void;
 }
 
-/**
- *
- */
 export function LinkGroupRow({ linkGroup, onPageClick }: LinkGroupRowProps) {
   const { t } = useTranslation();
   return (

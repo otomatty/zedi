@@ -1,51 +1,17 @@
-/**
- * Utilities for extracting and updating tag marks inside Tiptap JSON content.
- * Mirrors `./wikiLinkUtils.ts` since tag marks share the same data
- * model (`links` / `ghost_links` tables with `link_type = 'tag'`). See
- * issue #725 (Phase 1).
- *
- * Tiptap JSON 内のタグマークを抽出・更新するユーティリティ。タグと
- * WikiLink はデータモデル（`links` / `ghost_links` の `link_type = 'tag'`）
- * を共有するため、実装は `./wikiLinkUtils.ts` と対をなす。Issue #725。
- */
-
-/**
- * Minimal shape of a tag mark consumed by sync/render flows. `exists`
- * indicates whether a page named after the tag resolves in the current scope;
- * `referenced` tracks whether the same tag appears on other pages.
- *
- * 同期・描画フローで扱うタグマークの最小形。`exists` はタグ名と同名のページが
- * 現在のスコープで解決できるか、`referenced` は他ページでも同じタグが使われて
- * いるかを表す。
- */
+/** `exists`: タグ名と同名のページが現在のスコープで解決できるか。`referenced`: 他ページでも同じタグが使われているか。 */
 export interface TagInfo {
   name: string;
   exists: boolean;
   referenced: boolean;
 }
 
-/**
- * Return the trimmed tag name when the raw attribute is a non-empty string,
- * otherwise `null`. Guards against non-string or whitespace-only `attrs.name`
- * values slipping into downstream `.toLowerCase()` calls.
- *
- * `attrs.name` が非空文字列のときにトリム済みの値を、それ以外のとき `null`
- * を返す。`.toLowerCase()` など後続処理が落ちないよう型ガードとして使う。
- */
 function normalizeTagNameAttr(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
 
-/**
- * Extract tag marks from a Tiptap JSON string.
- * Tiptap JSON 文字列からタグマークを抽出する。
- *
- * Returns an empty array when the input is empty, not valid JSON, or contains
- * no `tag` marks. Traversal order follows document order so callers can rely
- * on stable positioning when displaying results.
- */
+/** 走査順はドキュメント順。 */
 export function extractTagsFromContent(content: string): TagInfo[] {
   if (!content) return [];
 
@@ -94,24 +60,7 @@ export function extractTagsFromContent(content: string): TagInfo[] {
   }
 }
 
-/**
- * Update `exists` / `referenced` attributes on every tag mark inside the
- * given Tiptap JSON. `pageTitles` and `referencedTitles` are pre-normalized
- * (lowercased + trimmed) sets of page titles that the caller has resolved
- * against the repository.
- *
- * 指定した Tiptap JSON 内の全タグマークについて `exists` / `referenced`
- * 属性を更新する。`pageTitles` / `referencedTitles` は呼び出し側で解決済みの
- * ページタイトル集合（小文字・トリム正規化済み）。
- *
- * `pageTitleToId` を渡すと、解決時に `targetId` 属性も埋める（issue #737）。
- * 省略時は既存の `targetId` を温存する。
- * Pass `pageTitleToId` (issue #737) to also populate the `targetId`
- * attribute on resolved marks; omitted → preserve existing id.
- *
- * @returns 更新後の JSON と、属性変更が発生したかどうか。
- *          The updated JSON and a flag indicating whether any mark changed.
- */
+/** `pageTitles` / `referencedTitles` は小文字・トリム正規化済みの集合。`pageTitleToId` を渡すと `targetId` も埋め（issue #737）、省略時は既存の `targetId` を温存する。 */
 export function updateTagAttributes(
   content: string,
   pageTitles: Set<string>,
@@ -206,13 +155,7 @@ export function updateTagAttributes(
   }
 }
 
-/**
- * Deduplicate tag names case-insensitively while preserving the casing of the
- * first occurrence and the original insertion order.
- *
- * タグ名リストから大文字小文字を区別せず重複を除き、最初の出現時の表記と
- * 挿入順を保ったままユニーク化する。
- */
+/** 大文字小文字を区別せず、最初の出現の表記と順序を保つ。 */
 export function getUniqueTagNames(tags: TagInfo[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];

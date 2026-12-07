@@ -1,4 +1,3 @@
-/** Debounced callback behavior. / デバウンスの公開動作を検証する。 */
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";

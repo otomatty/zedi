@@ -4,34 +4,16 @@ import { Link } from "react-router-dom";
 import { Button } from "@zedi/ui";
 import Container from "@/components/layout/Container";
 
-/**
- * PageHeader の Props。
- * Props for the PageHeader component.
- */
 export interface PageHeaderProps {
-  /** タイトル。文字列またはノード。 / Title text or node. */
   title?: React.ReactNode;
-  /** タイトル横の小さな注釈やバッジ等。 / Slot shown next to the title (e.g. badges). */
   titleAdornment?: React.ReactNode;
-  /** 戻るリンク先（相対パス）。指定時は戻るボタンを表示。 / Path for the back link; renders a back button. */
   backTo?: string;
-  /** 戻るボタンの aria-label。 / aria-label for the back button. */
   backLabel?: string;
-  /** 右側のアクション領域。 / Right-aligned action slot. */
   actions?: React.ReactNode;
-  /** タイトル下に追加する要素（サブテキスト、タブなど）。 / Extra content rendered below the title row. */
   children?: React.ReactNode;
-  /** 追加の className。 / Extra className. */
   className?: string;
 }
 
-/**
- * ページ固有のサブヘッダー（共通 `Header` の下に配置するツールバー）。
- * 戻るボタン・タイトル・アクションを横並びで表示する。
- *
- * Page-specific sub-header placed below the global `Header`.
- * Provides an inline row with back button, title, and action slot.
- */
 export const PageHeader: React.FC<PageHeaderProps> = ({
   title,
   titleAdornment,

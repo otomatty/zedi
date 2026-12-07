@@ -25,9 +25,6 @@ const FeatureCard: React.FC<FeatureCardProps> = ({ icon, title, description }) =
   </Card>
 );
 
-/**
- *
- */
 const Landing: React.FC = () => {
   const { t } = useTranslation();
   const { isSignedIn, isLoaded } = useAuth();

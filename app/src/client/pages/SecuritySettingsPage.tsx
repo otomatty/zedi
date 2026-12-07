@@ -25,30 +25,24 @@ type Loaded =
   | { status: "failed" }
   | { status: "loaded"; methods: SecondFactorMethods };
 
-/** A change waiting for the user to say yes. */
 type Confirming = { kind: "passkey"; id: string } | { kind: "totp" } | null;
 
-/** What opens below the lists: adding a method, or the codes just made. */
 type Panel =
   | { kind: "enrollPasskey"; options: PublicKeyCredentialCreationOptionsJSON }
   | { kind: "enrollTotp"; secret: string; uri: string }
   | { kind: "codes"; codes: string[]; offer: string; switched: boolean }
   | null;
 
-/** Failures that leave the open panel to try again: a code to type again, a cancelled prompt. */
 const retryable = (error: unknown) =>
   refusedAs(error, "invalid_code") || error instanceof PasskeyPromptError;
 
-/** Refusals that mean the session is no longer fit for this page: let the app check it again. */
+/** このページに向かないセッションになった拒否。アプリにセッションを確かめ直させる。 */
 const sessionEnded = (error: unknown) =>
   refusedAs(error, "unauthorized") || refusedAs(error, "second_factor_required");
 
 const day = (ms: number) => new Date(ms).toLocaleDateString("ja-JP");
 
-/**
- * Reads the methods under a new ticket; only the latest ticket's answer is applied.
- * 新しい番号で一覧を読む。最新の番号の結果だけを反映する。
- */
+/** 新しい番号で一覧を読み、最新の番号の結果だけを反映する。 */
 function loadMethods(
   api: SecondFactorApi,
   ticketRef: { current: number },
@@ -70,10 +64,8 @@ function loadMethods(
 }
 
 /**
- * Loads the methods; `reload` reads them again and keeps showing the old list meanwhile.
- * Reloads start from the event that needs them, not from an effect on a counter: hono/jsx can
- * run such an effect twice for one change.
- * 確認方法を読み込む。`reload` は読み直す間も前の一覧を出したままにする。
+ * 読み直しは、カウンタを見る effect ではなく必要なイベントから始める: hono/jsx は 1 回の変更で
+ * その effect を 2 回実行することがある。
  */
 function useMethods(api: SecondFactorApi, onSessionChange: () => void) {
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
@@ -95,7 +87,7 @@ function useMethods(api: SecondFactorApi, onSessionChange: () => void) {
   return { loaded, reload };
 }
 
-/** Asks for the second step again; changes are allowed for five minutes after it. */
+/** 変更は 2 段階目の確認から 5 分間だけ許す。 */
 function ReverifySection({
   methods,
   passkeySupported,
@@ -133,7 +125,6 @@ function ReverifySection({
   );
 }
 
-/** "Delete" and "Cancel" for a change the user asked for. */
 function ConfirmRemoval({
   what,
   busy,
@@ -158,10 +149,6 @@ function ConfirmRemoval({
   );
 }
 
-/**
- * What the change buttons share: whether a change may start now (recently verified, nothing in
- * flight), whether a method may go (not the last one), and which removal awaits a yes.
- */
 interface Controls {
   canChange: boolean;
   canRemove: boolean;
@@ -216,7 +203,6 @@ function PasskeySection({
   onAdd,
 }: {
   passkeys: PasskeySummary[];
-  /** Whether this browser can make a passkey. */
   supported: boolean;
   controls: Controls;
   onRemove: (id: string) => void;
@@ -308,11 +294,7 @@ function RecoveryCodesSection({
   );
 }
 
-/**
- * New recovery codes: shown first, switched to once the user ticks that they saved them. Until
- * then the old codes keep working, so nothing is lost when the page or the network fails.
- * 新しい復旧用コード。保存したと確かめてから切り替える。それまでは前のコードが使える。
- */
+/** 保存したと確かめてから切り替える。それまでは前のコードが使えるので、画面や通信が失敗しても失われない。 */
 function NewCodesView({
   codes,
   switched,
@@ -358,7 +340,6 @@ function NewCodesView({
   );
 }
 
-/** What opens below the lists. */
 function PanelView({
   panel,
   busy,
@@ -408,11 +389,7 @@ function PanelView({
   );
 }
 
-/**
- * The requests behind the page's buttons. Each runs one at a time; a refusal is explained and
- * the list is read again, since it may be what changed.
- * ボタンの裏の操作。1 つずつ実行し、断られたら理由を出して一覧を読み直す。
- */
+/** 1 つずつ実行し、断られたら一覧を読み直す（変わったのが原因かもしれないため）。 */
 function useChanges(
   api: SecondFactorApi,
   webauthn: WebAuthnClient,
@@ -424,7 +401,6 @@ function useChanges(
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  /** Runs a step; `keepsPanel` says which failures leave the open panel to try again. */
   const run = (step: () => Promise<void>, keepsPanel = retryable) => {
     setBusy(true);
     setError(null);
@@ -439,7 +415,6 @@ function useChanges(
       .finally(() => setBusy(false));
   };
 
-  /** After a change went through: close what was open and read the list again. */
   const changed = () => {
     setConfirming(null);
     setPanel(null);
@@ -513,13 +488,7 @@ function useChanges(
   return { confirming, setConfirming, panel, error, busy, actions };
 }
 
-/**
- * Lists the second-factor methods and changes them: add or remove a passkey or the
- * authenticator app, and make new recovery codes. Changes need the second step within the last
- * five minutes; past that the page asks for it again first. The last method cannot be removed.
- * 確認方法の一覧と変更。パスキー・認証アプリの追加と削除、復旧用コードの作り直し。変更には直近 5 分以内の
- * 2 段階目の確認が要り、過ぎていればここでもう一度確認する。最後の 1 つは削除できない。
- */
+/** 変更には直近 5 分以内の 2 段階目の確認が要る。最後の 1 つは削除できない。 */
 export function SecuritySettingsPage({
   api = secondFactorApi,
   webauthn = browserWebAuthn,
@@ -527,7 +496,6 @@ export function SecuritySettingsPage({
 }: {
   api?: SecondFactorApi;
   webauthn?: WebAuthnClient;
-  /** Called when the session ran out or lost its second step; refresh it. */
   onSessionChange: () => void;
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   const { loaded, reload } = useMethods(api, onSessionChange);

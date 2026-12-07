@@ -1,13 +1,3 @@
-/**
- * Share-link acceptance page — `/invite-links/:token`.
- *
- * 招待メール経由の `/invite` とは UI を分離し、「リンクを踏んだ人は誰でも
- * 見られる（ただし参加には明示クリックが必要）」という Phase 3 の設計に合わせる。
- *
- * Separate UI from the email-invite `/invite` route to match the Phase-3
- * design: anyone with the URL can preview, but joining requires an explicit
- * click after sign-in.
- */
 import React, { useCallback } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -27,10 +17,6 @@ import { ApiError } from "@/lib/api/apiClient";
 import type { InviteLinkPreviewResponse, InviteLinkStatus } from "@/lib/api/types";
 import { CURRENT_YEAR } from "@/lib/currentYear";
 
-/**
- * Google icon SVG (shared with InvitePage; duplicated for layout locality).
- * Google アイコン SVG（InvitePage と同じデザインをローカル複製）。
- */
 const GoogleIcon: React.FC = () => (
   <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden>
     <path
@@ -52,10 +38,6 @@ const GoogleIcon: React.FC = () => (
   </svg>
 );
 
-/**
- * Google sign-in button for the share-link layout.
- * 共有リンクページ用の Google サインインボタン。
- */
 const GoogleSignInButton: React.FC<{
   label: string;
   onClick: () => void;
@@ -66,12 +48,6 @@ const GoogleSignInButton: React.FC<{
   </Button>
 );
 
-/**
- * Page layout wrapper identical in shape to the email-invite page so the two
- * flows feel consistent without sharing code (different state machines).
- *
- * メール招待ページと同じレイアウトで UI を揃えつつ、状態機械は分けておく。
- */
 const InviteLinkLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="bg-background flex min-h-screen flex-col">
     <header className="border-border/50 border-b">
@@ -95,10 +71,6 @@ const InviteLinkLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   </div>
 );
 
-/**
- * Pick the i18n key for non-valid link statuses.
- * `valid` 以外のステータスに対応する i18n キーを返す。
- */
 function statusMessageKey(status: InviteLinkStatus): string {
   switch (status) {
     case "revoked":
@@ -131,12 +103,6 @@ const MessageOnly: React.FC<{ message: string; variant?: "default" | "error" }> 
   );
 };
 
-/**
- * Sign-in pane for signed-out visitors. A redeem-eligible link always shows
- * the preview above the sign-in buttons so the visitor can decide.
- *
- * 未サインイン時は preview を先に見せてから社認ボタンを表示する。
- */
 const SignInPane: React.FC<{
   preview: InviteLinkPreviewResponse;
   token: string;
@@ -174,12 +140,6 @@ const SignInPane: React.FC<{
   );
 };
 
-/**
- * Primary join pane. `remainingUses === null` means unlimited; we surface that
- * as a distinct label rather than a number.
- *
- * 参加パネル。`remainingUses === null` は無制限で、数値ではなく専用ラベル表示。
- */
 const JoinPane: React.FC<{
   preview: InviteLinkPreviewResponse;
   onJoin: () => void;
@@ -222,10 +182,6 @@ const JoinPane: React.FC<{
   );
 };
 
-/**
- * Share-link acceptance page component.
- * 共有リンク受諾ページ。
- */
 const InviteLinkPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();

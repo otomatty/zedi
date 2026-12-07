@@ -7,9 +7,6 @@ interface GhostLinkCardProps {
   onClick: () => void;
 }
 
-/**
- *
- */
 export function GhostLinkCard({ title, onClick }: GhostLinkCardProps) {
   const { t } = useTranslation();
   return (

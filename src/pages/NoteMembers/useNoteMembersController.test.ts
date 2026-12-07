@@ -1,7 +1,3 @@
-/**
- * useNoteMembersController: メンバー招待・ロール変更・削除・再送のハンドラ契約。
- * Tests controller hook handlers for member invite, role update, remove, and resend.
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useNoteMembersController } from "./useNoteMembersController";

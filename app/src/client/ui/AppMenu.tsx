@@ -4,7 +4,6 @@ import { Avatar } from "./Avatar";
 import { Icon, type IconName } from "./Icon";
 import { IconButton } from "./IconButton";
 
-/** A destination in the launcher. */
 export interface AppMenuItem {
   href: string;
   label: string;
@@ -13,7 +12,6 @@ export interface AppMenuItem {
   current?: boolean;
 }
 
-/** A note and the details used to identify it in the launcher. */
 export interface AppMenuNote {
   href: string;
   label: string;
@@ -23,7 +21,6 @@ export interface AppMenuNote {
   sharedBy?: string;
 }
 
-/** Destinations and notes available from the launcher. */
 export interface AppMenuProps {
   items: AppMenuItem[];
   notes?: AppMenuNote[];
@@ -32,7 +29,6 @@ export interface AppMenuProps {
   defaultOpen?: boolean;
 }
 
-/** Opens a launcher for app destinations and notes. / アプリ内の移動先とノートを選ぶメニューを開く。 */
 export function AppMenu({
   items,
   notes = [],

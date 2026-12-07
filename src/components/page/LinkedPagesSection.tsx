@@ -11,27 +11,8 @@ import { useCreatePage } from "@/hooks/pages/usePageQueries";
 interface LinkedPagesSectionProps {
   pageId: string;
   isSyncingLinks?: boolean;
-  /**
-   * データ取得経路。`"repo"`（既定）は IndexedDB から、`"api"` は
-   * `GET /api/pages/:id/public-links` 経由で取得する。
-   *
-   * Data source. `"repo"` (default) reads IndexedDB; `"api"` calls
-   * `GET /api/pages/:id/public-links`.
-   */
   mode?: "repo" | "api";
-  /**
-   * ゴーストリンク（新規ページ作成 UI）を表示するかどうか。
-   * 既定では `mode === "repo"` のときのみ表示する（後方互換）。
-   * 認証済み編集者が `mode="api"` を使うケース（ノートネイティブページ等）では
-   * 明示的に `true` を渡すことでゴーストリンクを表示できる。逆にゲストには
-   * `false` を渡して `useCreatePage` mutation 失敗を防ぐ。
-   *
-   * Whether to render ghost links (new-page-creation UI). Defaults to
-   * `mode === "repo"` for backward compatibility. Authenticated editors using
-   * `mode="api"` (e.g. note-native pages) can opt into ghost links by passing
-   * `true`. Guest views must pass `false` to avoid triggering the
-   * authenticated `useCreatePage` mutation.
-   */
+  /** 既定は mode === "repo" のときだけ表示。ゲストは useCreatePage の失敗を避けるため false を渡す。 */
   showGhostLinks?: boolean;
 }
 
@@ -51,33 +32,6 @@ function LinkedPagesSkeleton() {
   );
 }
 
-/**
- * ページ本文の下に表示するリンク済みページ一覧。同一ノート内の
- * outgoing WikiLink・backlink・ゴーストリンクを描画する。
- *
- * - `mode="repo"` (既定): IndexedDB から取得し 2-hop も表示する。編集者向け。
- * - `mode="api"`: `GET /api/pages/:id/public-links` から取得する。公開ノートを
- *   ゲストが閲覧する `NotePagePublicView` や、IndexedDB に永続化されない
- *   ノートネイティブページの編集者からも呼ばれる経路。
- * - `showGhostLinks`: ゴーストリンクの表示可否。既定は `mode === "repo"`。
- *   認証済み編集者が `mode="api"` を使う場合は `true` を渡せば表示できる。
- * - `isSyncingLinks=true` の間は skeleton を返す。
- *
- * Renders the linked-pages section below the page body, listing same-note
- * outgoing WikiLinks, backlinks, and ghost links.
- *
- * - `mode="repo"` (default): reads from IndexedDB and includes 2-hop content
- *   (editor flow).
- * - `mode="api"`: reads from `GET /api/pages/:id/public-links`. Used by
- *   `NotePagePublicView` for guests and by editors of note-native pages
- *   that are not persisted to IndexedDB.
- * - `showGhostLinks`: gates the ghost-link UI. Defaults to `mode === "repo"`.
- *   Authenticated editors using `mode="api"` can pass `true` to keep ghost
- *   cards visible.
- * - While `isSyncingLinks=true`, a skeleton is rendered instead.
- *
- * @see {@link LinkedPagesSectionProps}
- */
 export function LinkedPagesSection({
   pageId,
   isSyncingLinks = false,
@@ -85,17 +39,8 @@ export function LinkedPagesSection({
   showGhostLinks = mode === "repo",
 }: LinkedPagesSectionProps) {
   const { t } = useTranslation();
-  /**
-   *
-   */
   const { data, isLoading } = useLinkedPages(pageId, { mode });
-  /**
-   *
-   */
   const navigate = useNavigate();
-  /**
-   *
-   */
   const createPageMutation = useCreatePage();
 
   if (isLoading || isSyncingLinks) {
@@ -104,15 +49,9 @@ export function LinkedPagesSection({
 
   if (!data) return null;
 
-  /**
-   *
-   */
   const { outgoingLinks, outgoingLinksWithChildren, backlinks, ghostLinks } = data;
 
   // Combine outgoing links (without children) and backlinks into "リンク" section
-  /**
-   *
-   */
   const allLinks = [...outgoingLinks, ...backlinks];
 
   // `showGhostLinks` で抑止されている場合は、その存在をセクション全体の
@@ -121,33 +60,18 @@ export function LinkedPagesSection({
   // the overall visibility check so the section can collapse cleanly.
   const ghostLinksVisible = showGhostLinks && ghostLinks.length > 0;
 
-  /**
-   *
-   */
   const hasAnyLinks =
     allLinks.length > 0 || outgoingLinksWithChildren.length > 0 || ghostLinksVisible;
 
   if (!hasAnyLinks) return null;
 
-  /**
-   * リンクされたページへ遷移する。PageCard には `noteId` が含まれているので
-   * `/notes/:noteId/:pageId` を直接組み立てられる（Issue #889 Phase 3）。
-   * Navigate to a linked page. `PageCard` carries `noteId`, so we can build
-   * `/notes/:noteId/:pageId` directly (Issue #889 Phase 3).
-   */
   const handlePageClick = (id: string, noteId: string) => {
     navigate(`/notes/${noteId}/${id}`);
   };
 
-  /**
-   *
-   */
   const handleGhostLinkClick = async (title: string) => {
     // Create a new page with the ghost link title
     try {
-      /**
-       *
-       */
       const newPage = await createPageMutation.mutateAsync({ title });
       navigate(`/notes/${newPage.noteId}/${newPage.id}`, { flushSync: true });
     } catch (error) {

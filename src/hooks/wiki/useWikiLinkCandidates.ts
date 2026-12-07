@@ -4,28 +4,14 @@ import { useNoteTitleIndex } from "@/hooks/notes/useNoteQueries";
 import type { PageSummary } from "@/types/page";
 
 /**
- * WikiLink のサジェスト・タイトル検索に使う候補ページのスコープ。
- * Scope of candidate pages used by WikiLink suggestion / title lookups.
- *
- * - `pageNoteId === null` → ローカル（IndexedDB＝デフォルトノート）のページのみ
- * - `pageNoteId !== null` → そのノートに所属するページのみ
- *
- * ノートを跨いだ参照は v1 では非対応（Issue #713 Phase 4 / #1020）。
+ * `pageNoteId === null` はローカル（デフォルトノート）のページのみ、そうでなければそのノートのページのみ。
+ * ノートを跨いだ参照は非対応（#713 Phase 4 / #1020）。
  */
 export interface WikiLinkCandidatesResult {
   pages: Array<Pick<PageSummary, "id" | "title" | "isDeleted">>;
   isLoading: boolean;
 }
 
-/**
- * 現在編集中のページ所属に基づく WikiLink 候補を返す。
- * 呼び出し側は `WikiLinkSuggestion` や `getPageByTitle` などスコープを尊重
- * したい処理で利用する。
- *
- * Returns WikiLink candidate pages scoped to the current editor context
- * (the local default-note set when `pageNoteId === null`, same-note pages
- * otherwise). See issues #713 Phase 4 / #1020.
- */
 export function useWikiLinkCandidates(
   pageNoteId: string | null | undefined,
 ): WikiLinkCandidatesResult {

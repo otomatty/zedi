@@ -18,13 +18,7 @@ interface TableBubbleMenuProps {
   editor: Editor;
 }
 
-/**
- *
- */
-export /**
- *
- */
-const TableBubbleMenu: React.FC<TableBubbleMenuProps> = ({ editor }) => {
+export const TableBubbleMenu: React.FC<TableBubbleMenuProps> = ({ editor }) => {
   return (
     <BubbleMenu
       editor={editor}

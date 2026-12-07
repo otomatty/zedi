@@ -12,17 +12,7 @@ import type { UseCollaborationReturn } from "@/lib/collaboration/types";
 import { PageTitleBlock } from "./PageTitleBlock";
 import { EditorSkeleton } from "./EditorSkeleton";
 
-/**
- * `useCollaboration` の戻り値から、Tiptap に渡す collaborationConfig と
- * 編集可否ゲートに使うフラグを導出する。Issue #880 で初期同期完了
- * (`isSynced`) を編集可否条件に取り込んだ。
- *
- * Derive both the `CollaborationConfig` for Tiptap and the gating flags used
- * to lock editing during the initial Hocuspocus/IDB merge. Issue #880 added
- * `isInitialSyncPending` so the body editor stays unmounted while a remote
- * Y.Doc is still being merged, preventing the user from typing into an empty
- * doc that will be overwritten by the upcoming sync.
- */
+/** 初期同期中(isInitialSyncPending)は本文エディタをマウントしない。同期で上書きされる空の Y.Doc に入力させないため(Issue #880)。 */
 function getCollaborationState(collaboration: UseCollaborationReturn | undefined): {
   useCollaborationMode: boolean;
   isInitialSyncPending: boolean;
@@ -63,62 +53,22 @@ interface PageEditorContentProps {
   isNewPage: boolean;
   isReadOnly?: boolean;
   isSyncingLinks?: boolean;
-  /**
-   * `LinkedPagesSection` のデータ取得経路。`"repo"`（既定）は IndexedDB から、
-   * `"api"` は `/public-links` 経由でリンク一覧を取得する。公開ノートの
-   * 閲覧ゲスト向け `NotePagePublicView` からは `"api"` を渡す。
-   *
-   * Data source for `LinkedPagesSection`. `"repo"` (default) reads from
-   * IndexedDB; `"api"` calls `/public-links`. `NotePagePublicView` passes
-   * `"api"` so guests on public/unlisted notes can render the section.
-   */
   linkedPagesMode?: "repo" | "api";
   showToolbar?: boolean;
   onContentChange: (content: string) => void;
   onContentError: (error: ContentError | null) => void;
-  /** 編集可能時のみ。タイトル変更コールバック */
   onTitleChange?: (value: string) => void;
-  /** タイトルバリデーションエラー（例: 重複） */
   errorMessage?: string | null;
-  /** リアルタイムコラボレーション（有効時のみ渡す）。ydoc 準備前に表示するローディング用 */
   collaboration?: UseCollaborationReturn;
-  /** URL から作成時など、Y.Doc が空のときに一度だけ反映する Tiptap JSON 文字列 */
   initialContent?: string;
-  /** initialContent をエディタに反映したあとに呼ぶ */
   onInitialContentApplied?: () => void;
-  /**
-   * カーソル位置にコンテンツを挿入するコールバック ref。TiptapEditor に透過的に渡す。
-   * Ref to insert content at the editor's cursor. Forwarded to TiptapEditor.
-   */
   insertAtCursorRef?: MutableRefObject<((content: unknown) => boolean) | null>;
-  /**
-   * `PageActionHub` を親 (NotePageView の FAB) から開閉するための ref。
-   * TiptapEditor に透過的に渡す。
-   * Ref the NotePageView FAB uses to open/close the PageActionHub.
-   * Forwarded to TiptapEditor.
-   */
   pageActionHubRef?: MutableRefObject<PageActionHubHandle | null>;
-  /**
-   * 編集中ページの noteId。WikiLink 候補・解決のスコープを決定する。
-   * `null` は個人ページ、文字列値はそのノートに所属するノートネイティブ
-   * ページ。Issue #713 Phase 4 を参照。
-   *
-   * Owning note ID of the page being edited. Determines WikiLink scope:
-   * `null` limits candidates to personal pages, a string limits them to the
-   * same note. See issue #713 Phase 4.
-   */
+  /** null は個人ページ、文字列はそのノート内に WikiLink 候補を限定する(Issue #713 Phase 4)。 */
   pageNoteId?: string | null;
-  /**
-   * 画面下部の Wiki Link 入力バー右隣に並べるアクション（例: PageActionHub FAB）。
-   * Trailing control rendered beside the floating Wiki Link input bar.
-   */
   bottomBarTrailingAction?: React.ReactNode;
 }
 
-/**
- * Main content area of PageEditor
- * Contains the TiptapEditor, SourceUrlBadge, and LinkedPagesSection
- */
 export const PageEditorContent: React.FC<PageEditorContentProps> = ({
   content,
   title,

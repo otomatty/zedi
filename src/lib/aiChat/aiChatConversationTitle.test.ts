@@ -2,10 +2,6 @@ import { describe, it, expect } from "vitest";
 import { generateConversationTitleFromTree } from "./aiChatConversationTitle";
 import type { TreeChatMessage } from "@/types/aiChat";
 
-/**
- * Build a small message-map with the given ordered chain (root → ... → leaf).
- * 親子チェーンを 1 行で組み立てるユーティリティ。
- */
 function chain(
   ...nodes: Array<
     Partial<TreeChatMessage> & { id: string; role: TreeChatMessage["role"]; content: string }

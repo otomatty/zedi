@@ -1,8 +1,3 @@
-/**
- * Floating slash menu wrapper (positioning only).
- * スラッシュメニューのフローティングラッパー（位置のみ）。
- */
-
 import React from "react";
 import type { Editor } from "@tiptap/core";
 import type { SlashSuggestionState } from "../extensions/slashSuggestionPlugin";
@@ -19,10 +14,6 @@ interface SlashSuggestionLayerProps {
   onClose: () => void;
 }
 
-/**
- * Positions the slash menu under the `/` trigger.
- * `/` トリガー下にスラッシュメニューを配置する。
- */
 export const SlashSuggestionLayer: React.FC<SlashSuggestionLayerProps> = ({
   editor,
   suggestionState,

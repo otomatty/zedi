@@ -1,11 +1,3 @@
-/**
- * NoteShareUrlCopyButton: ノート画面のタイトル横で `${origin}/notes/:id` を
- * クリップボードへコピーするアイコンボタン。共有モーダル廃止に伴う代替動線。
- *
- * Tests for the share-URL copy button shown next to the note title after the
- * share modal was retired. The button only renders for `public` / `unlisted`
- * notes (URLs do not grant access on `private` / `restricted`).
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NoteShareUrlCopyButton } from "./NoteShareUrlCopyButton";

@@ -10,12 +10,11 @@ export interface BubbleMenuButtonProps extends Omit<
   children: React.ReactNode;
 }
 
-/** Keep editor focus when clicking the button so BubbleMenu shouldShow(hasFocus) does not hide the menu before click fires. */
+/** クリックでエディタのフォーカスを外さない。外れると BubbleMenu の shouldShow(hasFocus) がクリック確定前にメニューを隠すため。 */
 function handleMouseDown(e: React.MouseEvent<HTMLButtonElement>) {
   e.preventDefault();
 }
 
-/** Small toolbar button for the bubble menu */
 export function BubbleMenuButton({
   onClick,
   isActive,

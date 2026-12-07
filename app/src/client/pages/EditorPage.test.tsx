@@ -143,7 +143,6 @@ async function mountForConnectionRefresh() {
   return { ...editor, doc, connectionRequests };
 }
 
-/** Page editor and collaboration controls. / ページ編集と共同編集の操作。 */
 describe("EditorPage", () => {
   it("keeps a viewer read-only when the page is opened without collaboration (?collab=0)", async () => {
     const { render, header } = mount();
@@ -290,7 +289,6 @@ describe("EditorPage", () => {
   });
 });
 
-/** Connections refresh while editing. / 編集時のつながりの再取得。 */
 describe("EditorPage connections refresh", () => {
   it("renders connections in ordered grids and refreshes when the page id changes", async () => {
     const { render, container, fetch } = mount({

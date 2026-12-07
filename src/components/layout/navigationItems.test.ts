@@ -1,11 +1,3 @@
-/**
- * Tests for the shared primary navigation config. The header dropdown and
- * mobile bottom navigation both consume {@link PRIMARY_NAV_ITEMS}, so this
- * suite guards the canonical shape and entries.
- *
- * 共通のプライマリナビ設定 {@link PRIMARY_NAV_ITEMS} のテスト。ヘッダーのドロップダウンと
- * モバイルのボトムナビが同じ配列を参照するため、型と項目内容の単一ソースを保証する。
- */
 import { describe, it, expect } from "vitest";
 import { PRIMARY_NAV_ITEMS, isPrimaryNavActive } from "./navigationItems";
 

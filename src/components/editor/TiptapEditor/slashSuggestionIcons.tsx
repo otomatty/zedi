@@ -1,8 +1,3 @@
-/**
- * Lucide icon map for slash menu blocks.
- * スラッシュメニュー用の Lucide アイコンマップ。
- */
-
 import type { FC, SVGProps } from "react";
 import {
   Pilcrow,
@@ -24,7 +19,6 @@ import {
   Radical,
 } from "lucide-react";
 
-/** Map icon name string → Lucide component / アイコン名 → Lucide コンポーネント */
 export const slashMenuIconMap: Record<string, FC<SVGProps<SVGSVGElement>>> = {
   Pilcrow,
   Heading2,

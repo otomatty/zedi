@@ -1,15 +1,5 @@
 /**
- * `/notes/:noteId/settings/domains` — ドメイン招待ルールの追加・一覧・削除セクション。
- *
- * 旧 `ShareModalDomainTab` の実装を設定画面のサブルートに移植したもの。
- * - 編集者ロールでルールを追加すると確認ダイアログを挟む（広く編集権限が渡るため）
- * - `verifiedAt` が null の行は「未検証」バッジを必ず表示
- * - owner は追加・削除可、editor は read-only で一覧閲覧のみ
- *
- * Domains section. Carried over from the former `ShareModalDomainTab` —
- * adds a confirmation dialog for editor-role rules, surfaces an
- * "unverified" badge whenever `verifiedAt` is null, and renders read-only
- * for editors.
+ * editor ロールのルール追加は、編集権限が広く渡るため確認ダイアログを挟む。`verifiedAt` が null の行は「未検証」バッジを必ず出す。
  */
 import React, { useMemo, useState } from "react";
 import { Trash2 } from "lucide-react";
@@ -114,10 +104,6 @@ function DomainAccessAddForm({
   );
 }
 
-/**
- * 一覧 1 行の描画。ドメイン / ロール / 未検証バッジ / 削除ボタンをまとめる。
- * Single rule row — domain, role badge, unverified badge, remove button.
- */
 function DomainAccessRuleItem({
   rule,
   onRemove,
@@ -164,13 +150,6 @@ function DomainAccessRuleItem({
   );
 }
 
-/**
- * `/notes/:noteId/settings/domains` セクション本体。owner はルール追加 /
- * 削除、editor は read-only で一覧閲覧、viewer は no-access。
- *
- * Section body for `/notes/:noteId/settings/domains`. Owner edits, editor
- * read-only, viewer locked out.
- */
 const DomainsSection: React.FC = () => {
   const { t } = useTranslation();
   const { toast } = useToast();

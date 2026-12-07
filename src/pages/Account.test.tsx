@@ -1,12 +1,3 @@
-/**
- * Account page: renders the shared account menu content (signed-in or
- * signed-out variant) inside a real route so the bottom-nav Account tab
- * can navigate to `/account` instead of opening a Sheet.
- *
- * アカウントページ: ボトムナビの「アカウント」タブが Sheet ではなく
- * `/account` への遷移として動くようにするため、共有のアカウントメニュー
- * （SignedIn / SignedOut バリアント）をページ内で描画することを検証する。
- */
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";

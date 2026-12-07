@@ -1,7 +1,3 @@
-/**
- * Web ページの HTML 取得・OGP 抽出・Readability による本文抽出。
- * Fetches HTML, extracts OGP, and extracts main content via Readability.
- */
 import { Readability } from "@mozilla/readability";
 import type { ClippedContent, OGPData } from "./types";
 import { isValidUrl } from "./urlPolicy";
@@ -38,10 +34,6 @@ function resolveUrl(base: string, relative: string | null): string | null {
   }
 }
 
-/**
- * HTML から OGP 情報を抽出する。
- * Extracts OGP data from HTML document.
- */
 export function extractOGPData(doc: Document): OGPData {
   const getMetaContent = (property: string): string | null => {
     const meta =
@@ -57,12 +49,7 @@ export function extractOGPData(doc: Document): OGPData {
   };
 }
 
-/**
- * Web ページをクリップしてコンテンツを抽出する。
- * Clips a web page and extracts main content.
- * @param url - 取得する URL / URL to fetch
- * @param fetchHtmlFn - 未指定時は CORS プロキシを使用。指定時はその関数で HTML を取得。
- */
+/** `fetchHtmlFn` 未指定時は CORS プロキシを使う。 */
 export async function clipWebPage(
   url: string,
   fetchHtmlFn?: (url: string) => Promise<string>,

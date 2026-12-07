@@ -21,21 +21,10 @@ interface UseEditorLifecycleOptions {
   onInitialContentApplied: TiptapEditorProps["onInitialContentApplied"];
   handleImageUpload: (files: FileList | File[]) => void;
   isEditorInitializedRef: React.MutableRefObject<boolean>;
-  /**
-   * 編集中ページの noteId。WikiLink 存在確認のスコープを切り替える
-   * （Issue #713 Phase 4）。
-   * Owning note ID of the page being edited; scopes WikiLink existence
-   * checks (issue #713 Phase 4).
-   */
   pageNoteId: TiptapEditorProps["pageNoteId"];
 }
 
-/**
- * エディタのライフサイクル管理（コンテンツ同期・読み取り専用切替・画像ペースト・WikiLink 同期）。
- * マークダウンペーストは MarkdownPasteExtension（ProseMirror プラグイン）が担当する。
- * Manages editor lifecycle: content sync, read-only toggling, image paste handling, and WikiLink status sync.
- * Markdown paste is handled by MarkdownPasteExtension (ProseMirror plugin).
- */
+/** マークダウンペーストは MarkdownPasteExtension（ProseMirror プラグイン）が担当する。 */
 export function useEditorLifecycle({
   editor,
   content,

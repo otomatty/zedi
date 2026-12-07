@@ -1,10 +1,3 @@
-/**
- * Invitation acceptance page — `/invite?token=xxx`.
- * Manages 6 states: loading, signed-out, email-match, email-mismatch, expired, invalid.
- *
- * 招待受諾ページ — `/invite?token=xxx`。
- * 6 つの状態を管理: ローディング中、未ログイン、メール一致、メール不一致、期限切れ、無効。
- */
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -28,10 +21,6 @@ import { ApiError } from "@/lib/api/apiClient";
 import type { InvitationInfoResponse } from "@/lib/api/types";
 import { CURRENT_YEAR } from "@/lib/currentYear";
 
-/**
- * Skeleton loader for invitation page.
- * 招待ページのスケルトンローダー。
- */
 const InviteSkeleton: React.FC = () => (
   <div className="animate-pulse space-y-4">
     <div className="bg-muted h-6 w-48 rounded" />
@@ -41,10 +30,6 @@ const InviteSkeleton: React.FC = () => (
   </div>
 );
 
-/**
- * Google icon SVG.
- * Google アイコン SVG。
- */
 const GoogleIcon: React.FC = () => (
   <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden>
     <path
@@ -66,10 +51,6 @@ const GoogleIcon: React.FC = () => (
   </svg>
 );
 
-/**
- * Google sign-in button using the shared UI Button.
- * Google サインインボタン（共有 UI Button を使用）。
- */
 const GoogleSignInButton: React.FC<{
   label: string;
   onClick: () => void;
@@ -80,10 +61,6 @@ const GoogleSignInButton: React.FC<{
   </Button>
 );
 
-/**
- * Page layout wrapper for the invite page.
- * 招待ページのレイアウトラッパー。
- */
 const InviteLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="bg-background flex min-h-screen flex-col">
     <header className="border-border/50 border-b">
@@ -107,10 +84,6 @@ const InviteLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   </div>
 );
 
-/**
- * Message-only card content (loading, error, expired, invalid).
- * メッセージのみのカード内容。
- */
 const InviteMessage: React.FC<{ message: string; variant?: "default" | "error" }> = ({
   message,
   variant = "default",
@@ -130,12 +103,6 @@ const InviteMessage: React.FC<{ message: string; variant?: "default" | "error" }
   );
 };
 
-/**
- * Email-mismatch rescue panel — offers a magic-link resend and a re-sign-in option.
- * Disables the resend button during the backend-declared cooldown and while waiting.
- *
- * メール不一致時の救済パネル — マジックリンク再送と別アカウント再サインインを提供する。
- */
 const EmailMismatchSection: React.FC<{
   token: string;
   invitation: InvitationInfoResponse;
@@ -146,12 +113,7 @@ const EmailMismatchSection: React.FC<{
   const { toast } = useToast();
   const sendMutation = useSendInvitationEmailLink();
   /**
-   * クールダウン状態（送信後 or レート制限）を 1 つの state で表現する。
-   * 派生値のみを参照することで、エフェクト内での連鎖的な setState を避ける。
-   *
-   * Encode both the success cooldown and the rate-limit cooldown as a single
-   * state object so nothing derived from it needs to be written back in an
-   * effect (avoiding cascading-render lint warnings).
+   * 送信成功後とレート制限のクールダウンを 1 つの state にし、派生値だけを参照する(エフェクト内の連鎖的な setState を避けるため)。
    */
   const [cooldown, setCooldown] = useState<{ until: number; reason: "ok" | "rate-limit" } | null>(
     null,
@@ -261,10 +223,6 @@ const EmailMismatchSection: React.FC<{
   );
 };
 
-/**
- * Invitation detail content — renders the appropriate state view.
- * 招待詳細コンテンツ — 適切な状態ビューをレンダリングする。
- */
 const InviteContent: React.FC<{
   invitation: InvitationInfoResponse;
   token: string;
@@ -368,10 +326,6 @@ const InviteContent: React.FC<{
   );
 };
 
-/**
- * Invitation acceptance page component.
- * 招待受諾ページコンポーネント。
- */
 const InvitePage: React.FC = () => {
   const { t } = useTranslation();
   const { toast } = useToast();

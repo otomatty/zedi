@@ -1,7 +1,3 @@
-/**
- * LinksSection: `NoteInviteLinksSection` を包む薄いラッパー。
- * 権限による表示分岐と read-only フラグの伝播だけを確認する。
- */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import LinksSection from "./LinksSection";

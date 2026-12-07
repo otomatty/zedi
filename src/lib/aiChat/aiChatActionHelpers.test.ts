@@ -178,12 +178,6 @@ describe("appendMarkdownToTiptapContent", () => {
   // issue #784: AI が `# Title` を含む Markdown を返したケース。
   // issue #784: AI returns Markdown with a stray leading `# Title`.
   describe("with dropLeadingH1 option (AI append path, issue #784)", () => {
-    /**
-     * `dropLeadingH1: true` を渡すと、AI 出力の `# Title` 行が本文に literal
-     * paragraph として残らない。
-     * With `dropLeadingH1: true`, a leading `# Title` line from AI output does not survive
-     * in the appended body as a literal paragraph.
-     */
     it("does not leave `# Title` as a literal paragraph when AI append path is used", () => {
       const existingContent = JSON.stringify({
         type: "doc",
@@ -226,10 +220,6 @@ describe("appendMarkdownToTiptapContent", () => {
       ).toBe(true);
     });
 
-    /**
-     * 既定では従来通り `# Title` が literal paragraph として残る（人手入力用）。
-     * Default behavior preserves `# Title` as a literal paragraph (human-input path).
-     */
     it("default (no option) preserves `# Title` as literal paragraph", () => {
       const existingContent = JSON.stringify({
         type: "doc",

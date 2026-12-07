@@ -4,7 +4,7 @@ const THEMATIC_BREAK = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const SETEXT_UNDERLINE = /^ {0,3}(?:=+|-+) *$/;
 const LIST_ITEM = /^ {0,3}(?:([-*+])|\d{1,9}[.)])\s/;
 const INDENTED = /^(?: {2,}|\t)/;
-/** A partial line starting with one of these may still turn into a list-item continuation. */
+/** この文字で始まる未完了の行は、リスト項目の続きになる可能性がある。 */
 const AMBIGUOUS_START = /^[\s\-*+\d]/;
 
 type ListKind = "ul" | "ol" | null;
@@ -15,23 +15,13 @@ const listKind = (line: string): ListKind => {
 };
 const isParagraphLine = (line: string) => !listKind(line) && !/^ {0,3}[>|]/.test(line);
 
-/** Incremental splitter that turns streamed Markdown into independently renderable blocks. */
 export interface BlockSplitter {
-  /** Adds text and returns blocks that can no longer change. */
   push(text: string): string[];
-  /** The block still being written (re-render this on every frame). */
   tail(): string;
-  /** Ends the stream and returns everything that is left as completed blocks. */
   finish(): string[];
 }
 
-/**
- * Splits streamed Markdown at block boundaries where CommonMark also starts a new block,
- * so rendering the blocks one by one gives the same result as rendering the whole text.
- * Fenced code, loose lists and setext headings are kept together.
- * ストリーミング中の Markdown を、CommonMark でもブロックが切れる位置で分割する。
- * 個別に描画しても全体の描画と同じ結果になる（コードブロック・ゆるいリスト・setext 見出しは分けない）。
- */
+/** CommonMark でもブロックが切れる位置だけで分割し、個別に描画しても全体と同じ結果にする。コードフェンス・ゆるいリスト・setext 見出しは分けない。 */
 export function createBlockSplitter(): BlockSplitter {
   let partial = "";
   let lines: string[] = [];
@@ -52,7 +42,6 @@ export function createBlockSplitter(): BlockSplitter {
     return kind !== null && (INDENTED.test(line) || listKind(line) === kind);
   };
 
-  /** Inside a fence every line belongs to it; a matching closing fence ends the block. */
   const handleFenceLine = (open: { marker: string; standalone: boolean }, line: string) => {
     lines.push(line);
     const char = open.marker[0] === "`" ? "`" : "~";

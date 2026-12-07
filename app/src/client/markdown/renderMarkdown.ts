@@ -148,12 +148,7 @@ function blocks(doc: Document, tokens: Token[]): Node[] {
   });
 }
 
-/**
- * Renders Markdown (GFM) to DOM nodes from marked's tokens. No HTML string is ever parsed:
- * raw HTML is shown as text and only http(s)/mailto/relative links are kept, so the output
- * is safe without a sanitizer.
- * marked のトークンから DOM を直接組み立てる。HTML 文字列を解釈しないためサニタイザ不要。
- */
+/** HTML 文字列を解釈せず DOM を直接組み立てる。生の HTML は文字として表示し、リンクは http(s)・mailto・相対だけ残すので、サニタイザは不要。 */
 export function renderMarkdown(src: string, doc: Document = document): DocumentFragment {
   const fragment = doc.createDocumentFragment();
   fragment.append(...blocks(doc, marked.lexer(src)));

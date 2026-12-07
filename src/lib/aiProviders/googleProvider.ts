@@ -1,17 +1,8 @@
-/**
- * Google AI (Gemini) unified provider implementation (Issue #457).
- * Google AI (Gemini) 統一プロバイダー実装（Issue #457）。
- */
-
 import { GoogleGenAI } from "@google/genai";
 import { getProviderById } from "@/types/ai";
 import { mergeAbortSignals } from "@/lib/mergeAbortSignals";
 import type { AIRequest, AIStreamChunk, UnifiedAIProvider } from "./types";
 
-/**
- * Google AI プロバイダーを生成する。
- * Creates a Google AI provider instance.
- */
 export function createGoogleProvider(apiKey: string): UnifiedAIProvider {
   const meta = getProviderById("google");
   if (!meta) throw new Error("Google provider metadata not found");
