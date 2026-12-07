@@ -146,7 +146,7 @@ The app's local settings live in `.dev.vars` (copied from `.dev.vars.example` by
 | **Auth**          | [Better Auth](https://better-auth.com/) (Google sign-in + passkey / TOTP second factor)      |
 | **Backend**       | One Cloudflare Worker: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)            |
 | **Database**      | D1 (migrations: `migrations/`) / IndexedDB (local browser)                                   |
-| **Deploy**        | Manual GitHub Actions workflow for the Worker (`staging` / `production`)                     |
+| **Deploy**        | GitHub Actions: auto-deploys `staging` on push to `main`; `production` is manual             |
 | **CI/CD**         | GitHub Actions (lint / typecheck / test / smoke / mutation)                                  |
 | **Testing**       | Vitest (unit and workerd integration) / Playwright (browser smoke test) / Stryker (mutation) |
 | **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint                                            |

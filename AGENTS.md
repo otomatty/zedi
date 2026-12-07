@@ -123,7 +123,7 @@ scripts/             # smoke・measure・mutation、init・文書の対チェッ
 
 - **配信**: Worker 1 本（Static Assets + API + D1 + Durable Objects）。Pages は使わない（Railway・Terraform は削除済み）。
 - **構成の正本**: `wrangler.jsonc`。DNS とドメインも Worker の `custom_domain` で管理する。
-- **CI/CD**: lint / test / typecheck は GitHub Actions。デプロイは [`deploy.yml`](.github/workflows/deploy.yml) を手動で実行し、`staging` または `production` を選ぶ。
+- **CI/CD**: lint / test / typecheck は GitHub Actions。デプロイは [`deploy.yml`](.github/workflows/deploy.yml)。`main` への push で staging に自動デプロイし、本番は手動で実行して `production` を選ぶ。
 - **ドメインの切り替え**: 本番データがないので移行はせず、ドメインをこの Worker に切り替える。手順は `cloudflare-zedi` スキルと [#1088](https://github.com/otomatty/zedi/issues/1088) を正とする。
 - Cloudflare 作業時は汎用 Cloudflare 知識より **[`.agents/skills/cloudflare-zedi/SKILL.md`](.agents/skills/cloudflare-zedi/SKILL.md)** を先に読む。
 
@@ -133,7 +133,7 @@ scripts/             # smoke・measure・mutation、init・文書の対チェッ
 - 現行アプリ（`src/`・`admin/`・`packages/*`・`e2e/` と旧バックエンド）は削除済み。以前のコードはコミット `d523a97` で読める。
 - アプリは以前 `app/` にあったが、リポジトリ直下へ移した（古いコミットや Issue の `app/…` は直下のパスに読み替える）。
 - CI: `lint` ジョブ（整形・文書の対・Oxlint）、`app-test`（型チェック・単体・workerd 統合・ビルド）、`app-smoke`（ブラウザのスモークテスト）、`app-mutation`（PR で変わった対象だけ）、`security`。
-- **デプロイ**: staging・本番ともに `main` から `deploy.yml` を手動で実行して Worker をデプロイする。本番は同じコミットの staging デプロイが成功済みで、GitHub の Environment `production` の承認を受けた場合だけ実行できる。
+- **デプロイ**: staging は `main` への push で `deploy.yml` が自動デプロイする（手動実行でも選べる）。本番は `main` から `deploy.yml` を手動で実行してデプロイする。本番は同じコミットの staging デプロイが成功済みで、GitHub の Environment `production` の承認を受けた場合だけ実行できる。
 
 ---
 

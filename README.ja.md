@@ -146,7 +146,7 @@ bun run dev:worker
 | **Auth**          | [Better Auth](https://better-auth.com/)（Google サインイン + パスキー / TOTP の第二要素）       |
 | **Backend**       | Cloudflare Worker 1 本: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)              |
 | **Database**      | D1（マイグレーション: `migrations/`）/ IndexedDB (local・ブラウザ)                              |
-| **Deploy**        | GitHub Actions の手動ワークフローで Worker をデプロイ（`staging` / `production`）               |
+| **Deploy**        | GitHub Actions。`main` への push で `staging` に自動、`production` は手動                       |
 | **CI/CD**         | GitHub Actions（lint / typecheck / test / smoke / mutation）                                    |
 | **Testing**       | Vitest（単体と workerd の統合）/ Playwright（ブラウザのスモークテスト）/ Stryker（Mutation）    |
 | **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint                                               |
