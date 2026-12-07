@@ -72,74 +72,44 @@ try {
     assert.equal((await apiFrom(page, "/api/me")).status, 401);
   });
 
-  await check("the sign-in introduction is a network drawing that appears from 900px", async () => {
+  await check("the sign-in introduction grows a canvas scene from 900px", async () => {
     const viewport = page.viewportSize();
     try {
       await page.setViewportSize({ width: 900, height: 800 });
-      await page.locator(".auth-network svg").waitFor();
-      assert.ok((await page.locator(".auth-network-node").count()) > 0);
-      assert.equal(await page.locator(".auth-network pattern").count(), 1);
-      const dots = page.locator(".auth-network-zoom rect.auth-network-dots");
-      assert.ok(await dots.isVisible());
-      const patternId = await page.locator(".auth-network pattern").getAttribute("id");
-      assert.ok(patternId);
-      assert.equal(await dots.getAttribute("fill"), `url(#${patternId})`);
-      const zoom = await page.locator(".auth-network-zoom").elementHandle();
-      assert.ok(zoom);
-      const positions = (group) =>
-        [...group.querySelectorAll(".auth-network-node")]
-          .map((node) => [node.getAttribute("cx"), node.getAttribute("cy")].join(","))
-          .sort();
-      const firstPositions = await zoom.evaluate(positions);
-      const sample = (early) =>
-        page.waitForFunction(
-          (baseline) => {
-            const group = document.querySelector(".auth-network-zoom");
-            const elapsed = Number(group?.getAnimations()[0]?.currentTime);
+      await page.reload();
+      const canvas = page.locator(".auth-network canvas");
+      await canvas.waitFor();
+      assert.equal(await canvas.count(), 1);
+      assert.equal(await page.locator(".auth-network svg").count(), 0);
+      const scenePixels = () =>
+        canvas.evaluate((element) => {
+          const ctx = element.getContext("2d");
+          const paper = document.createElement("canvas").getContext("2d");
+          if (!ctx || !paper || !element.width || !element.height) {
+            throw new Error("The scene canvas has no drawable area");
+          }
+          paper.fillStyle = getComputedStyle(element).getPropertyValue("--paper").trim();
+          paper.fillRect(0, 0, 1, 1);
+          const baseline = paper.getImageData(0, 0, 1, 1).data;
+          const pixels = ctx.getImageData(0, 0, element.width, element.height).data;
+          let changed = 0;
+          for (let i = 0; i < pixels.length; i += 4) {
             if (
-              !group ||
-              !Number.isFinite(elapsed) ||
-              (baseline && elapsed < baseline.elapsed + 3000)
-            ) {
-              return false;
-            }
-            const scale = new DOMMatrixReadOnly(getComputedStyle(group).transform).a;
-            const nodes = [...group.querySelectorAll(".auth-network-node")].filter(
-              (node) =>
-                node.getBoundingClientRect().width > 0 &&
-                Number(getComputedStyle(node).opacity) > 0,
-            ).length;
-            return !baseline || (scale < baseline.scale && nodes > baseline.nodes)
-              ? { elapsed, scale, nodes }
-              : false;
-          },
-          early,
-          { timeout: 8500 },
-        );
-      const start = performance.now();
-      const early = await (await sample(null)).jsonValue();
-      await sample(early);
-      await page.waitForFunction(
-        (previous) => {
-          const current = document.querySelector(".auth-network-zoom");
-          return (
-            current &&
-            current !== previous &&
-            new DOMMatrixReadOnly(getComputedStyle(current).transform).a > 1
-          );
-        },
-        zoom,
-        { timeout: Math.max(1, 15_000 - (performance.now() - start)) },
-      );
-      assert.notDeepEqual(
-        await page.locator(".auth-network-zoom").evaluate(positions),
-        firstPositions,
-      );
-      await zoom.dispose();
-      const edges = page.locator(".auth-network-edge");
-      assert.ok((await edges.count()) > 0);
-      assert.equal(await edges.first().getAttribute("pathLength"), "1");
-      assert.equal(await page.locator("canvas").count(), 0);
+              pixels[i + 3] === 255 &&
+              (pixels[i] !== baseline[0] ||
+                pixels[i + 1] !== baseline[1] ||
+                pixels[i + 2] !== baseline[2])
+            )
+              changed++;
+          }
+          return changed;
+        });
+      await page.waitForTimeout(1000);
+      const early = await scenePixels();
+      assert.ok(early > 0, "the opening frame contains visible dots");
+      await page.waitForTimeout(7500);
+      const overview = await scenePixels();
+      assert.ok(overview > early * 4, `scene coverage grew from ${early} to ${overview} pixels`);
       assert.equal(await page.getByText(/書いたものが、/).count(), 0);
       assert.equal(await page.getByText(/2 つの鍵/).count(), 0);
       await page.setViewportSize({ width: 899, height: 800 });
