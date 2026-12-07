@@ -9,7 +9,7 @@ describe("isWorkerRoute", () => {
     (pathname) => expect(isWorkerRoute(pathname)).toBe(true),
   );
 
-  it.each(["/notes", "/assets/x.js", "/api", "/apix", "/parties", "/test-idp"])(
+  it.each(["/notes", "/n", "/n/abc", "/assets/x.js", "/api", "/apix", "/parties", "/test-idp"])(
     "leaves %s to static assets",
     (pathname) => expect(isWorkerRoute(pathname)).toBe(false),
   );

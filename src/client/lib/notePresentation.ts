@@ -8,6 +8,12 @@ function colorIndex(id: string): number {
 
 export const colorToken = (id: string): string => `var(--person-${colorIndex(id) + 1})`;
 
+/** 選ばれた色があればそれ、なければ id から決まる色。 */
+export const noteColorToken = ({ id, color }: { id: string; color: number | null }): string =>
+  color === null ? colorToken(id) : `var(--person-${color})`;
+
+export const noteInitial = (title: string): string => [...title.trim()][0] ?? "";
+
 // 共有カーソル用。CSS の色の値が必要。
 export const personColor = (id: string): string => colors[colorIndex(id)] ?? colors[0];
 

@@ -1,11 +1,19 @@
 import type { HtmlEscapedString } from "hono/utils/html";
 import { QueryClient, type InfiniteData } from "@tanstack/query-core";
-import { useCallback, useEffect, useLayoutEffect, useState } from "hono/jsx/dom";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "hono/jsx/dom";
 import type { NoteVisibility, PageListItem, PageListResponse } from "../shared/types";
-import { ApiError, fetchNote, fetchNotes, fetchPage, searchPages, type NoteDetail } from "./api";
+import {
+  ApiError,
+  createNote,
+  fetchNote,
+  fetchNotes,
+  fetchPage,
+  searchPages,
+  type NoteDetail,
+} from "./api";
 import { lazyPage } from "./lib/lazy";
 import { searchLoadedPages } from "./lib/localSearch";
-import { colorToken, noteHome } from "./lib/notePresentation";
+import { colorToken, noteColorToken, noteHome } from "./lib/notePresentation";
 import { QueryClientContext, useQuery } from "./lib/query";
 import { shouldInterceptClick } from "./lib/router";
 import { signOut as signOutFlow } from "./lib/signOut";
@@ -17,6 +25,8 @@ import {
   syncPendingPages,
   useOnline,
 } from "./offline";
+import { NoteDialog } from "./pages/NoteDialog";
+import { NotesIndexPage } from "./pages/NotesIndexPage";
 import { NotesPage } from "./pages/NotesPage";
 import { ShareDialog } from "./pages/ShareDialog";
 import { SignInPage } from "./pages/SignInPage";
@@ -118,6 +128,7 @@ function Shell({ me }: { me: Me }) {
   const route = useRoute();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shareNoteId, setShareNoteId] = useState<string>();
+  const [creatingNote, setCreatingNote] = useState(false);
   const [headerActions, setHeaderActions] = useState<HTMLDivElement | null>(null);
   const [signOutFailed, setSignOutFailed] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -140,13 +151,18 @@ function Shell({ me }: { me: Me }) {
   const [previousNoteId, setPreviousNoteId] = useState(me.defaultNoteId);
   const activeNoteId = page?.noteId ?? route?.params.noteId ?? me.defaultNoteId;
   const newRoute = route?.value === "new";
-  const noteId = newRoute ? params.get("note") || previousNoteId : activeNoteId;
+  const indexRoute = route?.value === "noteIndex";
+  const noteId = newRoute
+    ? params.get("note") || previousNoteId
+    : indexRoute
+      ? previousNoteId
+      : activeNoteId;
   useLayoutEffect(() => {
-    if (!newRoute && router.current() === route) {
+    if (!newRoute && !indexRoute && router.current() === route) {
       setPreviousNoteId(activeNoteId);
       setShareNoteId(undefined);
     }
-  }, [route, activeNoteId, newRoute]);
+  }, [route, activeNoteId, newRoute, indexRoute]);
   const notes = useQuery({ queryKey: ["notes"], queryFn: fetchNotes });
   const noteQuery = useQuery({ queryKey: ["note", noteId], queryFn: () => fetchNote(noteId) });
   const knownNote = notes.data?.items.find(({ id }) => id === noteId);
@@ -214,8 +230,36 @@ function Shell({ me }: { me: Me }) {
     queryClient.setQueryData(["note", sharedNote.id], { ...sharedNote, visibility });
     void queryClient.invalidateQueries({ queryKey: ["notes"], exact: true });
   };
-  const shareNote = note?.role === "owner" && note.id === shareNoteId ? note : undefined;
-  const color = colorToken(noteId);
+  const shareCandidate =
+    noteQuery.data?.id === shareNoteId
+      ? noteQuery.data
+      : notes.data?.items.find(({ id }) => id === shareNoteId);
+  const shareNote = shareCandidate?.role === "owner" ? shareCandidate : undefined;
+  const color = note ? noteColorToken(note) : colorToken(noteId);
+
+  const createNoteAndOpen = async (title: string, noteColor: number | null) => {
+    const { id } = await createNote(title, noteColor);
+    setCreatingNote(false);
+    router.navigate(noteHome(id));
+    void queryClient.invalidateQueries({ queryKey: ["notes"], exact: true });
+  };
+  // 削除の完了までに別の画面へ移っていることがあるので、完了時の経路を見る
+  const viewedNoteIdRef = useRef(noteId);
+  useLayoutEffect(() => {
+    viewedNoteIdRef.current = noteId;
+  }, [noteId]);
+  const noteRemoved = (removedId: string) => {
+    if (removedId !== viewedNoteIdRef.current) return;
+    const here = router.current();
+    // ページ画面は、そのページのノートが分かるときだけ。読み込み中は別ノートへ移った直後かもしれない
+    const pageNoteId =
+      here?.value === "editor"
+        ? queryClient.getQueryData<{ noteId?: string }>(["page", here.params.id])?.noteId
+        : undefined;
+    const stillThere =
+      here?.value === "noteIndex" || here?.params.noteId === removedId || pageNoteId === removedId;
+    if (stillThere) router.navigate("/notes");
+  };
 
   return (
     <>
@@ -264,14 +308,16 @@ function Shell({ me }: { me: Me }) {
               current: route?.value === "security",
             },
           ],
-          notes: notes.data?.items.map(({ id, title, role, ownerName }) => ({
-            href: id === me.defaultNoteId ? "/notes" : noteHome(id),
-            label: title,
-            color: colorToken(id),
-            initial: [...title][0] ?? "",
-            current: id === noteId,
-            sharedBy: role === "owner" ? undefined : ownerName,
+          notes: notes.data?.items.map((item) => ({
+            href: item.id === me.defaultNoteId ? "/notes" : noteHome(item.id),
+            label: item.title,
+            color: noteColorToken(item),
+            initial: [...item.title][0] ?? "",
+            current: item.id === noteId,
+            sharedBy: item.role === "owner" ? undefined : item.ownerName,
           })),
+          onNewNote: () => setCreatingNote(true),
+          allNotesHref: "/n",
         }}
         user={{
           ...me.user,
@@ -328,6 +374,15 @@ function Shell({ me }: { me: Me }) {
           ) : (
             <p class="muted">ページを作成しています…</p>
           ))}
+        {indexRoute && (
+          <NotesIndexPage
+            userId={me.user.id}
+            currentNoteId={noteId}
+            onCreate={() => setCreatingNote(true)}
+            onShare={setShareNoteId}
+            onRemoved={noteRemoved}
+          />
+        )}
         {route?.value === "ai" && <AiChatPage />}
         {route?.value === "security" && (
           <SecuritySettingsPage onSessionChange={() => void session.refresh()} />
@@ -341,6 +396,13 @@ function Shell({ me }: { me: Me }) {
           homeHref={noteHome(shareNote.id)}
           onClose={() => setShareNoteId(undefined)}
           onVisibilityChange={(visibility) => changeVisibility(shareNote, visibility)}
+        />
+      )}
+      {creatingNote && (
+        <NoteDialog
+          mode="create"
+          onClose={() => setCreatingNote(false)}
+          onSubmit={createNoteAndOpen}
         />
       )}
       {paletteOpen && (

@@ -95,6 +95,7 @@ export const notes = sqliteTable(
     visibility: text("visibility", { enum: ["private", "unlisted", "public"] })
       .notNull()
       .default("private"),
+    color: integer("color"),
   },
   (t) => [
     uniqueIndex("notes_one_default_per_owner")
@@ -140,6 +141,12 @@ export const pages = sqliteTable(
     index("pages_note_title_key").on(t.noteId, t.titleKey),
   ],
 );
+
+/** 行の挿入は `pages` の AFTER DELETE トリガー（SQL にだけある）が行う。 */
+export const deletedPageIds = sqliteTable("deleted_page_ids", {
+  id: text("id").primaryKey().notNull(),
+  deletedAt: integer("deleted_at").notNull(),
+});
 
 export const pageLinks = sqliteTable(
   "page_links",

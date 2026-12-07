@@ -24,7 +24,7 @@ export interface AppMenuNote {
 export interface AppMenuProps {
   items: AppMenuItem[];
   notes?: AppMenuNote[];
-  newNoteHref?: string;
+  onNewNote?: () => void;
   allNotesHref?: string;
   defaultOpen?: boolean;
 }
@@ -32,7 +32,7 @@ export interface AppMenuProps {
 export function AppMenu({
   items,
   notes = [],
-  newNoteHref,
+  onNewNote,
   allNotesHref,
   defaultOpen = false,
 }: AppMenuProps): JSX.Element {
@@ -65,10 +65,10 @@ export function AppMenu({
               </a>
             ))}
           </div>
-          {(notes.length > 0 || newNoteHref || allNotesHref) && (
+          {(notes.length > 0 || onNewNote || allNotesHref) && (
             <section class="z-app-menu-notes">
               <h2 class="z-app-menu-section-title">ノート</h2>
-              {(notes.length > 0 || newNoteHref) && (
+              {(notes.length > 0 || onNewNote) && (
                 <div class="z-app-menu-grid">
                   {notes.map(({ href, label, initial, color, current, sharedBy }) => (
                     <a
@@ -94,13 +94,22 @@ export function AppMenu({
                       <span>{label}</span>
                     </a>
                   ))}
-                  {newNoteHref && (
-                    <a class="z-app-menu-tile" href={newNoteHref} onClick={close}>
+                  {onNewNote && (
+                    <button
+                      type="button"
+                      class="z-app-menu-tile"
+                      onClick={() => {
+                        // タイルはメニューと一緒に消えるので、ダイアログを閉じたときの戻り先を先に移す
+                        rootRef.current?.querySelector("button")?.focus();
+                        close();
+                        onNewNote();
+                      }}
+                    >
                       <span class="z-app-menu-note-icon z-app-menu-new-note">
                         <Icon name="plus" size={22} />
                       </span>
                       <span>新しいノート</span>
-                    </a>
+                    </button>
                   )}
                 </div>
               )}
