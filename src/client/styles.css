@@ -1513,7 +1513,11 @@ h1 {
     flex-wrap: nowrap;
   }
   .z-app-header-lead {
-    flex-shrink: 0;
+    flex: 0 1 auto;
+  }
+  /* 縮み率を大きくして、足りないときは検索欄が先に最小幅まで縮む */
+  .z-app-header > .z-search-trigger {
+    flex-shrink: 100;
   }
   .z-app-header-actions {
     flex: 0 0 auto;

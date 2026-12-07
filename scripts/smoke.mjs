@@ -204,6 +204,33 @@ try {
   });
 
   await check(
+    "desktop header keeps the page name readable and shrinks the search first",
+    async () => {
+      await page.locator(".z-breadcrumb-title").waitFor();
+      const widths = await page.evaluate(() => {
+        const box = (selector) => {
+          const el = document.querySelector(selector);
+          return { client: el.clientWidth, scroll: el.scrollWidth, text: el.textContent };
+        };
+        return {
+          title: box(".z-breadcrumb-title"),
+          note: box(".z-breadcrumb-part:first-child a"),
+          search: document.querySelector(".z-app-header > .z-search-trigger").clientWidth,
+        };
+      });
+      assert.ok(
+        widths.title.scroll <= widths.title.client,
+        `page name is truncated: ${widths.title.text}`,
+      );
+      assert.ok(
+        widths.note.scroll <= widths.note.client,
+        `note name is truncated: ${widths.note.text}`,
+      );
+      assert.ok(widths.search >= 200, `search is ${widths.search}px wide`);
+    },
+  );
+
+  await check(
     "edited text is projected to D1 and found by full-text search in the palette",
     async () => {
       await page.waitForTimeout(2_500); // PageRoom saves with a 2 s debounce
