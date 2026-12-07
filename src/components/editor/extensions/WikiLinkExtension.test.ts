@@ -1,10 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { WikiLink, WIKI_LINK_PASTE_REGEX } from "./WikiLinkExtension";
 
-/**
- * Tests for WikiLink paste rule.
- * WikiLink のペーストルールのテスト。
- */
 describe("WikiLinkExtension paste rule", () => {
   describe("WIKI_LINK_PASTE_REGEX", () => {
     // 正規表現はキャプチャグループを持たず、マッチ全体 `[[Title]]` を対象とする

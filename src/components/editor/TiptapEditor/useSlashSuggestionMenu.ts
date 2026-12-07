@@ -1,8 +1,3 @@
-/**
- * State, effects, and imperative keyboard bridge for {@link SlashSuggestionMenu}.
- * {@link SlashSuggestionMenu} の状態・副作用・命令型キーボード。
- */
-
 import {
   useState,
   useEffect,
@@ -26,31 +21,14 @@ import type { SlashSuggestionMenuProps } from "./slashSuggestionMenuProps";
 
 export type { SlashSuggestionMenuProps };
 
-/**
- * Return shape of {@link useSlashSuggestionMenu}.
- * {@link useSlashSuggestionMenu} の戻り値。
- */
 export interface UseSlashSuggestionMenuResult {
-  /** i18n `t`. / i18n の `t` */
   t: (key: string) => string;
-  /** Block items matching the query. / クエリに一致するブロック項目 */
   items: SlashCommandItem[];
-  /** List scroll container. / 一覧のスクロール要素 */
   listRef: RefObject<HTMLDivElement | null>;
-  /** Selected row index. / 選択中の行インデックス */
   selectedIndex: number;
-  /** Runs the block action for a row. / 行のブロック操作を実行する */
   selectItem: (index: number) => void;
 }
 
-/**
- * Hook implementation for the slash suggestion menu.
- * スラッシュメニュー用フック。
- *
- * @param props - Menu props (editor, query, range, …). / メニュー props
- * @param ref - Imperative handle for keydown. / keydown 用の命令型ハンドル
- * @returns Menu state and actions. / メニュー状態とアクション
- */
 export function useSlashSuggestionMenu(
   props: SlashSuggestionMenuProps,
   ref: Ref<SlashSuggestionHandle>,

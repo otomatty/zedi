@@ -6,10 +6,6 @@ const CLOSE_DELAY_MS = 200;
 const TYPING_SUPPRESS_MS = 500;
 const LONG_PRESS_MS = 500;
 
-/**
- * 直近キー入力からの経過が入力抑制ウィンドウ内か（編集可能時のみ）。
- * Whether the last keypress is still within the typing-suppression window (editable only).
- */
 function isWithinTypingSuppressWindow(
   editor: Editor | null,
   lastKeyTimeRef: React.MutableRefObject<number>,
@@ -17,47 +13,22 @@ function isWithinTypingSuppressWindow(
   return !!(editor?.isEditable && Date.now() - lastKeyTimeRef.current < TYPING_SUPPRESS_MS);
 }
 
-/**
- * ホバーカードの表示対象となる WikiLink 情報。
- * WikiLink information targeted by the hover card.
- */
 export interface HoverTarget {
-  /** リンクタイトル / Link title */
   title: string;
-  /** ページが存在するか / Whether the page exists */
   exists: boolean;
-  /** 他ページから参照されているか / Referenced from other pages */
   referenced: boolean;
-  /** 対象要素の画面上の位置 / Bounding rect of the hovered element */
   rect: DOMRect;
 }
 
-/**
- * useWikiLinkHover の公開戻り値型。
- * 内部実装の変更が利用側に波及しないよう、戻り値の形状を固定する。
- *
- * Public return type of useWikiLinkHover.
- * Fixes the return shape so internal changes do not break consumers.
- */
 export interface UseWikiLinkHoverResult {
-  /** ホバー対象の WikiLink 情報 / Hovered WikiLink info */
   target: HoverTarget | null;
-  /** カードが表示中か / Whether the card is visible */
   isVisible: boolean;
-  /** カード要素の ref / Ref for the card element */
   cardRef: React.RefObject<HTMLDivElement | null>;
-  /** カードを閉じる / Close the card */
   closeCard: () => void;
-  /** カードへのマウスエンター時ハンドラ / Handler for card mouse enter */
   handleCardMouseEnter: () => void;
-  /** カードからのマウスリーブ時ハンドラ / Handler for card mouse leave */
   handleCardMouseLeave: () => void;
 }
 
-/**
- * エディタ内 WikiLink のホバー検出ロジック（イベント委譲・長押し・入力抑制）。
- * Event delegation, long-press detection, and typing suppression for WikiLink hover.
- */
 // oxlint-disable-next-line max-lines-per-function -- Mouse/touch delegation, timers, and typing suppression are kept in one hook for readability.
 export function useWikiLinkHover(
   editor: Editor | null,
@@ -72,7 +43,7 @@ export function useWikiLinkHover(
   const currentElementRef = useRef<HTMLElement | null>(null);
   const lastKeyTimeRef = useRef(0);
   const longPressTimerRef = useRef<number | undefined>(undefined);
-  /** 長押しでカードを開いた直後の合成 click をナビゲーションへ伝播させない / Block synthetic click after long-press open */
+  /** 長押しでカードを開いた直後の合成 click をナビゲーションへ伝播させない */
   const suppressNextWikiLinkClickAfterLongPressRef = useRef(false);
 
   const closeCard = useCallback(() => {
@@ -235,12 +206,10 @@ export function useWikiLinkHover(
     };
   }, [isVisible, closeCard]);
 
-  /** カードにマウスが入ったとき閉じタイマーをキャンセル / Cancel close timer on card mouse enter */
   const handleCardMouseEnter = useCallback(() => {
     clearTimeout(closeTimerRef.current);
   }, []);
 
-  /** カードからマウスが離れたとき閉じタイマーを開始 / Start close timer on card mouse leave */
   const handleCardMouseLeave = useCallback(() => {
     closeTimerRef.current = window.setTimeout(() => {
       setIsVisible(false);

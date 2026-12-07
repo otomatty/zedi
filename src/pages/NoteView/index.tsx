@@ -19,10 +19,6 @@ import { useTagFilterBarPreference } from "@/hooks/tags/useTagFilterBarPreferenc
 import { useURLTagFilter } from "@/hooks/tags/useURLTagFilter";
 import type { PageSummary } from "@/types/page";
 
-/**
- * Note detail page: pages grid, add/remove, header actions.
- * ノート詳細（ページ一覧・追加・削除・ヘッダーアクション）。
- */
 const NoteView: React.FC = () => {
   const { t } = useTranslation();
   const { noteId } = useParams<{ noteId: string }>();
@@ -41,19 +37,7 @@ const NoteView: React.FC = () => {
   const isLoading = isNoteLoading;
   const isNotFound = !note || !access?.canView;
 
-  /**
-   * ページごとの削除可否を `access.canDeletePage(addedByUserId)` で判定する
-   * コールバック。オーナーは全削除可、エディターは自分が追加したページのみ
-   * 削除可、という旧 `NoteViewPageGrid` の挙動を `PageGrid` 上で再現する。
-   * `addedByUserId` は `NotePageSummary` だけが持つフィールドのため、
-   * `PageGrid` 側のシグネチャ (`PageSummary`) に合わせてキャストして取り出す。
-   *
-   * Per-page delete callback that mirrors the old `NoteViewPageGrid`
-   * behavior: owners may delete any page, editors only the ones they added.
-   * `addedByUserId` only exists on `NotePageSummary`, so we read it through
-   * a narrow cast against the `PageSummary` signature `PageGrid` exposes.
-   * The server's `canEdit` guard remains authoritative.
-   */
+  /** オーナーは全ページ、エディターは自分が追加したページのみ削除可。最終判定はサーバーの `canEdit`。 */
   const canDeletePageInGrid = useCallback(
     (page: PageSummary) => {
       const fn = access?.canDeletePage;
@@ -125,17 +109,7 @@ const NoteView: React.FC = () => {
   );
 };
 
-/**
- * ノート文脈のページ一覧 + 上部のタグフィルタバーをまとめたサブコンポーネント。
- * `useURLTagFilter` で `?tags=` を読み書きし、`TagFilterBar` と `PageGrid` の
- * 両方に同じ `selected` 状態を流し込む。`useTagFilterBarPreference` で
- * バーの表示可否を解決し、ノート既定 + ユーザー上書きが両方 false のときは
- * バー自体をマウントしない（タグ集計 API も呼ばない）。
- *
- * Pairs the tag filter bar with the page grid so the URL-driven selection
- * drives both. The bar is only mounted when {@link useTagFilterBarPreference}
- * resolves to enabled, which also gates the aggregation fetch.
- */
+/** バーは `useTagFilterBarPreference` が有効のときだけマウントし、タグ集計 API もそのときだけ呼ぶ。 */
 const NoteViewPageList: React.FC<{
   noteId: string;
   canEdit: boolean;

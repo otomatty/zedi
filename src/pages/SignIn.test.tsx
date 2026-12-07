@@ -1,7 +1,3 @@
-/**
- * SignIn page: returnTo query param safely forwarded to Better Auth callback.
- * SignIn ページ: returnTo クエリを Better Auth コールバックに安全に引き継ぐ。
- */
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";

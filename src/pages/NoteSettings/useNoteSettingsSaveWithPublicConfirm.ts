@@ -16,22 +16,7 @@ type UseNoteSettingsSaveWithPublicConfirmArgs = {
   editPermission: NoteEditPermission;
 };
 
-/**
- * Save handler that may stage up to two warning dialogs in sequence:
- *   1. The default-note exposure warning (issue #830) when a user flips their
- *      `is_default` note from a non-shareable visibility to `public` / `unlisted`.
- *   2. The existing `public` / `unlisted` + `any_logged_in` open-collaboration
- *      warning when the resulting combo first becomes broadly editable.
- *
- * If both apply, the default-note dialog is shown first; confirming that one
- * leads into the open-collaboration dialog before the actual save runs. This
- * matches "案 A" (two-step dialogs) from the issue's implementation notes.
- *
- * 保存ハンドラ。状況に応じて最大 2 段の警告ダイアログを直列に表示する:
- *   1. 既定ノートを `public` / `unlisted` に切り替える際の公開警告（#830）。
- *   2. 既存の「公開/限定公開 + ログイン誰でも編集」警告。
- * 両条件に該当するときは、まず既定ノート警告 → 確定後に協業警告 → 保存。
- */
+/** 警告が 2 つ該当するときは、既定ノート警告 → 確定後に協業警告 → 保存の順で直列に出す。 */
 export function useNoteSettingsSaveWithPublicConfirm({
   noteId,
   note,

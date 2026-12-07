@@ -11,10 +11,6 @@ function getSafeReturnTo(returnTo: string | null): string | null {
   return returnTo;
 }
 
-/**
- * Sign-in page. Google social login and returnTo redirect.
- * サインインページ。Google ソーシャルログインと returnTo リダイレクト。
- */
 const SignIn: React.FC = () => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();

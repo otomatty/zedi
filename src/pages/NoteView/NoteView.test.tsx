@@ -1,7 +1,3 @@
-/**
- * Note view: loading / missing or forbidden / success with title, badge, header actions, grid.
- * ノートビュー: 読み込み中／存在しない・アクセス不可／正常（タイトル・バッジ・ヘッダーアクション・グリッド）。
- */
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";

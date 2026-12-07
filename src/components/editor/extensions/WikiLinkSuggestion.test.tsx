@@ -9,17 +9,7 @@ import {
   type SuggestionItem,
 } from "./WikiLinkSuggestion";
 
-/**
- * 入力バー（#924 §2）と本文中 `[[` サジェスト（#925）両方で再利用される
- * 共通コンポーネントとしての受け入れ条件をテストする。マウント位置や
- * 呼び出し元コンテキスト（Editor / range）に依存しない pure presentation
- * であることを保証する。
- *
- * Locks in the contract of the shared `WikiLinkSuggestion` component used
- * by both the FAB input bar (#924 §2) and the in-body `[[` suggestion
- * popup (#925). The component must remain mount-agnostic — no Editor or
- * range coupling — so the same instance can be wrapped by either host.
- */
+/** 入力バー（#924 §2）と本文中 `[[` サジェスト（#925）の両方で使うため、Editor や range に依存しない pure presentation を保つ。 */
 
 function makePage(overrides: Partial<WikiLinkSuggestionPage> = {}): WikiLinkSuggestionPage {
   return {
@@ -29,10 +19,6 @@ function makePage(overrides: Partial<WikiLinkSuggestionPage> = {}): WikiLinkSugg
   };
 }
 
-/**
- * `useImperativeHandle` 経由の `onKeyDown` を呼び出すヘルパ。
- * Helper to invoke the imperative `onKeyDown` exposed via the ref.
- */
 function fireKey(ref: React.RefObject<WikiLinkSuggestionHandle | null>, key: string): boolean {
   const handle = ref.current;
   if (!handle) throw new Error("WikiLinkSuggestion ref is not attached");

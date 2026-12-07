@@ -1,10 +1,3 @@
-/**
- * Test helpers for Tiptap content (no database).
- */
-
-/**
- * Tiptap JSON content with WikiLinks
- */
 export function createWikiLinkContent(links: string[]): string {
   const content = {
     type: "doc",
@@ -31,9 +24,6 @@ export function createWikiLinkContent(links: string[]): string {
   return JSON.stringify(content);
 }
 
-/**
- * Create plain text Tiptap content
- */
 export function createPlainTextContent(text: string): string {
   const content = {
     type: "doc",

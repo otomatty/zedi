@@ -9,10 +9,6 @@ import { PublicAnyLoggedInSaveAlertDialog } from "../PublicAnyLoggedInSaveAlertD
 import { useNoteSettingsSaveWithPublicConfirm } from "../useNoteSettingsSaveWithPublicConfirm";
 import { useNoteSettingsContext } from "../NoteSettingsContext";
 
-/**
- * 公開設定 radio 1 行分の i18n キー（説明文）。
- * Description i18n keys for each visibility radio row.
- */
 const visibilityDescriptionKeys: Record<NoteVisibility, string> = {
   private: "notes.shareVisibilityDescriptionPrivate",
   unlisted: "notes.shareVisibilityDescriptionUnlisted",
@@ -20,10 +16,6 @@ const visibilityDescriptionKeys: Record<NoteVisibility, string> = {
   restricted: "notes.shareVisibilityDescriptionRestricted",
 };
 
-/**
- * 編集権限 radio のラベル / 説明文 i18n キー。
- * Label / description i18n keys for each edit-permission radio row.
- */
 const editPermissionLabelKeys: Record<NoteEditPermission, string> = {
   owner_only: "notes.editPermissionOwnerOnly",
   members_editors: "notes.editPermissionMembersEditors",
@@ -131,17 +123,7 @@ function EditPermissionOptionRow({
   );
 }
 
-/**
- * `/notes/:noteId/settings/visibility` — 公開範囲・編集権限・共有 URL を扱う。
- *
- * 旧仕様では `NoteSettings` 全体で 1 ボタン保存だったが、サブルート化に伴い
- * このセクションだけで完結する保存ボタンに切り替えた。`title` は現状値を
- * そのまま渡し、副作用で title が変化することはない。
- *
- * Visibility + edit-permission section with self-contained save. `title`
- * stays untouched (the General section owns it). Reuses the dual-dialog
- * confirmation flow for default-note exposure and `public + any_logged_in`.
- */
+/** 保存はこのセクションだけで完結し、`title` は General セクションが所有するため現状値のまま渡す。 */
 const VisibilitySection: React.FC = () => {
   const { t } = useTranslation();
   const { toast } = useToast();

@@ -10,35 +10,12 @@ interface UseWikiLinkStatusSyncOptions {
   pageId: string | undefined;
   onChange: (content: string) => void;
   /**
-   * 編集中ページの noteId。`null`（既定）は個人ページ、文字列値なら
-   * ノートネイティブページ。存在確認のスコープを切り替えるために使う。
-   * Issue #713 Phase 4 / 同 #860 Phase 6。
-   *
-   * Owning note ID of the page being edited. `null` (default) scopes
-   * existence checks to personal pages; a string scopes them to the given
-   * note's pages (fetched via `useNoteTitleIndex`). See issues #713
-   * Phase 4 / #860 Phase 6.
+   * `null` は個人ページ。文字列なら `useNoteTitleIndex` のノート内タイトルで存在判定し、
+   * 同じノートの WikiLink が「存在しない」と誤判定されて壊れた表示になるのを防ぐ（Issue #713 Phase 4 / #860 Phase 6）。
    */
   pageNoteId?: string | null;
 }
 
-/**
- * WikiLinkの存在確認ステータスを同期するフック
- *
- * 以下のタイミングでWikiLinkのexists/referenced属性を更新する:
- * 1. ページ読み込み時（pageIdの変更）
- * 2. WikiLinkの数が増加した時（Wiki生成後など）
- *
- * `pageNoteId` が指定された場合は、`useNoteTitleIndex` から取得したノート
- * 配下のタイトル一覧を存在判定の候補にする（Issue #713 Phase 4 /
- * #860 Phase 6）。これにより、ノートネイティブページ内で同じノートの
- * WikiLink が「存在しない」と誤判定されて壊れた表示に倒れる問題を防ぐ。
- *
- * When `pageNoteId` is provided, note-scoped existence checks use the
- * `useNoteTitleIndex(pageNoteId)` result instead of personal-only
- * IndexedDB summaries (issues #713 Phase 4 / #860 Phase 6). This keeps
- * same-note WikiLinks rendering as existing after subsequent sync passes.
- */
 export function useWikiLinkStatusSync({
   editor,
   content,
@@ -142,20 +119,10 @@ interface WikiLinkUpdate {
   to: number;
   exists: boolean;
   referenced: boolean;
-  /**
-   * 解決済みターゲットページの id。`null` のままにしておくと、後段で
-   * `updateAttributes` の payload から外して既存値を保持する（属性を消さない）。
-   *
-   * Resolved target page id. When `null`, the value is omitted from the
-   * `updateAttributes` payload so an existing `targetId` is preserved
-   * (we never blank out a previously-resolved id).
-   */
+  /** `null` のときは updateAttributes の payload から外し、解決済みの id を消さない。 */
   targetId: string | null;
 }
 
-/**
- * 更新が必要なWikiLinkを収集する
- */
 function collectWikiLinkUpdates(
   editor: Editor,
   pageTitles: Set<string>,
@@ -203,9 +170,6 @@ function collectWikiLinkUpdates(
   return updates;
 }
 
-/**
- * WikiLinkの更新を適用する
- */
 function applyWikiLinkUpdates(editor: Editor, updates: WikiLinkUpdate[]): void {
   // 位置がずれないよう逆順で適用
   for (const update of updates.reverse()) {

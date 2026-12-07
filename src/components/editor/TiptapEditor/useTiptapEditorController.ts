@@ -30,7 +30,6 @@ function useEditorControllers(args: {
   onContentError: TiptapEditorProps["onContentError"];
   collaborationConfig: TiptapEditorProps["collaborationConfig"];
   focusContentRef: TiptapEditorProps["focusContentRef"];
-  /** @see TiptapEditorProps.insertAtCursorRef */
   insertAtCursorRef: TiptapEditorProps["insertAtCursorRef"];
   initialContent: TiptapEditorProps["initialContent"];
   onInitialContentApplied: TiptapEditorProps["onInitialContentApplied"];
@@ -56,22 +55,9 @@ function useEditorControllers(args: {
   handleInsertImageClick: () => void;
   handleInsertCameraImageClick: () => void;
   handleImageUpload: (files: FileList | File[]) => void;
-  /**
-   * 編集中ページの noteId。WikiLink 存在確認のスコープに使用する
-   * （Issue #713 Phase 4）。
-   * Owning note ID of the page being edited; scopes WikiLink existence
-   * checks (issue #713 Phase 4).
-   */
+  /** WikiLink 存在確認のスコープに使う（Issue #713 Phase 4）。 */
   pageNoteId: string | null;
-  /**
-   * インライン・ゴースト補完（issue #930）に渡す候補一覧の getter。
-   * `useTiptapEditorController` で `useWikiLinkCandidates(pageNoteId)` を
-   * ref に保持し `() => ref.current` を渡す。
-   *
-   * Getter returning the latest candidate list for inline ghost completion
-   * (issue #930). Held as a ref in `useTiptapEditorController` to avoid
-   * editor re-creation on candidate updates.
-   */
+  /** ref に保持して渡し、候補の更新でエディタを再生成させない（issue #930）。 */
   getGhostCompletionCandidates: () => ReadonlyArray<WikiLinkGhostCompletionCandidate>;
 }) {
   const { editor, handleInsertMermaid, isEditorInitializedRef } = useEditorSetup({
@@ -135,10 +121,6 @@ function useEditorControllers(args: {
   return { editor, handleInsertMermaid, ...suggestionUi };
 }
 
-/**
- * Tiptapエディタの統合コントローラ（エディタ設定・サジェスト・画像アップロード・ライフサイクルを管理）。
- * Unified controller for the Tiptap editor: setup, suggestions, image upload, and lifecycle management.
- */
 export function useTiptapEditorController({
   content,
   onChange,

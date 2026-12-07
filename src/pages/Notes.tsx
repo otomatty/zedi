@@ -32,21 +32,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@zedi/ui";
 import { useTranslation } from "react-i18next";
 
-/**
- * Watch for the `?new=1` deep-link emitted by `NoteTitleSwitcher`'s
- * "new note" footer item (originally issue #827; the header switcher has
- * been replaced by the title-as-switcher control on each note page). When
- * the param is present, fire `onOpen` (typically opens the create dialog)
- * and strip the param so a refresh does not reopen the dialog. Reacts to
- * URL transitions while `Notes` is already mounted, since the same
- * component persists across `/notes` ↔ `/notes?new=1` route updates.
- *
- * `?new=1` ディープリンクの監視（旧ヘッダー NoteSwitcher は廃止され、各
- * ノート画面のタイトル `NoteTitleSwitcher` が代替）。クエリが現れたら
- * `onOpen` を呼び出し（通常は作成ダイアログを開く）、リロード時に再オープン
- * しないようクエリを除去する。`Notes` がマウントされたまま
- * `/notes` ↔ `/notes?new=1` を遷移するケースにも対応する。
- */
+/** `/notes` ↔ `/notes?new=1` 遷移でも同じコンポーネントが残るため、URL の変化に反応し、リロードで再オープンしないようクエリを除去する。 */
 export function useNewNoteDeepLink(onOpen: () => void): void {
   const location = useLocation();
   const navigate = useNavigate();
@@ -152,10 +138,6 @@ function CreateNoteDialogContent({
   );
 }
 
-/**
- * Signed-in notes list and new-note flow (with public + any_logged_in create confirmation).
- * サインイン済みユーザーのノート一覧と新規作成（公開協業確認付き）。
- */
 const Notes: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -163,7 +145,6 @@ const Notes: React.FC = () => {
   const { isSignedIn } = useAuth();
   const { data: notes = [], isLoading } = useNotes();
   const createNoteMutation = useCreateNote();
-  /** After closing the public-collab confirm, reopen the create dialog if user cancelled. / 確認をキャンセルしたら作成ダイアログを再度開く */
   const reopenCreateAfterPublicConfirmRef = useRef(false);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);

@@ -2,70 +2,29 @@ import { Mark, markPasteRule, mergeAttributes } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 
 /**
- * Regex to match completed WikiLink patterns `[[Title]]` in pasted text.
- *
- * 貼り付けテキスト中の完成済み WikiLink パターン `[[Title]]` にマッチする正規表現。
- *
- * Tiptap の `markPasteRule` は「最後のキャプチャグループ」の範囲にのみマークを適用し、
- * それ以外を削除する仕様のため、括弧 `[[ ]]` を保持するには全体を単一キャプチャに
- * 含めてマッチ全長をマーク対象とする必要がある。ここでは敢えてキャプチャグループを
- * 使わず、マッチ全体（`match[0]`）が `markPasteRule` の captureGroup として扱われる
- * ようにする。タイトルは `extractWikiLinkTitle` で後付け抽出する。
- *
- * Tiptap's `markPasteRule` only applies the mark to the *last* capture group
- * and deletes everything outside of it. To preserve the `[[ ]]` brackets, we
- * intentionally omit capture groups so that `match[match.length - 1]` equals
- * `match[0]` (the full match), keeping brackets intact. The title is extracted
- * afterwards via `extractWikiLinkTitle`.
+ * キャプチャグループを使わない。`markPasteRule` は最後のキャプチャにだけマークを付け外側を削除するため、
+ * 括弧 `[[ ]]` を残すには `match[0]` 全体を対象にする。タイトルは `extractWikiLinkTitle` で取り出す。
  */
 export const WIKI_LINK_PASTE_REGEX = /\[\[[^[\]]+\]\]/g;
 
-/**
- * Regex capturing the title portion of a WikiLink (non-global, for title extraction).
- * 内部タイトル抽出用の正規表現（非グローバル）。
- */
 const WIKI_LINK_TITLE_REGEX = /\[\[([^[\]]+)\]\]/;
 
-/**
- * Extract the trimmed title from a `[[Title]]` literal, or `null` if empty.
- * `[[Title]]` 形式の文字列からトリム済みタイトルを取り出す。空なら `null`。
- */
 function extractWikiLinkTitle(fullMatch: string): string | null {
   const m = fullMatch.match(WIKI_LINK_TITLE_REGEX);
   const title = (m?.[1] ?? "").trim();
   return title || null;
 }
 
-/**
- * WikiLink クリック時の追加オプション（Issue #931）。
- * `newTab` が `true` のときは新タブで遷移する。
- *
- * Click options forwarded to `onLinkClick` (Issue #931). `newTab` indicates
- * that the destination should open in a new tab (Cmd/Ctrl+click or middle
- * click).
- */
+/** `newTab` が `true` のとき新タブで開く（Cmd/Ctrl+クリック・中クリック。Issue #931）。 */
 export interface WikiLinkClickOptions {
   newTab?: boolean;
 }
 
-/**
- * Options for the WikiLink mark extension.
- * WikiLink マーク拡張のオプション。
- */
 export interface WikiLinkOptions {
   HTMLAttributes: Record<string, unknown>;
   onLinkClick?: (title: string, options?: WikiLinkClickOptions) => void;
 }
 
-/**
- * クリックイベントから wiki-link 要素を辿り、関連するタイトルを取り出す。
- * 該当しない場合は `null`。`handleClick` (左クリック) と `handleDOMEvents.auxclick`
- * (中クリック) で共有する。
- *
- * Resolve the wiki-link DOM target for a click event. Returns the matching
- * element and its `data-title`, or `null` if the click landed outside of a
- * wiki-link mark. Shared between left-click and middle-click handlers.
- */
 function findWikiLinkTarget(
   target: EventTarget | null,
 ): { element: HTMLElement; title: string } | null {
@@ -95,10 +54,6 @@ declare module "@tiptap/core" {
   }
 }
 
-/**
- * Tiptap mark extension for WikiLinks (`[[Title]]`).
- * WikiLink（`[[Title]]`）用の Tiptap マーク拡張。
- */
 export const WikiLink = Mark.create<WikiLinkOptions>({
   name: "wikiLink",
 
@@ -134,20 +89,7 @@ export const WikiLink = Mark.create<WikiLinkOptions>({
           "data-referenced": String(attributes.referenced),
         }),
       },
-      /**
-       * 解決済みターゲットページの UUID。リンクが既存ページに解決されたタイミング
-       * (`useWikiLinkStatusSync`) で埋められ、リネーム伝播（issue #737 / `ydocRenameRewrite`）
-       * がタイトル文字列ではなく ID 一致で対象を特定できるようにする。未解決の
-       * 段階や旧データでは `null` で、この場合の伝播はタイトル文字列にフォール
-       * バックする（後方互換のため）。
-       *
-       * Resolved target page UUID. Filled in by `useWikiLinkStatusSync` once
-       * the link resolves to an existing page so rename propagation
-       * (issue #737 / `ydocRenameRewrite`) can match by id instead of by
-       * title string — preventing same-title pages from being rewritten in
-       * lockstep. `null` for unresolved or pre-issue-#737 marks; the
-       * rewriter falls back to title matching in that case.
-       */
+      /** `null`（未解決・旧データ）のときリネーム伝播はタイトル文字列にフォールバックする（issue #737）。 */
       targetId: {
         default: null,
         parseHTML: (element) => {

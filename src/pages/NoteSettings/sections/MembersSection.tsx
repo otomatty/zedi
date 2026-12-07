@@ -4,19 +4,6 @@ import { NoteMembersManageSection } from "@/pages/NoteMembers/NoteMembersManageS
 import { useNoteMembersController } from "@/pages/NoteMembers/useNoteMembersController";
 import { useNoteSettingsContext } from "../NoteSettingsContext";
 
-/**
- * `/notes/:noteId/settings/members` — メンバー招待・ロール変更・削除セクション。
- *
- * 旧 `/notes/:noteId/members` ページの中身（招待フォーム + 一覧）をそのまま
- * 設定画面の 1 セクションとして取り込んだもの。フェッチは
- * `useNoteMembersController` がそのまま面倒を見るので、レイアウト側で
- * 二重に取得することは無い。
- *
- * Members management section. Inlines the legacy `/notes/:noteId/members`
- * page UI (`NoteMembersManageSection`) under the settings layout. The
- * controller hook still owns its own React Query lifecycle, so layout
- * de-duplication is not required.
- */
 const MembersSection: React.FC = () => {
   const { t } = useTranslation();
   const { note, canManage, canViewAsEditor } = useNoteSettingsContext();

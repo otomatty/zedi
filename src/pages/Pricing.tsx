@@ -15,14 +15,7 @@ import { useSubscription } from "@/hooks/settings/useSubscription";
 import { useAuth } from "@/hooks/auth/useAuth";
 import { openProCheckout, type BillingInterval } from "@/lib/subscriptionService";
 
-/**
- * Scroll to the deep-linked `#manage` anchor once the subscription state has
- * loaded so the element exists in the DOM. Runs only once per hash so the
- * page scroll isn't hijacked on subsequent state updates.
- *
- * サブスク状態のロード後に `#manage` アンカーへスクロールする。ハッシュ毎に
- * 1 回だけ実行するため、以降の状態更新でスクロールが奪われない。
- */
+/** ハッシュごとに 1 回だけ実行し、以降の状態更新でスクロールを奪わない。 */
 function useScrollToHashOnReady(ready: boolean) {
   const { hash } = useLocation();
   const lastScrolled = useRef<string | null>(null);
@@ -37,14 +30,6 @@ function useScrollToHashOnReady(ready: boolean) {
   }, [ready, hash]);
 }
 
-/**
- * Unified pricing page — combines the plan comparison (`/pricing`) and the
- * subscription management (`/subscription`) UIs into a single page whose
- * sections render conditionally based on auth and plan. See issue #671.
- *
- * 統合版プランページ。ログイン状態とプランに応じてセクションを出し分け、
- * `/pricing` と旧 `/subscription` の UI を 1 ページにまとめる。Issue #671 を参照。
- */
 const Pricing: React.FC = () => {
   const { t } = useTranslation();
   const { isSignedIn } = useAuth();

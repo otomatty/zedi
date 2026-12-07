@@ -9,19 +9,6 @@ import {
   isExcludedTagName,
 } from "./TagExtension";
 
-/**
- * Tests for Tag mark extension (hashtag `#name` syntax).
- * タグマーク拡張（`#name` 形式）のテスト。
- *
- * See issue #725 (Phase 1). The regex is intentionally broad; fine-grained
- * exclusions (numeric-only, hex colors) are enforced in `getAttributes` via
- * `isExcludedTagName` so that reject reasons are colocated with the data shape.
- *
- * `TAG_PASTE_REGEX` intentionally has no capture group so Tiptap's
- * `markPasteRule` applies the mark to the full `#name` literal (the same
- * contract as `WIKI_LINK_PASTE_REGEX`). Tests below assert the full match
- * includes the leading `#` and that no capture group is introduced.
- */
 describe("TagExtension paste rule", () => {
   describe("TAG_PASTE_REGEX", () => {
     it("has no capture group — full match preserves the leading `#`", () => {
@@ -197,29 +184,11 @@ describe("TagExtension paste rule", () => {
   });
 });
 
-/**
- * Tests for the input-rule regex and the `addInputRules` wiring (issue #766).
- * Phase 1 (#725) only registered `addPasteRules`, so typing `#tag` directly
- * never produced the styled mark — only paste / pre-saved JSON did. The input
- * rule fixes that gap by detecting `#name` followed by a terminator char in
- * real time.
- *
- * 入力規則用正規表現と `addInputRules` 配線のテスト（issue #766）。Phase 1
- * (#725) は paste rule のみを登録していたため、エディタに `#tag` を直接
- * タイプしてもマークが付かなかった。本入力規則が `#name` + 終端文字を
- * リアルタイム検知して埋める。
- */
 describe("TagExtension input rule", () => {
   describe("TAG_INPUT_REGEX", () => {
     /**
-     * The regex must use exactly one capture group — `match[1]` is the
-     * `#name` literal that the input-rule handler converts to a document
-     * range. Exposing more captures would break the handler's index math
-     * silently; test pins the contract.
-     *
-     * キャプチャは 1 つだけ。`match[1]` が `#name` リテラルを表し、これを
-     * 元にハンドラがドキュメント範囲を計算する。誤って追加すると静かに壊れる
-     * ためここで固定する。
+     * `match[1]` が `#name` で、ハンドラの範囲計算がこれに依存する。
+     * キャプチャを増やすと静かに壊れるため固定する。
      */
     it("captures exactly one group for the `#name` literal", () => {
       const m = "#tech ".match(TAG_INPUT_REGEX);
@@ -336,17 +305,6 @@ describe("TagExtension input rule", () => {
   });
 
   describe("integration with a real Tiptap editor", () => {
-    /**
-     * Build a minimal editor with `StarterKit` (which contains Document,
-     * Paragraph, Text, Code, and basic input rules) plus the Tag mark under
-     * test. Using StarterKit instead of cherry-picked extensions keeps
-     * dependencies aligned with the rest of the codebase (it is already
-     * imported elsewhere) and avoids unlisted-dependency violations.
-     *
-     * Tag マークと StarterKit（Document / Paragraph / Text / Code を内包）で
-     * 編集インスタンスを作る。本体側でも StarterKit を使っており、
-     * テストの依存も合わせることで knip の unlisted dependency 検出を回避する。
-     */
     function makeEditor(initialContent: string): Editor {
       return new Editor({
         extensions: [StarterKit, Tag],
@@ -354,18 +312,6 @@ describe("TagExtension input rule", () => {
       });
     }
 
-    /**
-     * Simulate the user typing `text` at position `pos` in the editor by
-     * dispatching the input-rule plugin's `handleTextInput`. Tiptap installs
-     * the input-rule plugin via `addInputRules`, and ProseMirror invokes
-     * `handleTextInput` for every keystroke; calling it directly is the
-     * canonical way to exercise input rules in unit tests without a real
-     * keyboard.
-     *
-     * `view.someProp("handleTextInput")` でタイプ操作を再現する。Tiptap が
-     * 登録した input-rule プラグインの `handleTextInput` が呼ばれ、規則が
-     * マッチすれば `tr` を組み立て自動的にディスパッチされる。
-     */
     function typeAt(editor: Editor, pos: number, text: string): boolean | undefined {
       const { view } = editor;
       return view.someProp("handleTextInput", (handler) =>

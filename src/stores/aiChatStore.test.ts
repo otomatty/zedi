@@ -11,14 +11,6 @@ const INITIAL_STATE = {
   selectedModel: null,
 } as const;
 
-/**
- * 各テストの前に zustand state と localStorage をリセットする。persist は
- * 同じ key (`ai-chat-storage`) に書き込むため、明示クリアしないと前テストの
- * 永続値が次テストの初期値になってしまう。
- *
- * Reset zustand state and localStorage before each test. Without explicit
- * clearing, persisted state from a previous test bleeds into the next one.
- */
 function resetStore(): void {
   act(() => {
     useAIChatStore.setState(INITIAL_STATE);
@@ -115,14 +107,6 @@ describe("aiChatStore", () => {
   });
 
   describe("persist + partialize", () => {
-    /**
-     * `partialize` は `isOpen` / `contextEnabled` / `selectedModel` のみを
-     * localStorage に書く契約。アクティブ会話やストリーミング状態は永続化しない
-     * (UI 立ち上げ直後にゾンビ "streaming" になるのを避けるため)。
-     *
-     * The store is contracted to persist only `isOpen` / `contextEnabled` /
-     * `selectedModel`. Volatile UI state stays in memory.
-     */
     it("only persists the partialized fields", () => {
       const model = {
         id: "anthropic:claude-haiku",

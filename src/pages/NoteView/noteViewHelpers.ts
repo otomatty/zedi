@@ -1,13 +1,5 @@
-/**
- * Re-export `NotePageSummary` from note queries (single source of truth).
- * `useNotePages` と同一の型をここからも参照できるようにする。
- */
 export type { NotePageSummary } from "@/hooks/notes/useNoteQueries";
 
-/**
- * Derives permission flags for the note view from access and note source.
- * アクセス権とノートソースからノートビュー用の権限フラグを算出する。
- */
 export function getNoteViewPermissions(
   access:
     | {
