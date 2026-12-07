@@ -39,9 +39,9 @@
 ## spec-test 引数例
 
 ```
-/spec-test app/src/client/lib/excerpt.ts
+/spec-test src/client/lib/excerpt.ts
 # profile をチャットに貼り付けたうえで:
-/spec-test app/src/worker/foo.ts
+/spec-test src/worker/foo.ts
 ```
 
 profile 無し + 未知リポジトリ → Phase 0 で短縮検出を実行し、不確実ならユーザーに確認。

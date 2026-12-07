@@ -2,7 +2,7 @@
 
 # Dropping Tauri: inventory of desktop-only features (earlier app)
 
-> The earlier app has since been deleted; paths below (`src/`, `packages/`, `server/*`) refer to the code at commit `d523a97`. Written during the verification (`poc/honoJsx/`). "This PoC" below means what is now `app/`. Applying migrations on deploy was later dropped together with Railway.
+> The earlier app has since been deleted; paths below (`src/`, `packages/`, `server/*`) refer to the code at commit `d523a97`. Written during the verification (`poc/honoJsx/`). "This PoC" below means what is now the app at the repository root. Applying migrations on deploy was later dropped together with Railway.
 
 Decision: Zedi becomes a web app only (PWA, with offline support). This document lists everything in the earlier app (the repository root, not this PoC) that depends on Tauri or exists only for the desktop app.
 

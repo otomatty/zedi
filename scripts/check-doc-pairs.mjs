@@ -9,10 +9,10 @@ const DOC_PAIRS = [
   { en: "README.md", ja: "README.ja.md" },
   { en: "CONTRIBUTING.md", ja: "CONTRIBUTING.ja.md" },
   { en: "SECURITY.md", ja: "SECURITY.ja.md" },
-  { en: "app/README.md", ja: "app/README.ja.md" },
-  { en: "app/docs/verification.md", ja: "app/docs/verification.ja.md" },
-  { en: "app/docs/tauriRemoval.md", ja: "app/docs/tauriRemoval.ja.md" },
-  { en: "app/docs/secondFactorRecovery.md", ja: "app/docs/secondFactorRecovery.ja.md" },
+  { en: "docs/architecture.md", ja: "docs/architecture.ja.md" },
+  { en: "docs/verification.md", ja: "docs/verification.ja.md" },
+  { en: "docs/tauriRemoval.md", ja: "docs/tauriRemoval.ja.md" },
+  { en: "docs/secondFactorRecovery.md", ja: "docs/secondFactorRecovery.ja.md" },
 ];
 
 const EN_BANNER = /> \*\*Language:\*\* English \|/m;

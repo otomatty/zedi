@@ -6,7 +6,7 @@
 
 ## ドメイン / Domains
 
-以下は予定のドメイン。staging は Worker 内の門番（staging gate、`app/src/worker/stagingGate/`）で守る。
+以下は予定のドメイン。staging は Worker 内の門番（staging gate、`src/worker/stagingGate/`）で守る。
 
 | 用途   | production      | staging                 |
 | ------ | --------------- | ----------------------- |
@@ -16,10 +16,10 @@
 
 ## Worker 名 / Worker names
 
-| 環境       | Worker 名          | `app/wrangler.jsonc` |
-| ---------- | ------------------ | -------------------- |
-| production | `zedi-app`         | `env.production`     |
-| staging    | `zedi-app-staging` | `env.staging`        |
+| 環境       | Worker 名          | `wrangler.jsonc` |
+| ---------- | ------------------ | ---------------- |
+| production | `zedi-app`         | `env.production` |
+| staging    | `zedi-app-staging` | `env.staging`    |
 
 両環境ともデプロイ済み。独自ドメインは設定予定で、`workers_dev` と `preview_urls` は `false`。
 
@@ -33,7 +33,7 @@
 
 ## R2 バケット / R2 buckets (#1089)
 
-旧 API 向けに作ったバケット。`app/` はまだ R2 を使っていない。メディアを扱うときに使うか、
+旧 API 向けに作ったバケット。このアプリはまだ R2 を使っていない。メディアを扱うときに使うか、
 不要なら削除する。
 
 | 環境       | バケット名          | 状態                       |

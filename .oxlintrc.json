@@ -160,9 +160,9 @@
         "react/only-export-components": ["warn", { "allowConstantExport": true }]
       }
     },
-    // app/: CONTRIBUTING の「関数には戻り値の型を指定」を Lint で必須にする
+    // src/: CONTRIBUTING の「関数には戻り値の型を指定」を Lint で必須にする
     {
-      "files": ["app/**/*.{ts,tsx}"],
+      "files": ["src/**/*.{ts,tsx}"],
       "plugins": ["typescript"],
       "rules": { "typescript/explicit-module-boundary-types": "error" }
     },

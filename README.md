@@ -1,7 +1,7 @@
 > **Language:** English | [日本語](README.ja.md)
 
 <p align="center">
-  <img src="app/src/client/public/icon.svg" alt="Zedi Logo" width="120" height="120" />
+  <img src="src/client/public/icon.svg" alt="Zedi Logo" width="120" height="120" />
 </p>
 
 <h1 align="center">Zedi</h1>
@@ -46,7 +46,7 @@ Traditional note apps force you to classify information into folders and create 
 
 ## ✨ Features
 
-> **Note:** Zedi is being built on a single Cloudflare Worker in `app/`. Some of the features below are not rebuilt yet; [app/README.md](app/README.md) lists what is implemented and what is not.
+> **Note:** Zedi is being built on a single Cloudflare Worker. Some of the features below are not rebuilt yet; [docs/architecture.md](docs/architecture.md) lists what is implemented and what is not.
 
 ### 📅 Date Grid
 
@@ -100,7 +100,7 @@ Tiptap-based rich editor with seamless Markdown shortcuts:
 > 🚧 **Coming Soon** — Screenshots and demo video are in preparation
 
 <!--
-Demo screenshots: place assets under app/src/client/public/ when available. Specs are expressed by code (names and types) and tests; optional local docs/ is gitignored — see AGENTS.md.
+Demo screenshots: place assets under src/client/public/ when available. Specs are expressed by code (names and types) and tests; see AGENTS.md.
 -->
 
 ---
@@ -119,21 +119,20 @@ Demo screenshots: place assets under app/src/client/public/ when available. Spec
 git clone https://github.com/otomatty/zedi.git
 cd zedi
 
-# First-time setup (root and app/ dependencies, hooks, app/.dev.vars, build verify, agent mirrors)
+# First-time setup (dependencies, hooks, .dev.vars, build verify, agent mirrors)
 bun run init
 
 # Start the app (the Worker and the test IdP under wrangler dev)
-cd app
 bun run db:migrate   # first run only: apply migrations to the local D1
 bun run build        # the Worker serves the built SPA
 bun run dev:worker
 ```
 
-Open http://localhost:8787 in your browser. The root holds only lint, format, docs and repository tooling; the app lives in `app/` and has its own `bun.lock`.
+Open http://localhost:8787 in your browser. The app, its tooling and the single `bun.lock` all live at the repository root.
 
 ### Environment Variables
 
-The app's local settings live in `app/.dev.vars` (copied from `app/.dev.vars.example` by `bun run init`). See [app/README.md](app/README.md).
+The app's local settings live in `.dev.vars` (copied from `.dev.vars.example` by `bun run init`). See [docs/architecture.md](docs/architecture.md).
 
 ---
 
@@ -145,9 +144,9 @@ The app's local settings live in `app/.dev.vars` (copied from `app/.dev.vars.exa
 | **Editor**        | Tiptap 3 (ProseMirror) core + Y.js collaboration                                             |
 | **Data (client)** | TanStack Query core + TanStack Virtual core / IndexedDB (`y-indexeddb`) / PWA service worker |
 | **Auth**          | [Better Auth](https://better-auth.com/) (Google sign-in + passkey / TOTP second factor)      |
-| **Backend**       | `app/` — one Cloudflare Worker: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)   |
-| **Database**      | D1 (migrations: `app/migrations/`) / IndexedDB (local browser)                               |
-| **Deploy**        | Manual GitHub Actions workflow for the `app/` Worker (`staging` / `production`)              |
+| **Backend**       | One Cloudflare Worker: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)            |
+| **Database**      | D1 (migrations: `migrations/`) / IndexedDB (local browser)                                   |
+| **Deploy**        | Manual GitHub Actions workflow for the Worker (`staging` / `production`)                     |
 | **CI/CD**         | GitHub Actions (lint / typecheck / test / smoke / mutation)                                  |
 | **Testing**       | Vitest (unit and workerd integration) / Playwright (browser smoke test) / Stryker (mutation) |
 | **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint                                            |
@@ -156,7 +155,7 @@ The app's local settings live in `app/.dev.vars` (copied from `app/.dev.vars.exa
 
 ## 🗺 Roadmap
 
-### ✅ Completed (in `app/`)
+### ✅ Completed
 
 - [x] Google sign-in with a passkey / authenticator-app second factor
 - [x] Page list and creation (D1, virtual scrolling)
@@ -172,12 +171,11 @@ See Issues / Discussions for roadmap details.
 ## 🧪 Testing
 
 ```bash
-cd app
 bun run test        # unit tests + workerd integration tests
 bun run typecheck
 bun run smoke       # browser smoke test (build first)
 
-# Mutation testing for app/ (full scope and changed files)
+# Mutation testing (full scope and changed files)
 bun run test:mutation
 bun run test:mutation:changed
 ```
@@ -188,18 +186,16 @@ Quality metrics, testing policy (TDD / mutation), and how to write specification
 
 ## 📁 Project Structure
 
-Zedi runs on a single Cloudflare Worker in `app/` (hono/jsx/dom, Hono, Better Auth, D1, Durable Objects). The earlier React app (`src/`, `admin/`, `packages/`, `e2e/`) and its backend have been deleted; the code is readable at commit `d523a97`. See [app/README.md](app/README.md).
+Zedi runs on a single Cloudflare Worker (hono/jsx/dom, Hono, Better Auth, D1, Durable Objects). The earlier React app (`src/`, `admin/`, `packages/`, `e2e/`) and its backend have been deleted; the code is readable at commit `d523a97`. See [docs/architecture.md](docs/architecture.md).
 
 ```
-app/                     # The app (one Worker; own bun.lock)
-├── src/client/          # hono/jsx/dom client (pages / ui / editor / lib / sw)
-├── src/worker/          # Hono API, Durable Objects, auth, D1 schema
-├── src/shared/          # Code shared by client and worker
-├── src/testIdp/         # Test IdP Worker standing in for Google
-├── scripts/             # smoke / measure / mutation scripts
-├── migrations/          # D1 migrations (SQL)
-└── docs/                # Verification and operations notes
-scripts/                 # Root scripts (init, doc-pair check, agent mirrors)
+src/client/              # hono/jsx/dom client (pages / ui / editor / lib / sw)
+src/worker/              # Hono API, Durable Objects, auth, D1 schema
+src/shared/              # Code shared by client and worker
+src/testIdp/             # Test IdP Worker standing in for Google
+migrations/              # D1 migrations (SQL)
+docs/                    # Architecture, verification and operations notes
+scripts/                 # smoke / measure / mutation scripts, init, doc-pair check, agent mirrors
 .agents/                 # Agent skills and sub-agents (canonical)
 .github/workflows/       # GitHub Actions (lint / typecheck / test / smoke / mutation / deploy)
 ```

@@ -14,11 +14,11 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMutationTarget } from "./scripts/mutation/targets.mjs";
 
-const app = fileURLToPath(new URL("./", import.meta.url));
-const src = join(app, "src");
+const root = fileURLToPath(new URL("./", import.meta.url));
+const src = join(root, "src");
 const mutate = readdirSync(src, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
-  .map((entry) => relative(app, join(entry.parentPath, entry.name)).split(sep).join("/"))
+  .map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/"))
   .filter(isMutationTarget)
   .sort();
 
@@ -32,6 +32,17 @@ export default {
   vitest: { configFile: "vitest.config.ts" },
   mutate,
   tempDirName: ".stryker-tmp",
+  // リポジトリ直下で動かすため、サンドボックスにテストと無関係なものをコピーしない。
+  ignorePatterns: [
+    ".agents",
+    ".claude",
+    ".cursor",
+    ".github",
+    ".husky",
+    "docs",
+    "reports",
+    "CHANGELOG.md",
+  ],
   reporters,
   jsonReporter: { fileName: "reports/mutation/mutation.json" },
   htmlReporter: { fileName: "reports/mutation/mutation.html" },

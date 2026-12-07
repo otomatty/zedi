@@ -2,7 +2,7 @@
 
 # Recovering a user who lost every second factor
 
-After Google sign-in, Zedi asks for a passkey or an authenticator app (see "Second factor" in [../README.md](../README.md)). A user who has lost every method **and** every recovery code cannot sign in. The admin (otomatty) checks who they are and clears their second factor. Until there is an admin console, this is done with a script against D1.
+After Google sign-in, Zedi asks for a passkey or an authenticator app (see "Second factor" in [architecture.md](architecture.md)). A user who has lost every method **and** every recovery code cannot sign in. The admin (otomatty) checks who they are and clears their second factor. Until there is an admin console, this is done with a script against D1.
 
 A user who still has a recovery code does not need this. They sign in with the code, then register a new method and make new codes on the security page.
 
@@ -29,7 +29,7 @@ If anything does not match, do not reset.
 
 ## 2. Look at the account
 
-`wrangler` must be signed in to the Cloudflare account (`bunx wrangler login`). From `app/`:
+`wrangler` must be signed in to the Cloudflare account (`bunx wrangler login`). From the repository root:
 
 ```bash
 node scripts/resetSecondFactor.mjs --email user@example.com --remote --env production --dry-run

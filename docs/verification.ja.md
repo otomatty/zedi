@@ -2,7 +2,7 @@
 
 # 作り直しの検証結果
 
-アプリの構成（hono/jsx/dom + Better Auth + D1 + Durable Objects を Cloudflare Worker 1 本に載せる）を決めるために行った検証の記録です。検証時は `poc/honoJsx/` にあり、その後 `app/` としてアプリ本体に移しました。文中のコマンドは [README](../README.ja.md) の「コマンド」を参照してください。
+アプリの構成（hono/jsx/dom + Better Auth + D1 + Durable Objects を Cloudflare Worker 1 本に載せる）を決めるために行った検証の記録です。検証時は `poc/honoJsx/` にあり、その後アプリ本体として `app/` に移し、いまはリポジトリ直下にあります。文中のコマンドは [architecture.ja.md](architecture.ja.md) の「コマンド」を参照してください。
 
 ## 計測結果（2026-10-30）
 

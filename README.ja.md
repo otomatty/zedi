@@ -1,7 +1,7 @@
 > **言語:** [English](README.md) | 日本語
 
 <p align="center">
-  <img src="app/src/client/public/icon.svg" alt="Zedi Logo" width="120" height="120" />
+  <img src="src/client/public/icon.svg" alt="Zedi Logo" width="120" height="120" />
 </p>
 
 <h1 align="center">Zedi</h1>
@@ -46,7 +46,7 @@
 
 ## ✨ Features
 
-> **Note:** Zedi は `app/` で Cloudflare Worker 1 本の構成に作り直しています。以下の機能にはまだ作り直していないものがあります。実装済みと未実装は [app/README.ja.md](app/README.ja.md) を参照してください。
+> **Note:** Zedi は Cloudflare Worker 1 本の構成に作り直しています。以下の機能にはまだ作り直していないものがあります。実装済みと未実装は [docs/architecture.ja.md](docs/architecture.ja.md) を参照してください。
 
 ### 📅 Date Grid
 
@@ -100,7 +100,7 @@ Tiptap ベースのリッチエディタ。Markdown ショートカットでシ�
 > 🚧 **Coming Soon** — スクリーンショットとデモ動画を準備中です
 
 <!--
-Demo screenshots: place assets under app/src/client/public/ when available. Specs are expressed by code (names and types) and tests; optional local docs/ is gitignored — see AGENTS.md.
+Demo screenshots: place assets under src/client/public/ when available. Specs are expressed by code (names and types) and tests; see AGENTS.md.
 -->
 
 ---
@@ -119,21 +119,20 @@ Demo screenshots: place assets under app/src/client/public/ when available. Spec
 git clone https://github.com/otomatty/zedi.git
 cd zedi
 
-# 初回セットアップ（ルートと app/ の依存関係 + Git hooks + app/.dev.vars + ビルド検証 + エージェントミラー）
+# 初回セットアップ（依存関係 + Git hooks + .dev.vars + ビルド検証 + エージェントミラー）
 bun run init
 
 # アプリを起動（Worker とテスト用 IdP を wrangler dev で起動）
-cd app
 bun run db:migrate   # 初回のみ: ローカル D1 にマイグレーションを適用
 bun run build        # Worker はビルド済みの SPA を配信する
 bun run dev:worker
 ```
 
-ブラウザで http://localhost:8787 を開いてください。ルートは Lint・整形・文書・リポジトリ運用だけを持ち、アプリは `app/`（独自の `bun.lock`）にあります。
+ブラウザで http://localhost:8787 を開いてください。アプリも道具も、`bun.lock` も、リポジトリ直下にあります。
 
 ### 環境変数
 
-アプリのローカル設定は `app/.dev.vars` に置きます（`bun run init` が `app/.dev.vars.example` から作ります）。詳細は [app/README.ja.md](app/README.ja.md) を参照してください。
+アプリのローカル設定は `.dev.vars` に置きます（`bun run init` が `.dev.vars.example` から作ります）。詳細は [docs/architecture.ja.md](docs/architecture.ja.md) を参照してください。
 
 ---
 
@@ -145,9 +144,9 @@ bun run dev:worker
 | **Editor**        | Tiptap 3 (ProseMirror) コア + Y.js による共同編集                                               |
 | **Data (client)** | TanStack Query core + TanStack Virtual core / IndexedDB (`y-indexeddb`) / PWA の Service Worker |
 | **Auth**          | [Better Auth](https://better-auth.com/)（Google サインイン + パスキー / TOTP の第二要素）       |
-| **Backend**       | `app/` — Cloudflare Worker 1 本: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)     |
-| **Database**      | D1（マイグレーション: `app/migrations/`）/ IndexedDB (local・ブラウザ)                          |
-| **Deploy**        | GitHub Actions の手動ワークフローで `app/` の Worker をデプロイ（`staging` / `production`）     |
+| **Backend**       | Cloudflare Worker 1 本: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)              |
+| **Database**      | D1（マイグレーション: `migrations/`）/ IndexedDB (local・ブラウザ)                              |
+| **Deploy**        | GitHub Actions の手動ワークフローで Worker をデプロイ（`staging` / `production`）               |
 | **CI/CD**         | GitHub Actions（lint / typecheck / test / smoke / mutation）                                    |
 | **Testing**       | Vitest（単体と workerd の統合）/ Playwright（ブラウザのスモークテスト）/ Stryker（Mutation）    |
 | **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint                                               |
@@ -156,7 +155,7 @@ bun run dev:worker
 
 ## 🗺 Roadmap
 
-### ✅ 完了（`app/`）
+### ✅ 完了
 
 - [x] Google サインイン + パスキー / 認証アプリの第二要素
 - [x] ページ一覧と作成（D1・仮想スクロール）
@@ -172,12 +171,11 @@ bun run dev:worker
 ## 🧪 Testing
 
 ```bash
-cd app
 bun run test        # 単体テスト + workerd の統合テスト
 bun run typecheck
 bun run smoke       # ブラウザのスモークテスト（先にビルド）
 
-# app/ の Mutation テスト（対象全体と変更ファイル）
+# Mutation テスト（対象全体と変更ファイル）
 bun run test:mutation
 bun run test:mutation:changed
 ```
@@ -188,18 +186,16 @@ bun run test:mutation:changed
 
 ## 📁 Project Structure
 
-Zedi は `app/` の Cloudflare Worker 1 本（hono/jsx/dom、Hono、Better Auth、D1、Durable Objects）で動きます。以前の React アプリ（`src/`・`admin/`・`packages/`・`e2e/`）と旧バックエンドは削除済みで、コードはコミット `d523a97` で読めます。詳細は [app/README.ja.md](app/README.ja.md)。
+Zedi は Cloudflare Worker 1 本（hono/jsx/dom、Hono、Better Auth、D1、Durable Objects）で動きます。以前の React アプリ（`src/`・`admin/`・`packages/`・`e2e/`）と旧バックエンドは削除済みで、コードはコミット `d523a97` で読めます。詳細は [docs/architecture.ja.md](docs/architecture.ja.md)。
 
 ```
-app/                     # アプリ本体（Worker 1 本。独自の bun.lock）
-├── src/client/          # hono/jsx/dom のクライアント（pages / ui / editor / lib / sw）
-├── src/worker/          # Hono の API・Durable Objects・認証・D1 スキーマ
-├── src/shared/          # client と worker の共有コード
-├── src/testIdp/         # Google の代わりになるテスト用 IdP の Worker
-├── scripts/             # smoke / measure / mutation のスクリプト
-├── migrations/          # D1 のマイグレーション（SQL）
-└── docs/                # 検証・運用の文書
-scripts/                 # ルートのスクリプト（init・文書の対チェック・エージェントのミラー）
+src/client/              # hono/jsx/dom のクライアント（pages / ui / editor / lib / sw）
+src/worker/              # Hono の API・Durable Objects・認証・D1 スキーマ
+src/shared/              # client と worker の共有コード
+src/testIdp/             # Google の代わりになるテスト用 IdP の Worker
+migrations/              # D1 のマイグレーション（SQL）
+docs/                    # アーキテクチャ・検証・運用の文書
+scripts/                 # smoke / measure / mutation のスクリプト、init・文書の対チェック・エージェントのミラー
 .agents/                 # エージェントのスキル・サブエージェント（正本）
 .github/workflows/       # GitHub Actions（lint / typecheck / test / smoke / mutation / deploy）
 ```

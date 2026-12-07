@@ -1,28 +1,14 @@
 version: 2
 
 updates:
-  # ルートの依存（Lint・整形・コミット規約・Git フックの道具だけ）。
-  # ルートは bun.lock だけを持つので bun エコシステムで更新する。npm エコシステムは
-  # bun.lock のプロジェクトを扱えず、更新ジョブが misconfigured_tooling で失敗する。
-  # Root dependencies (lint, format, commit convention and Git hook tooling only).
-  # The root only has bun.lock, so it uses the bun ecosystem; the npm ecosystem
-  # refuses bun.lock projects and its update jobs fail with misconfigured_tooling.
+  # アプリと道具（Lint・整形・コミット規約・Git フック）の依存。bun.lock はリポジトリ直下に 1 つだけ。
+  # bun.lock のプロジェクトは bun エコシステムで更新する。npm エコシステムは
+  # bun.lock を扱えず、更新ジョブが misconfigured_tooling で失敗する。
+  # Dependencies of the app and the tooling (lint, format, commit convention, Git hooks). There is a single bun.lock at the repository root.
+  # bun.lock projects use the bun ecosystem; the npm ecosystem
+  # refuses bun.lock and its update jobs fail with misconfigured_tooling.
   - package-ecosystem: bun
     directory: /
-    target-branch: main
-    schedule:
-      interval: weekly
-      day: monday
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
-    open-pull-requests-limit: 10
-    labels: [dependencies]
-
-  # アプリ本体。独自の bun.lock を持つ（ルートとは別に install する）。
-  # The app. Has its own bun.lock (installed separately from the root).
-  - package-ecosystem: bun
-    directory: /app
     target-branch: main
     schedule:
       interval: weekly
@@ -34,14 +20,14 @@ updates:
         patterns: ["@stryker-mutator/*"]
       minor-and-patch:
         update-types: [minor, patch]
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     labels: [dependencies]
-    # app/patches/ のパッチは 3.0.11 専用で、package.json の patchedDependencies が版を名指しする。
-    # 上げるとパッチが当たらず、入力遅延の改善（app/docs/verification.ja.md）が消える。
+    # patches/ のパッチは 3.0.11 専用で、package.json の patchedDependencies が版を名指しする。
+    # 上げるとパッチが当たらず、入力遅延の改善（docs/verification.ja.md）が消える。
     # さらに projectionError が非公開になり、型チェックも落ちる（#1184）。
     # パッチを新しい版向けに作り直すまでは更新を止める。
-    # The app/patches/ patch only fits 3.0.11, named explicitly in package.json's patchedDependencies.
-    # Upgrading loses the patch and its input-latency improvement (app/docs/verification.ja.md).
+    # The patches/ patch only fits 3.0.11, named explicitly in package.json's patchedDependencies.
+    # Upgrading loses the patch and its input-latency improvement (docs/verification.ja.md).
     # It also makes projectionError private, breaking type checks (#1184).
     # Skip all updates until the patch is ported to a newer version.
     ignore:

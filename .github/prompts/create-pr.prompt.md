@@ -17,7 +17,7 @@ argument-hint: "関連イシュー番号（任意）"
 
 2. **事前チェック**
    - `bun run lint` を実行
-   - `(cd app && bun run test)` でテスト実行
+   - `bun run test` でテスト実行
    - エラーがあれば修正してコミット
 
 3. **PR の作成**

@@ -69,34 +69,21 @@ if (!hasCommand("git")) {
 }
 run("Git version", "git", ["--version"]);
 
-run("Installing dependencies (repository root: lint, format, Git hooks)", "bun", ["install"]);
+run("Installing dependencies", "bun", ["install"]);
 run("Setting up Git hooks (husky)", "bunx", ["husky"]);
 
-const appDir = path.join(repoRoot, "app");
-console.log("\n[INFO] Installing dependencies (app/)");
-const appInstall = spawnSync("bun", ["install"], {
-  cwd: appDir,
-  stdio: "inherit",
-  shell: process.platform === "win32",
-});
-if (appInstall.status !== 0) {
-  process.exit(appInstall.status ?? 1);
-}
-
-const devVars = path.join(appDir, ".dev.vars");
-const devVarsExample = path.join(appDir, ".dev.vars.example");
+const devVars = path.join(repoRoot, ".dev.vars");
+const devVarsExample = path.join(repoRoot, ".dev.vars.example");
 if (!fs.existsSync(devVars)) {
   if (!fs.existsSync(devVarsExample)) {
-    console.error("[ERROR] app/.dev.vars.example is missing. Cannot create app/.dev.vars.");
+    console.error("[ERROR] .dev.vars.example is missing. Cannot create .dev.vars.");
     process.exit(1);
   }
-  console.log("\n[INFO] Creating app/.dev.vars from app/.dev.vars.example...");
+  console.log("\n[INFO] Creating .dev.vars from .dev.vars.example...");
   fs.copyFileSync(devVarsExample, devVars);
-  console.warn(
-    "[WARN] app/.dev.vars holds local-only values; edit it if you need real credentials.",
-  );
+  console.warn("[WARN] .dev.vars holds local-only values; edit it if you need real credentials.");
 } else {
-  console.log("\n[INFO] app/.dev.vars already exists, skipping.");
+  console.log("\n[INFO] .dev.vars already exists, skipping.");
 }
 
 if (skipBuild) {
@@ -104,9 +91,9 @@ if (skipBuild) {
 } else {
   console.log("\n[INFO] Verifying setup...");
   run("Lint", "bun", ["run", "lint", "--quiet"], { optional: true });
-  console.log("\n[INFO] Build (app/)");
+  console.log("\n[INFO] Build");
   const appBuild = spawnSync("bun", ["run", "build"], {
-    cwd: appDir,
+    cwd: repoRoot,
     stdio: "inherit",
     shell: process.platform === "win32",
   });
@@ -130,9 +117,9 @@ console.log("  Setup complete!");
 console.log("===============================");
 console.log("");
 console.log("  Quick start:");
-console.log("    cd app && bun run dev:worker   http://localhost:8787");
-console.log("    cd app && bun run test         unit and workerd integration tests");
-console.log("    bun run lint                   linter (repository root)");
+console.log("    bun run dev:worker   http://localhost:8787");
+console.log("    bun run test         unit and workerd integration tests");
+console.log("    bun run lint         linter");
 console.log("");
 console.log("  Agent skills canonical path: .agents/");
 console.log("  See CONTRIBUTING.md for workflow.");

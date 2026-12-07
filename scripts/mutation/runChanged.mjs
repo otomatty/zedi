@@ -4,8 +4,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { selectChangedTargets, selectSkippedIntegrationOnly } from "./targets.mjs";
 
-const app = fileURLToPath(new URL("../../", import.meta.url));
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 
 /**
  * @param {string[]} args
@@ -48,7 +47,7 @@ if (args.includes("--list")) {
 }
 
 if (targets.length === 0) {
-  console.error("runChanged: No changed mutation targets in app/src/.");
+  console.error("runChanged: No changed mutation targets in src/.");
   process.exit(0);
 }
 
@@ -56,7 +55,7 @@ const cli = fileURLToPath(
   new URL("../../node_modules/@stryker-mutator/core/bin/stryker.js", import.meta.url),
 );
 const result = spawnSync(process.execPath, [cli, "run", "--mutate", targets.join(","), ...args], {
-  cwd: app,
+  cwd: root,
   stdio: "inherit",
 });
 if (result.error) throw result.error;

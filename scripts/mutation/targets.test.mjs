@@ -79,21 +79,20 @@ describe("isMutationTarget", () => {
 // Selection from Git paths / Git のパスからの抽出
 describe("changed file selection", () => {
   const changed = [
-    "app/src/worker/services/pages.ts",
-    "src/lib/dateUtils.ts",
+    "src/worker/services/pages.ts",
     "admin/src/x.ts",
     "README.md",
-    "app-old/src/a.ts",
-    "app/src/client/ui/SearchPalette.tsx",
-    "app/src/worker/app.tsx",
-    "app/src/client/lib/outbox.test.ts",
     "app/src/client/lib/outbox.ts",
-    "app/src/client/ui/SearchPalette.tsx",
-    "app/src/worker/services/pages.ts",
+    "src/client/ui/SearchPalette.tsx",
+    "src/worker/app.tsx",
+    "src/client/lib/outbox.test.ts",
+    "src/client/lib/outbox.ts",
+    "src/client/ui/SearchPalette.tsx",
+    "src/worker/services/pages.ts",
     "src/worker/app.tsx",
   ];
 
-  it("returns unique app-relative mutation targets in ascending order", () => {
+  it("returns unique repository-relative mutation targets in ascending order", () => {
     expect(selectChangedTargets(changed)).toEqual([
       "src/client/lib/outbox.ts",
       "src/client/ui/SearchPalette.tsx",
@@ -113,7 +112,7 @@ describe("changed file selection", () => {
   });
 
   it("returns no mutation targets when only the shared types changed", () => {
-    expect(selectChangedTargets(["app/src/shared/types.ts"])).toEqual([]);
+    expect(selectChangedTargets(["src/shared/types.ts"])).toEqual([]);
   });
 });
 
@@ -126,7 +125,7 @@ describe("INTEGRATION_ONLY", () => {
     }
   });
 
-  it("contains only paths that exist relative to app/", () => {
+  it("contains only paths that exist relative to the repository root", () => {
     for (const path of INTEGRATION_ONLY) {
       expect(existsSync(new URL(`../../${path}`, import.meta.url)), path).toBe(true);
     }
@@ -142,7 +141,7 @@ describe("TYPE_ONLY", () => {
     }
   });
 
-  it("contains only paths that exist relative to app/", () => {
+  it("contains only paths that exist relative to the repository root", () => {
     for (const path of TYPE_ONLY) {
       expect(existsSync(new URL(`../../${path}`, import.meta.url)), path).toBe(true);
     }
