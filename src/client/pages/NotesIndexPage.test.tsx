@@ -90,6 +90,18 @@ describe("NotesIndexPage", () => {
     ).toEqual(["/n/s", "/n/v"]);
   });
 
+  it("links a shared default note to its own page, not to the user's default note", async () => {
+    vi.mocked(fetchNotes).mockResolvedValue({
+      items: [
+        ...items,
+        note({ id: "x", title: "他人の既定", role: "viewer", ownerName: "佐藤", isDefault: true }),
+      ],
+    });
+    const { root } = await mount();
+    expect(getByRole(root, "link", { name: /他人の既定/ }).getAttribute("href")).toBe("/n/x");
+    expect(getByRole(root, "link", { name: /マイノート/ }).getAttribute("href")).toBe("/notes");
+  });
+
   it("marks the note being viewed and shows pages and visibility", async () => {
     const { root } = await mount("r");
     const current = getByRole(root, "link", { name: /研究ノート/ });

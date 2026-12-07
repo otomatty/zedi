@@ -63,6 +63,7 @@ A Google sign-in only opens the second step: every user needs a passkey or an au
 - **Second factor**: `passkeys` (credential ID, public key, signature counter), `webauthn_challenges` (one per session and purpose), `totp_factors` (one encrypted secret per user and its last used step), `recovery_codes` (hashes), `second_factor_attempts`
 - **Listing**: keyset pagination on the `pages_note_recent (note_id, updated_at DESC, id DESC)` index; no `OFFSET`
 - **Counts**: `notes.page_count` is maintained by triggers, so no `COUNT(*)` scans
+- **Deleted page ids are never reused**: a trigger on `pages` records every deleted id in `deleted_page_ids`, and page creation answers 409 for those ids. The page's Durable Object keeps its saved text, so reusing the id would expose it to whoever recreated the page
 - **Full-text search**: FTS5 with the `trigram` tokenizer, which searches Japanese without a morphological analyzer. It is external-content (no copy of the text) and kept in sync by triggers. It references `pages.seq` (an INTEGER PRIMARY KEY), which unlike an implicit rowid does not change on VACUUM
 - **Short terms**: trigram cannot match terms under 3 characters, so those terms alone are filtered with escaped `LIKE`
 

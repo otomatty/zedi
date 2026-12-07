@@ -142,6 +142,12 @@ export const pages = sqliteTable(
   ],
 );
 
+/** 行の挿入は `pages` の AFTER DELETE トリガー（SQL にだけある）が行う。 */
+export const deletedPageIds = sqliteTable("deleted_page_ids", {
+  id: text("id").primaryKey().notNull(),
+  deletedAt: integer("deleted_at").notNull(),
+});
+
 export const pageLinks = sqliteTable(
   "page_links",
   {

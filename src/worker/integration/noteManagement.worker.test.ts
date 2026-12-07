@@ -204,6 +204,38 @@ describe("deleting a note", () => {
     expect(socket.status).toBe(404);
   });
 
+  it("records every deleted page id and never lets it be created again, in any note", async () => {
+    const owner = await account("reuse-owner");
+    const other = await account("reuse-other");
+    const doomed = await createNote(owner, { title: "消す" });
+    const kept = await addPage(owner, owner.defaultNoteId, "残る");
+    const ids = [
+      await addPage(owner, doomed, "ページ 1"),
+      await addPage(owner, doomed, "ページ 2"),
+    ];
+    const create = (who: Owner, noteId: string, id: string) =>
+      api(`/api/notes/${noteId}/pages`, who.cookie, {
+        method: "POST",
+        body: { id, title: "復活" },
+      });
+    const recorded = (id: string) =>
+      count("SELECT COUNT(*) AS n FROM deleted_page_ids WHERE id = ?", id);
+
+    expect((await api(`/api/notes/${doomed}`, owner.cookie, { method: "DELETE" })).status).toBe(
+      204,
+    );
+
+    for (const id of ids) {
+      expect(await recorded(id)).toBe(1);
+      expect((await create(other, other.defaultNoteId, id)).status).toBe(409);
+      expect((await create(owner, owner.defaultNoteId, id)).status).toBe(409);
+      expect(await count("SELECT COUNT(*) AS n FROM pages WHERE id = ?", id)).toBe(0);
+    }
+    expect(await recorded(kept)).toBe(0);
+    const retry = await create(owner, owner.defaultNoteId, kept);
+    expect(retry.status).toBe(200);
+  });
+
   it("is for the owner only, and never for the default note", async () => {
     const owner = await account("delete-guard-owner");
     const editor = await account("delete-guard-editor");

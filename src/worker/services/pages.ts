@@ -67,7 +67,7 @@ export async function listPages(
   };
 }
 
-/** FTS 索引とノートのページ数はトリガーが更新する。クライアント生成の `id` で冪等にし、オフライン作成を再送できる。同じノートに既にあれば `created` は false、別ノートの id なら `conflict`。 */
+/** FTS 索引とノートのページ数はトリガーが更新する。クライアント生成の `id` で冪等にし、オフライン作成を再送できる。同じノートに既にあれば `created` は false、別ノートの id か、消したページの id（Durable Object に本文が残る）なら `conflict`。 */
 export async function createPage(
   db: D1Database,
   noteId: string,
@@ -79,7 +79,8 @@ export async function createPage(
   const [insert, existing] = await db.batch([
     db
       .prepare(
-        `INSERT INTO pages (id, note_id, title, created_at, updated_at, title_key) VALUES (?1, ?2, ?3, ?4, ?4, ?5)
+        `INSERT INTO pages (id, note_id, title, created_at, updated_at, title_key)
+         SELECT ?1, ?2, ?3, ?4, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM deleted_page_ids WHERE id = ?1)
          ON CONFLICT (id) DO NOTHING`,
       )
       .bind(id, noteId, title, now, normalizePageKey(title)),

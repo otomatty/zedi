@@ -139,7 +139,7 @@ function NoteCard({
     <li class="note-item">
       <a
         class="note-card"
-        href={note.isDefault ? "/notes" : noteHome(note.id)}
+        href={owned && note.isDefault ? "/notes" : noteHome(note.id)}
         aria-current={current ? "page" : undefined}
       >
         <span class="note-swatch" style={{ backgroundColor: noteColorToken(note) }}>

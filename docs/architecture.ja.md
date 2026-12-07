@@ -63,6 +63,7 @@ Google のサインインで通るのは 1 段階目だけです。すべての�
 - **2 段階認証**: `passkeys`（クレデンシャル ID、公開鍵、署名のカウンター）、`webauthn_challenges`（セッションと用途ごとに 1 つ）、`totp_factors`（利用者ごとに暗号化した秘密鍵 1 つと、最後に使ったステップ）、`recovery_codes`（ハッシュ）、`second_factor_attempts`
 - **一覧**: `pages_note_recent (note_id, updated_at DESC, id DESC)` 索引を使うキーセット方式で、`OFFSET` は使いません
 - **件数**: `notes.page_count` をトリガーで更新し、`COUNT(*)` で全件を数えません
+- **削除したページの id は再利用できない**: `pages` のトリガーが消えた id を `deleted_page_ids` に記録し、ページの作成はその id を 409 で断ります。ページごとの Durable Object には保存した本文が残るため、id を作り直せると、作り直した人にその本文が読めてしまうからです
 - **全文検索**: FTS5 の `trigram` トークナイザで、形態素解析なしで日本語を検索します。本文の複製を持たない外部コンテンツ型で、トリガーで同期します。参照先の rowid には、VACUUM で変わらない `pages.seq`（INTEGER PRIMARY KEY）を使います
 - **短い語の検索**: trigram は 3 文字未満の語に一致しないため、その語だけ `LIKE`（エスケープ付き）で絞り込みます
 
