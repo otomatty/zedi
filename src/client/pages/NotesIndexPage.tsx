@@ -1,6 +1,6 @@
 import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import { useContext, useState } from "hono/jsx/dom";
-import type { NoteSummary, NoteVisibility } from "../../shared/types";
+import type { NoteListResponse, NoteSummary, NoteVisibility } from "../../shared/types";
 import { deleteNote, fetchNotes, removeMember, updateNote } from "../api";
 import { colorToken, noteColorToken, noteHome, noteInitial } from "../lib/notePresentation";
 import { QueryClientContext, useQuery } from "../lib/query";
@@ -185,6 +185,11 @@ export function NotesIndexPage({
   const reload = () => void client?.invalidateQueries({ queryKey: ["notes"], exact: true });
   const finish = (noteId: string) => {
     client?.removeQueries({ queryKey: ["note", noteId] });
+    // 再読み込みが失敗しても、消したカードが残らないようにする
+    client?.setQueryData<NoteListResponse>(
+      ["notes"],
+      (old) => old && { ...old, items: old.items.filter(({ id }) => id !== noteId) },
+    );
     reload();
     setDialog(undefined);
     onRemoved(noteId);

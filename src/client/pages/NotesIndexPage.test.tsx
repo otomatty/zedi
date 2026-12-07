@@ -382,3 +382,50 @@ describe("NotesIndexPage details", () => {
     expect(client.getQueryState(["note", "d"])?.isInvalidated).toBe(false);
   });
 });
+
+describe("NotesIndexPage after a removal", () => {
+  it.each([
+    ["deleted", "研究ノート", "delete"],
+    ["left", "チーム定例", "leave"],
+  ])("drops the %s card even when the reload afterwards fails", async (_label, title, kind) => {
+    vi.mocked(deleteNote).mockResolvedValue();
+    vi.mocked(removeMember).mockResolvedValue();
+    const { root } = await mount();
+    fireEvent.click(
+      within(await openMenu(root, title)).getByRole("menuitem", {
+        name: kind === "delete" ? /ノートを削除/ : /ノートから抜ける/,
+      }),
+    );
+    const dialog = await findByRole(document.body, "dialog");
+    if (kind === "delete") {
+      const input = getByRole(dialog, "textbox") as HTMLInputElement;
+      input.value = title;
+      flushSync(() => fireEvent.input(input));
+    }
+    vi.mocked(fetchNotes).mockRejectedValue(new Error("x"));
+    fireEvent.click(
+      getByRole(dialog, "button", { name: kind === "delete" ? "削除する" : "抜ける" }),
+    );
+    await waitFor(() => expect(queryByRole(document.body, "dialog")).toBeNull());
+    await waitFor(() => expect(fetchNotes).toHaveBeenCalledTimes(2));
+    expect(root.textContent).not.toContain(title);
+    expect(root.textContent).toContain("マイノート");
+  });
+
+  it("keeps the card when the deletion itself fails", async () => {
+    vi.mocked(deleteNote).mockRejectedValue(new Error("x"));
+    const { root, client } = await mount();
+    fireEvent.click(
+      within(await openMenu(root, "研究ノート")).getByRole("menuitem", { name: /ノートを削除/ }),
+    );
+    const dialog = await findByRole(document.body, "dialog");
+    const input = getByRole(dialog, "textbox") as HTMLInputElement;
+    input.value = "研究ノート";
+    flushSync(() => fireEvent.input(input));
+    fireEvent.click(getByRole(dialog, "button", { name: "削除する" }));
+    await findByRole(dialog, "alert");
+    expect(
+      (client.getQueryData(["notes"]) as { items: { id: string }[] }).items.map(({ id }) => id),
+    ).toContain("r");
+  });
+});

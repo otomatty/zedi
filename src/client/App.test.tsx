@@ -1,5 +1,12 @@
 // @vitest-environment happy-dom
-import { findByRole, fireEvent, getByRole, queryByTestId, waitFor } from "@testing-library/dom";
+import {
+  findByRole,
+  fireEvent,
+  getByRole,
+  queryByRole,
+  queryByTestId,
+  waitFor,
+} from "@testing-library/dom";
 import { flushSync, render } from "hono/jsx/dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -188,4 +195,93 @@ it("shares a note chosen from the list of all notes", async () => {
   fireEvent.click(await findByRole(root, "button", { name: "旅行の操作" }));
   fireEvent.click(await findByRole(root, "menuitem", { name: "共有" }));
   await findByRole(document.body, "dialog", { name: "「旅行」を共有" });
+});
+
+// notes のキャッシュはモジュールに 1 つなので、一覧を足す・消すテストは読み込み直して他と分ける
+async function freshApp() {
+  vi.resetModules();
+  const [{ App: Fresh }, { router: freshRouter }] = await Promise.all([
+    import("./App"),
+    import("./routing"),
+  ]);
+  return { Fresh, freshRouter };
+}
+
+async function deleteFromIndex(deleted: Promise<Response>) {
+  const notes = [ownNote("n1", "日記", true), ownNote("n2", "旅行")];
+  const requests = stubApi(notes);
+  const base = requests.getMockImplementation();
+  requests.mockImplementation(async (url: string, init?: RequestInit) =>
+    init?.method === "DELETE" ? deleted : (base?.(url, init) as Promise<Response>),
+  );
+  const { Fresh, freshRouter } = await freshApp();
+  freshRouter.navigate("/n/n2");
+  const root = document.createElement("div");
+  document.body.append(root);
+  render(<Fresh />, root);
+  await findByRole(root, "heading", { name: "旅行" });
+  freshRouter.navigate("/n");
+  await findByRole(root, "heading", { name: "ノート" });
+  await findByRole(root, "link", { name: /旅行/ });
+  fireEvent.click(await findByRole(root, "button", { name: "旅行の操作" }));
+  fireEvent.click(await findByRole(root, "menuitem", { name: /ノートを削除/ }));
+  const dialog = await findByRole(document.body, "dialog", { name: "「旅行」を削除しますか？" });
+  const input = getByRole(dialog, "textbox") as HTMLInputElement;
+  input.value = "旅行";
+  flushSync(() => fireEvent.input(input));
+  fireEvent.click(getByRole(dialog, "button", { name: "削除する" }));
+  return { root, requests, freshRouter };
+}
+
+it("does not pull the user back to the notes home when they navigated elsewhere while deleting", async () => {
+  let finish: () => void = () => {};
+  const deleted = new Promise<Response>((resolve) => {
+    finish = () => resolve(new Response(null, { status: 204 }));
+  });
+  const { root, requests, freshRouter } = await deleteFromIndex(deleted);
+  const listReads = () => requests.mock.calls.filter(([url]) => url === "/api/notes").length;
+  freshRouter.navigate("/n/n1");
+  await waitFor(() => expect(location.pathname).toBe("/n/n1"));
+  const before = listReads();
+  finish();
+  await waitFor(() => expect(listReads()).toBeGreaterThan(before));
+  await findByRole(root, "heading", { name: "日記" });
+  expect(location.pathname).toBe("/n/n1");
+  render(null, root);
+});
+
+it("closes the creation dialog and opens the new note without waiting for the list to reload", async () => {
+  const notes = [ownNote("n1", "日記", true)];
+  const requests = stubApi(notes);
+  const base = requests.getMockImplementation();
+  let created = false;
+  let reloaded: () => void = () => {};
+  const stalled = new Promise<void>((resolve) => (reloaded = resolve));
+  requests.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url === "/api/notes" && init?.method === "POST") created = true;
+    if (created && url === "/api/notes" && !init?.method) {
+      await stalled;
+      created = false;
+    }
+    return base?.(url, init) as Promise<Response>;
+  });
+  const { Fresh, freshRouter } = await freshApp();
+  freshRouter.navigate("/notes");
+  const root = document.createElement("div");
+  document.body.append(root);
+  render(<Fresh />, root);
+
+  await findByRole(root, "heading", { name: "日記" });
+  fireEvent.click(getByRole(root, "button", { name: "移動先のメニュー" }));
+  fireEvent.click(await findByRole(root, "button", { name: "新しいノート" }));
+  const dialog = await findByRole(document.body, "dialog", { name: "新しいノート" });
+  const input = getByRole(dialog, "textbox", { name: "ノート名" }) as HTMLInputElement;
+  input.value = "研究";
+  flushSync(() => fireEvent.input(input));
+  fireEvent.click(getByRole(dialog, "button", { name: "作成して開く" }));
+
+  await waitFor(() => expect(location.pathname).toBe("/n/n9"));
+  await waitFor(() => expect(queryByRole(document.body, "dialog")).toBeNull());
+  reloaded();
+  render(null, root);
 });

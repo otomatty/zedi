@@ -9,18 +9,23 @@ import {
 } from "@testing-library/dom";
 import { flushSync, render } from "hono/jsx/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { NoteVisibility } from "../../shared/types";
 import { NoteRemovalDialog } from "./NoteRemovalDialog";
 
 afterEach(() => document.body.replaceChildren());
 
-async function mount(kind: "delete" | "leave", onConfirm = vi.fn().mockResolvedValue(undefined)) {
+async function mount(
+  kind: "delete" | "leave",
+  onConfirm = vi.fn().mockResolvedValue(undefined),
+  visibility: NoteVisibility = "private",
+) {
   const root = document.createElement("div");
   document.body.append(root);
   const onClose = vi.fn();
   render(
     <NoteRemovalDialog
       kind={kind}
-      note={{ title: "研究ノート", pageCount: 12 }}
+      note={{ title: "研究ノート", pageCount: 12, visibility }}
       onClose={onClose}
       onConfirm={onConfirm}
     />,
@@ -89,6 +94,20 @@ describe("NoteRemovalDialog (leave)", () => {
     fireEvent.click(getByRole(dialog, "button", { name: "抜ける" }));
     await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
   });
+
+  it("says the note can no longer be opened when it is private", async () => {
+    const { dialog } = await mount("leave");
+    expect(dialog.textContent).toContain("抜けると、このノートを開けなくなります");
+  });
+
+  it.each<NoteVisibility>(["public", "unlisted"])(
+    "says the note stays readable when it is %s",
+    async (visibility) => {
+      const { dialog } = await mount("leave", undefined, visibility);
+      expect(dialog.textContent).toContain("抜けてもこのノートは閲覧できます");
+      expect(dialog.textContent).not.toContain("開けなくなります");
+    },
+  );
 
   it("shows a failure with the leave wording", async () => {
     const { dialog } = await mount("leave", vi.fn().mockRejectedValue(new Error("x")));

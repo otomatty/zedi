@@ -1,6 +1,6 @@
 import type { HtmlEscapedString } from "hono/utils/html";
 import { QueryClient, type InfiniteData } from "@tanstack/query-core";
-import { useCallback, useEffect, useLayoutEffect, useState } from "hono/jsx/dom";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "hono/jsx/dom";
 import type { NoteVisibility, PageListItem, PageListResponse } from "../shared/types";
 import {
   ApiError,
@@ -239,12 +239,21 @@ function Shell({ me }: { me: Me }) {
 
   const createNoteAndOpen = async (title: string, noteColor: number | null) => {
     const { id } = await createNote(title, noteColor);
-    await queryClient.invalidateQueries({ queryKey: ["notes"], exact: true });
     setCreatingNote(false);
     router.navigate(noteHome(id));
+    void queryClient.invalidateQueries({ queryKey: ["notes"], exact: true });
   };
+  // 削除の完了までに別の画面へ移っていることがあるので、完了時の経路を見る
+  const viewedNoteIdRef = useRef(noteId);
+  useLayoutEffect(() => {
+    viewedNoteIdRef.current = noteId;
+  }, [noteId]);
   const noteRemoved = (removedId: string) => {
-    if (removedId === noteId) router.navigate("/notes");
+    if (removedId !== viewedNoteIdRef.current) return;
+    const here = router.current();
+    const stillThere =
+      here?.value === "noteIndex" || here?.value === "editor" || here?.params.noteId === removedId;
+    if (stillThere) router.navigate("/notes");
   };
 
   return (

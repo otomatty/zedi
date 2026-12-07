@@ -1,5 +1,6 @@
 import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import { useId, useRef, useState } from "hono/jsx/dom";
+import type { NoteVisibility } from "../../shared/types";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
@@ -7,7 +8,7 @@ import "./NoteDialog.css";
 
 interface NoteRemovalDialogProps {
   kind: "delete" | "leave";
-  note: { title: string; pageCount: number };
+  note: { title: string; pageCount: number; visibility: NoteVisibility };
   onClose: () => void;
   onConfirm: () => Promise<void>;
 }
@@ -51,7 +52,9 @@ export function NoteRemovalDialog({
       description={
         deleting
           ? `ノートの中の ${note.pageCount.toLocaleString()} ページも一緒に削除されます`
-          : "抜けると、このノートを開けなくなります。再び参加するには、オーナーからの招待が必要です"
+          : note.visibility === "private"
+            ? "抜けると、このノートを開けなくなります。再び参加するには、オーナーからの招待が必要です"
+            : "抜けてもこのノートは閲覧できます。編集や共有メンバーとしての参加はできなくなります"
       }
       onClose={close}
       footer={

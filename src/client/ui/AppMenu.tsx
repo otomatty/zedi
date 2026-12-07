@@ -99,6 +99,8 @@ export function AppMenu({
                       type="button"
                       class="z-app-menu-tile"
                       onClick={() => {
+                        // タイルはメニューと一緒に消えるので、ダイアログを閉じたときの戻り先を先に移す
+                        rootRef.current?.querySelector("button")?.focus();
                         close();
                         onNewNote();
                       }}

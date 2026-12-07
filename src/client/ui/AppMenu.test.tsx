@@ -10,6 +10,7 @@ import {
 import { flushSync, render, useState } from "hono/jsx/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppMenu, type AppMenuItem } from "./AppMenu";
+import { Dialog } from "./Dialog";
 
 const items: AppMenuItem[] = [
   { href: "/home", label: "ホーム", icon: "page", current: true },
@@ -104,6 +105,31 @@ describe("AppMenu", () => {
 
     await waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("false"));
     expect(queryByRole(container, "dialog")).toBeNull();
+  });
+
+  it("returns focus to the menu button when the dialog opened from the new note tile is closed", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    function Fixture() {
+      const [creating, setCreating] = useState(false);
+      return (
+        <>
+          <AppMenu items={items} defaultOpen notes={notes} onNewNote={() => setCreating(true)} />
+          {creating && <Dialog open title="新しいノート" onClose={() => setCreating(false)} />}
+        </>
+      );
+    }
+    render(<Fixture />, container);
+    fireEvent.click(await findByRole(container, "button", { name: "新しいノート" }));
+    const dialog = await findByRole(container, "dialog", { name: "新しいノート" });
+    fireEvent.click(getByRole(dialog, "button", { name: "閉じる" }));
+    await waitFor(() =>
+      expect(queryByRole(container, "dialog", { name: "新しいノート" })).toBeNull(),
+    );
+    expect(document.activeElement).toBe(
+      getByRole(container, "button", { name: "移動先のメニュー" }),
+    );
+    render(null, container);
   });
 
   it("opens the new note flow from a button tile and closes the menu", async () => {

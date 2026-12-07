@@ -351,6 +351,34 @@ try {
     }
   });
 
+  await check("the note cards stay inside the page body at a 320px viewport", async () => {
+    const narrow = await ownerContext.newPage();
+    try {
+      await narrow.setViewportSize({ width: 320, height: 800 });
+      await narrow.goto(`${BASE}/n`);
+      await narrow.getByRole("heading", { name: "ノート", exact: true }).waitFor();
+      const grid = narrow.getByRole("list", { name: "自分のノート" });
+      await grid.waitFor();
+      const body = await grid.boundingBox();
+      const cards = await grid
+        .locator(".note-card")
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().right));
+      assert.ok(cards.length > 0, "expected at least one note card");
+      for (const right of cards) {
+        assert.ok(
+          right <= body.x + body.width + 0.5,
+          `a card ends at ${right}px, past the list edge ${body.x + body.width}px`,
+        );
+      }
+      const overflow = await narrow.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      );
+      assert.ok(overflow <= 0, `the page overflows by ${overflow}px at 320px`);
+    } finally {
+      await narrow.close();
+    }
+  });
+
   await check("a note is created, renamed and deleted from the menu and the list", async () => {
     const notesPage = await ownerContext.newPage();
     try {

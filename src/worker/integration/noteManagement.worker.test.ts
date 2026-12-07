@@ -282,6 +282,27 @@ describe("leaving a note", () => {
     );
   });
 
+  it.each(["public", "unlisted"])(
+    "keeps a %s note readable, as a viewer, for someone who left it",
+    async (visibility) => {
+      const owner = await account(`leave-${visibility}-owner`);
+      const editor = await account(`leave-${visibility}-editor`);
+      const id = await createNote(owner, { title: "共有" });
+      await addMember(id, owner, editor.email, "editor");
+      expect(
+        (await api(`/api/notes/${id}`, owner.cookie, { method: "PATCH", body: { visibility } }))
+          .status,
+      ).toBe(204);
+      expect(
+        (await api(`/api/notes/${id}/members/${editor.id}`, editor.cookie, { method: "DELETE" }))
+          .status,
+      ).toBe(204);
+      const res = await api(`/api/notes/${id}`, editor.cookie);
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as { role: string }).role).toBe("viewer");
+    },
+  );
+
   it("still does not let a member change their own role", async () => {
     const owner = await account("leave-role-owner");
     const editor = await account("leave-role-editor");
