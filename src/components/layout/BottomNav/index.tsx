@@ -9,23 +9,8 @@ import { useSyncStatusDotColor } from "../Header/UnifiedMenuSyncStatus";
 import { PRIMARY_NAV_ITEMS, isPrimaryNavActive } from "../navigationItems";
 import { BottomNavTab } from "./BottomNavTab";
 
-/** Exact pathname for the Account tab. The tab has no nested routes, so a
- *  direct equality check is enough — matchPath would just compile a regex
- *  to validate the same single literal.
- *  アカウントタブのパス。サブルートを持たないので完全一致で判定する
- *  （matchPath だと同一リテラルの正規表現コンパイルが走るだけになる）。 */
 const ACCOUNT_TAB_PATH = "/account";
 
-/**
- * Mobile bottom navigation. Renders the shared {@link PRIMARY_NAV_ITEMS} as
- * tabs followed by an Account tab. The Account tab navigates to
- * `/account` so the bottom nav stays consistent with the other tabs
- * (history, back button, deep-linking) instead of opening a side Sheet.
- *
- * モバイル用のボトムナビゲーション。共通の {@link PRIMARY_NAV_ITEMS} をタブとして描画し、
- * 末尾にアカウントタブを追加する。アカウントタブは Sheet を開かず `/account` に遷移する
- * ため、他のタブと同じくページ遷移として履歴・戻る・ディープリンクが効く。
- */
 export const BottomNav: React.FC = () => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -62,16 +47,7 @@ interface AccountTabProps {
   active: boolean;
 }
 
-/**
- * Account tab in the mobile bottom nav. Renders the user's avatar (or a
- * generic fallback for guests) inside a `<Link>` to `/account` so the tab
- * behaves like the other primary tabs — pressing it navigates with full
- * history support, instead of opening a Sheet that bypasses the back stack.
- *
- * モバイルボトムナビのアカウントタブ。ユーザーのアバター（未ログインは汎用
- * フォールバック）を `<Link>` で包み `/account` に遷移する。他のプライマリ
- * タブと同様にページ遷移として履歴に積まれるため、戻るボタンが効く。
- */
+/** Sheet を開かず `/account` へ遷移する（戻る・履歴が効くように）。 */
 const AccountTab: React.FC<AccountTabProps> = ({ active }) => {
   const { t } = useTranslation();
   const { isSignedIn } = useAuth();

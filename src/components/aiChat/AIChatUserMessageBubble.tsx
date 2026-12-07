@@ -5,9 +5,6 @@ import type { ReferencedPage } from "../../types/aiChat";
 
 const LONG_PRESS_MS = 500;
 
-/**
- *
- */
 export interface UserMessageBubbleProps {
   content: string;
   referencedPages?: ReferencedPage[];
@@ -16,17 +13,7 @@ export interface UserMessageBubbleProps {
   isStreaming: boolean;
 }
 
-/**
- * Render user message content with inline @PageTitle styled as badges.
- *
- * `referencedPages` をキーに sort/map/RegExp/split の構築を `useMemo` 化し、
- * `memo` で props 不変時の再 render を抑える。会話が長くなるほど毎 render の
- * 正規表現再構築が累積していたのを避ける（issue #1000 Item 2）。
- *
- * Memoizes the sort/map/RegExp/split work on `referencedPages` and wraps the
- * component in `memo`, avoiding the per-render regex rebuild that accumulated
- * as conversations grew (issue #1000 Item 2).
- */
+/** referencedPages 起点の sort/RegExp 構築を useMemo + memo で抑える(issue #1000)。 */
 export const UserMessageContent = memo(function UserMessageContent({
   content,
   referencedPages,
@@ -78,9 +65,6 @@ export const UserMessageContent = memo(function UserMessageContent({
   );
 });
 
-/**
- *
- */
 export function UserMessageBubble({
   content,
   referencedPages,
@@ -88,60 +72,27 @@ export function UserMessageBubble({
   onEditMessage,
   isStreaming,
 }: UserMessageBubbleProps) {
-  /**
-   *
-   */
   const { t } = useTranslation();
-  /**
-   *
-   */
   const [isEditing, setIsEditing] = useState(false);
-  /**
-   *
-   */
   const [editValue, setEditValue] = useState(content);
-  /**
-   *
-   */
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /**
-   *
-   */
   const longPressTriggeredRef = useRef(false);
-  /**
-   *
-   */
   const lastPointerTypeRef = useRef<string>("");
 
-  /**
-   *
-   */
   const canEdit = !isStreaming;
 
-  /**
-   *
-   */
   const startEdit = useCallback(() => {
     if (!canEdit) return;
     setEditValue(content);
     setIsEditing(true);
   }, [canEdit, content]);
 
-  /**
-   *
-   */
   const cancelEdit = useCallback(() => {
     setIsEditing(false);
     setEditValue(content);
   }, [content]);
 
-  /**
-   *
-   */
   const submitEdit = useCallback(() => {
-    /**
-     *
-     */
     const trimmed = editValue.trim();
     if (!trimmed) return;
     if (trimmed === content.trim()) {
@@ -152,9 +103,6 @@ export function UserMessageBubble({
     setIsEditing(false);
   }, [content, editValue, messageId, onEditMessage]);
 
-  /**
-   *
-   */
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (!canEdit) return;
@@ -169,9 +117,6 @@ export function UserMessageBubble({
     [canEdit, startEdit],
   );
 
-  /**
-   *
-   */
   const handlePointerUp = useCallback(() => {
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current);
@@ -179,9 +124,6 @@ export function UserMessageBubble({
     }
   }, []);
 
-  /**
-   *
-   */
   const handlePointerCancel = useCallback(() => {
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current);
@@ -189,9 +131,6 @@ export function UserMessageBubble({
     }
   }, []);
 
-  /**
-   *
-   */
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
       if (!canEdit) return;

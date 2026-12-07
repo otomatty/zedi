@@ -64,16 +64,10 @@ function useSyncStatusConfig() {
 }
 
 interface SyncStatusRowProps {
-  /** Render in a dropdown menu or a regular stacked list. / ドロップダウンか通常リストか */
   variant?: "list" | "dropdown";
-  /** Optional close callback for parent menu/sheet. / 親メニューを閉じるためのコールバック */
   onClose?: () => void;
 }
 
-/**
- * Sync status row inside user menu (idle / syncing / synced / error / db-resuming).
- * ユーザーメニュー内の同期ステータス行。
- */
 export const SyncStatusRow: React.FC<SyncStatusRowProps> = ({ variant = "list", onClose }) => {
   const { isSignedIn } = useAuth();
   const syncStatus = useSyncStatus();
@@ -127,10 +121,6 @@ export const SyncStatusRow: React.FC<SyncStatusRowProps> = ({ variant = "list", 
   );
 };
 
-/**
- * Sync status dot color for the avatar trigger badge.
- * アバタートリガーのバッジ用同期ステータスドットの色。
- */
 export function useSyncStatusDotColor(): string | undefined {
   const { isSignedIn } = useAuth();
   const syncStatus = useSyncStatus();

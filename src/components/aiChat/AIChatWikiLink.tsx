@@ -7,7 +7,6 @@ import { usePageByTitle, useGhostLinkReferenced } from "@/hooks/pages/usePageQue
 import { WikiLinkPreviewContent } from "../wikiLink/WikiLinkPreviewContent";
 
 interface AIChatWikiLinkProps {
-  /** WikiLink title (e.g. from [[Title]]) */
   title: string;
 }
 
@@ -15,16 +14,6 @@ const OPEN_DELAY_MS = 300;
 const CLOSE_DELAY_MS = 200;
 const LONG_PRESS_MS = 500;
 
-/**
- * AI チャット内の WikiLink をレンダリングする。
- * ホバーでページプレビューを表示し、クリックでページ遷移する。
- * モバイルでは長押しでプレビューを表示する。
- *
- * Renders a clickable WikiLink in AI chat with hover preview.
- * Existing pages link to `/notes/:noteId/:pageId`, missing pages render as
- * ghost style (Issue #889 Phase 3 で `/pages/:id` を撤去)。
- * Supports long-press preview on mobile.
- */
 export function AIChatWikiLink({ title }: AIChatWikiLinkProps) {
   const normalizedTitle = title.trim();
   // 旧ゲストストア (`pageStore`) は Issue #1020 で廃止したため、リポジトリ
@@ -69,10 +58,7 @@ export function AIChatWikiLink({ title }: AIChatWikiLinkProps) {
     clearTimeout(longPressTimerRef.current);
   }, []);
 
-  /**
-   * OS ジェスチャ等で touch がキャンセルされたとき long-press が遅延発火しないようクリアする。
-   * Clears long-press timers when touch is cancelled (e.g. OS gestures) so the card does not open late.
-   */
+  /** OS ジェスチャ等で touch がキャンセルされたとき long-press タイマーをクリアし、カードが遅れて開かないようにする。 */
   const handleTouchCancel = useCallback(() => {
     clearTimeout(longPressTimerRef.current);
     clearTimeout(preventClickResetTimerRef.current);

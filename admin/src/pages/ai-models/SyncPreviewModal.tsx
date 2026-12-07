@@ -18,10 +18,6 @@ interface SyncPreviewModalProps {
   onConfirm: () => void;
 }
 
-/**
- * モデル同期のプレビュー結果を表示し、同期実行を確認するモーダル。
- * Modal to review model sync changes before confirmation.
- */
 export function SyncPreviewModal({
   open,
   loading,

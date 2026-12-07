@@ -10,10 +10,6 @@ import WikiHealth from "./pages/wiki-health";
 import ActivityLog from "./pages/ActivityLog";
 import Errors from "./pages/errors";
 
-/**
- * Root component for the admin SPA: sets up routing and the admin auth guard.
- * 管理画面 SPA のルート。ルーティングと管理者向け認証ガードを構成する。
- */
 function App(): JSX.Element {
   return (
     // Match main app: disable useTransitions so navigation updates apply immediately (stable name since RR 7.18).

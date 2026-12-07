@@ -3,21 +3,9 @@ import { useTranslation } from "react-i18next";
 import { useAIChatStore } from "../../stores/aiChatStore";
 import { useAIChatContext } from "../../contexts/AIChatContext";
 
-/**
- *
- */
 export function AIChatContextBar() {
-  /**
-   *
-   */
   const { t } = useTranslation();
-  /**
-   *
-   */
   const { contextEnabled, toggleContext } = useAIChatStore();
-  /**
-   *
-   */
   const { pageContext } = useAIChatContext();
 
   if (pageContext?.type !== "editor" || !pageContext.pageTitle) {

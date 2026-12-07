@@ -8,9 +8,6 @@ const IV_LENGTH = 12; // GCMの推奨IV長
 // ブラウザごとに一意の暗号化キーを生成・保存
 const ENCRYPTION_KEY_NAME = "zedi-encryption-key";
 
-/**
- * 暗号化キーを取得または生成する
- */
 async function getOrCreateEncryptionKey(): Promise<CryptoKey> {
   const storedKey = localStorage.getItem(ENCRYPTION_KEY_NAME);
 
@@ -40,11 +37,7 @@ async function getOrCreateEncryptionKey(): Promise<CryptoKey> {
   return key;
 }
 
-/**
- * 文字列を暗号化する
- * @param plaintext 暗号化する平文
- * @returns Base64エンコードされた暗号文（IV + 暗号化データ）
- */
+/** 戻り値は Base64(IV + 暗号化データ)。 */
 export async function encrypt(plaintext: string): Promise<string> {
   const key = await getOrCreateEncryptionKey();
 
@@ -67,11 +60,6 @@ export async function encrypt(plaintext: string): Promise<string> {
   return btoa(String.fromCharCode(...combined));
 }
 
-/**
- * 暗号文を復号化する
- * @param ciphertext Base64エンコードされた暗号文
- * @returns 復号化された平文
- */
 export async function decrypt(ciphertext: string): Promise<string> {
   const key = await getOrCreateEncryptionKey();
 
@@ -90,9 +78,6 @@ export async function decrypt(ciphertext: string): Promise<string> {
   return decoder.decode(decryptedData);
 }
 
-/**
- * 暗号化キーをクリアする（設定リセット時に使用）
- */
 export function clearEncryptionKey(): void {
   localStorage.removeItem(ENCRYPTION_KEY_NAME);
 }

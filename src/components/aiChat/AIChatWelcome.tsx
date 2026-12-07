@@ -6,31 +6,13 @@ interface AIChatWelcomeProps {
   onSuggestionClick: (text: string) => void;
 }
 
-/**
- *
- */
 export function AIChatWelcome({ onSuggestionClick }: AIChatWelcomeProps) {
-  /**
-   *
-   */
   const { t } = useTranslation();
-  /**
-   *
-   */
   const { pageContext } = useAIChatContext();
 
-  /**
-   *
-   */
   const isEditor = pageContext?.type === "editor";
-  /**
-   *
-   */
   const title = isEditor ? t("aiChat.welcome.editor.title") : t("aiChat.welcome.default.title");
 
-  /**
-   *
-   */
   const suggestions = isEditor
     ? [
         { id: "summarize", text: t("aiChat.welcome.editor.summarize") },

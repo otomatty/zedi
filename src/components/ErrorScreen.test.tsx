@@ -1,10 +1,3 @@
-/**
- * ErrorScreen のユニットテスト。i18n のキーが描画され、アクションが期待通り
- * 機能することを確認する。
- *
- * Unit tests for ErrorScreen — assert that i18n keys render and the reload /
- * home actions behave as expected.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

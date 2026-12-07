@@ -31,7 +31,6 @@ interface NavItem {
   to: string;
   labelKey: string;
   icon: LucideIcon;
-  /** バッジ表示用の件数を返す hook（任意） / Optional hook returning the badge count */
   useBadgeCount?: () => number;
 }
 
@@ -54,14 +53,7 @@ interface NavLinkProps {
   isActive: boolean;
 }
 
-/**
- * サイドバー 1 項目分のリンク。`useBadgeCount` 指定時はバッジを描画する。
- * Hook ルールを守るために `NavItem` を 1:1 に展開するコンポーネントとして切り出す。
- *
- * Renders a single sidebar link, optionally with a numeric badge. Split out so
- * the per-item Hook (`useBadgeCount`) is called from a stable component
- * position rather than inside `NAV_ITEMS.map`.
- */
+/** バッジ用の hook を `NAV_ITEMS.map` 内ではなく安定した位置で呼ぶため、項目ごとのコンポーネントに分けている。 */
 function NavLink({ item, isActive }: NavLinkProps) {
   const { t } = useTranslation();
   const label = t(item.labelKey);
@@ -92,10 +84,6 @@ function NavLink({ item, isActive }: NavLinkProps) {
   );
 }
 
-/**
- * 管理画面のレイアウト（サイドバー付き）。
- * Admin layout with sidebar navigation.
- */
 export default function Layout() {
   const location = useLocation();
   const { t } = useTranslation();

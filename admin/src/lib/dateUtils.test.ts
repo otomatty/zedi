@@ -1,7 +1,3 @@
-/**
- * formatDate / formatNumber / getActiveLocale のテスト。
- * Tests for formatDate, formatNumber, and getActiveLocale.
- */
 import { describe, it, expect, afterEach } from "vitest";
 import i18n from "@/i18n";
 import { formatDate, formatNumber, getActiveLocale } from "./dateUtils";

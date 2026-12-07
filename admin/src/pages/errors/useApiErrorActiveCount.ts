@@ -2,22 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ACTIVE_API_ERROR_STATUSES, getApiErrors } from "@/api/admin";
 import { API_ERRORS_POLL_INTERVAL_MS } from "./useApiErrors";
 
-/**
- * サイドバーのバッジ用に「未対応 (`open` + `investigating`) 件数」だけを軽量に取得する。
- *
- * `getApiErrors({ status, limit: 1 })` を `ACTIVE_API_ERROR_STATUSES` ごとに 1 回ずつ
- * 叩き、レスポンスの `total` のみ合算する。行データを使わないので最小トラフィックで済む。
- *
- * Lightweight count of "active" errors for the sidebar badge. Issues one
- * `limit:1` call per active status and sums the `total` fields, so we only
- * pay the cost of the COUNT query — not the row payload.
- *
- * @returns 初期値は 0。取得成功で値を更新し、失敗時は直前の取得値を維持する
- *          （誤った 0 表示でフラッシュしないため）。
- *          / Starts at 0; updates on successful fetches and preserves the last
- *          successful value when a refresh fails (so the badge does not flash
- *          to 0 on transient errors).
- */
+/** `limit: 1` で各ステータスの `total` だけを合算する（行データは取らない）。取得失敗時は直前の値を維持する（バッジが 0 に点滅しないため）。 */
 export function useApiErrorActiveCount(): number {
   const [count, setCount] = useState(0);
   const isMountedRef = useRef(true);

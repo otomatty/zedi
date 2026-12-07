@@ -1,7 +1,3 @@
-/**
- * スナップショットプレビュー（読み取り専用エディタ）
- * Read-only TipTap editor for previewing a snapshot
- */
 import React, { useEffect, useMemo } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import * as Y from "yjs";
@@ -9,15 +5,10 @@ import { yXmlFragmentToTiptapJson } from "@/lib/ydoc/yDocToTiptapJson";
 import { createSnapshotPreviewExtensions } from "../TiptapEditor/editorConfig";
 
 interface SnapshotPreviewProps {
-  /** base64-encoded Y.Doc state */
   ydocState: string;
   className?: string;
 }
 
-/**
- * Y.Doc バイナリから TipTap JSON を復元し、読み取り専用エディタで表示する。
- * Restores TipTap JSON from Y.Doc binary and renders in a read-only editor.
- */
 export const SnapshotPreview: React.FC<SnapshotPreviewProps> = ({ ydocState, className }) => {
   const content = useMemo(() => {
     try {

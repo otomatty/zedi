@@ -1,11 +1,3 @@
-/**
- * `setup-agent-mirrors.mjs` のユニットテスト。
- * Unit tests for `setup-agent-mirrors.mjs`.
- *
- * 実行 / Run:
- *   node --test scripts/setup-agent-mirrors.test.mjs
- */
-
 import { describe, it, afterEach } from "node:test";
 import { strict as assert } from "node:assert";
 import fs from "node:fs";

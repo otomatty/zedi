@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-/**
- * First-time / frontend-focused repo initialization.
- * フロント開発向けの初回セットアップ（依存・hooks・.env・検証・エージェントミラー）。
- *
- * Usage: bun run init
- * Skip lint/build on re-runs: SKIP_BUILD=1 bun run init  (or --skip-build)
- */
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";

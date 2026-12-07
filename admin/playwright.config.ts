@@ -1,13 +1,4 @@
-/**
- * 管理画面 SPA 用の Playwright 設定。ルート (`playwright.config.ts`) はメインアプリ
- * （ポート 5173）を起動するため、admin 用に別ポート (30001) を独立して立ち上げる。
- *
- * Playwright config dedicated to the admin SPA. The root config boots the main
- * app on port 5173, so the admin needs its own server on port 30001 with
- * separate test selection so the two suites don't collide.
- *
- * @see https://github.com/otomatty/zedi/issues/804
- */
+/** ルートの設定はメインアプリ（5173）を起動するため、admin は別ポート（30001）で起動する。 */
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({

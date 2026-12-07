@@ -2,27 +2,13 @@ import { useTranslation } from "react-i18next";
 import { MessageSquare, GitBranch } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@zedi/ui";
 
-/**
- * Active AI chat panel view: threaded messages or branch tree.
- * AI チャットパネルの表示：スレッド表示かブランチツリーか。
- */
 export type AIChatViewTab = "chat" | "branch";
 
-/**
- * Props for {@link AIChatViewTabs}.
- * {@link AIChatViewTabs} 向けプロパティ。
- */
 interface AIChatViewTabsProps {
-  /** Currently selected tab. / 選択中のタブ */
   activeTab: AIChatViewTab;
-  /** Called when the user selects a tab. / ユーザーがタブを選んだとき */
   onTabChange: (tab: AIChatViewTab) => void;
 }
 
-/**
- * Segment control to switch between chat view and branch tree view.
- * チャットビューとブランチツリービューの切り替え用セグメントコントロール。
- */
 export function AIChatViewTabs({ activeTab, onTabChange }: AIChatViewTabsProps) {
   const { t } = useTranslation();
 

@@ -3,37 +3,26 @@ import type { Node, Edge } from "@xyflow/react";
 import type { MessageMap, TreeChatMessage } from "../types/aiChat";
 import { getActivePath, getChildren } from "./messageTree";
 
-/** Maximum characters to show in node preview. / ノードプレビューに表示する最大文字数 */
 const PREVIEW_MAX_LEN = 40;
 
-/** Fixed node dimensions for dagre layout (px). / dagre レイアウト用の固定ノードサイズ */
+/** dagre レイアウト用の固定ノードサイズ(px)。 */
 const NODE_WIDTH = 180;
 const NODE_HEIGHT = 48;
 
-/** Custom node type for branch tree. / ブランチツリー用カスタムノード型 */
 export type BranchNodeData = {
   role: "user" | "assistant";
   contentPreview: string;
   isOnActivePath: boolean;
   isActiveLeaf: boolean;
-  /** True for conversation root (cannot delete). / 会話ルート（削除不可） */
   isRoot?: boolean;
-  /** Context menu: jump to branch leaf. / コンテキスト: ブランチ末端へ */
   onGoToBranch?: () => void;
-  /** Context menu: start new branch from this node. / コンテキスト: ここから分岐 */
   onBranchFrom?: () => void;
-  /** Context menu: open delete confirmation. / コンテキスト: 削除確認へ */
   onRequestDelete?: () => void;
 };
 
-/** React Flow node type for branch tree. / ブランチツリー用 React Flow ノード型 */
 export type BranchNode = Node<BranchNodeData, "branchNode">;
 
-/**
- * Builds React Flow nodes and edges from MessageMap with dagre layout.
- * Skips system messages. Root is determined by rootMessageId; if null, returns empty.
- * メッセージマップから dagre レイアウトで React Flow のノード・エッジを生成。system は除外。
- */
+/** system メッセージは除外する。`rootMessageId` が null なら空を返す。 */
 export function buildFlowGraph(
   map: MessageMap,
   rootMessageId: string | null,

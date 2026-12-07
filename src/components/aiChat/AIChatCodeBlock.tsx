@@ -3,7 +3,6 @@ import { useRef, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, Check } from "lucide-react";
 
-/** Code block with syntax highlighting and copy button */
 export function CodeBlockWithCopy({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
   const preRef = useRef<HTMLPreElement>(null);

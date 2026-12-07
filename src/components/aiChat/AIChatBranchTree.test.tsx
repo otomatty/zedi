@@ -1,7 +1,3 @@
-/**
- * AIChatBranchTree: branch graph with React Flow + dagre.
- * AIChatBranchTree: React Flow + dagre によるブランチグラフ。
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -17,7 +13,6 @@ vi.mock("react-i18next", () => ({
 
 const noopBranch = vi.fn();
 
-/** Mock React Flow to avoid canvas/WebGL in jsdom; simulate node clicks. */
 vi.mock("@xyflow/react", () => ({
   ReactFlow: ({
     nodes,

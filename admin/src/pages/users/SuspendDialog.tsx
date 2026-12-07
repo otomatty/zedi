@@ -5,18 +5,11 @@ import type { UserAdmin } from "@/api/admin";
 import { ConfirmActionDialog } from "@/components/ConfirmActionDialog";
 
 interface SuspendDialogProps {
-  /** サスペンド対象のユーザー（null で非表示）/ User to suspend (null to hide) */
   user: UserAdmin | null;
-  /** ダイアログを閉じるコールバック / Close callback */
   onClose: () => void;
-  /** サスペンド確定コールバック / Confirm suspension callback */
   onConfirm: (user: UserAdmin, reason?: string) => void;
 }
 
-/**
- * ユーザーサスペンド時の理由入力ダイアログ。
- * Dialog for entering suspension reason before suspending a user.
- */
 export function SuspendDialog({ user, onClose, onConfirm }: SuspendDialogProps) {
   const { t } = useTranslation();
   const [reason, setReason] = useState("");

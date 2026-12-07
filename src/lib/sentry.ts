@@ -1,24 +1,8 @@
-/**
- * Sentry React SDK のフロントエンド初期化。`VITE_SENTRY_DSN_WEB` が
- * 未設定の場合は no-op となり、本番以外の DSN 漏れを防ぐ。
- *
- * Frontend Sentry initialization. No-ops when `VITE_SENTRY_DSN_WEB` is unset
- * so non-production builds don't accidentally ship a DSN.
- *
- * @see https://github.com/otomatty/zedi/issues/616
- * @see https://github.com/otomatty/zedi/issues/804
- */
+/** `VITE_SENTRY_DSN_WEB` が未設定なら no-op(本番以外のビルドに DSN を載せないため)。 */
 import * as Sentry from "@sentry/react";
 
 let initialized = false;
 
-/**
- * Sentry SDK を初期化する。多重呼び出しは無視する。
- * Initializes the Sentry browser SDK. Subsequent calls are ignored.
- *
- * @returns 初期化を実行した場合は true、DSN 未設定や二回目以降は false
- *          / true when init ran, false when skipped
- */
 export function initSentry(): boolean {
   if (initialized) return false;
   const dsn = import.meta.env.VITE_SENTRY_DSN_WEB?.trim();
@@ -44,26 +28,10 @@ export function initSentry(): boolean {
   return true;
 }
 
-/**
- * Sentry へ送る追加コンテキスト（`extra` のみ受け付ける軽量版）。
- * Lightweight subset of Sentry's `CaptureContext` exposed to callers — only
- * `extra` is supported so the helper stays easy to mock in tests.
- */
 export interface CaptureExtras {
   extra?: Record<string, unknown>;
 }
 
-/**
- * 任意の例外を Sentry に送信するヘルパー。テスト容易性のため Sentry の
- * `captureException` を直接呼ばずにこの関数を経由する。
- *
- * Helper for forwarding caught exceptions to Sentry. Tests can mock this
- * module instead of the entire SDK.
- *
- * @param error - 例外オブジェクト / Caught exception
- * @param context - `{ extra: {...} }` 形式の追加コンテキスト（任意）
- *                  / Optional `{ extra: {...} }` context attached to the event
- */
 export function captureException(error: unknown, context?: CaptureExtras): void {
   Sentry.captureException(error, context);
 }

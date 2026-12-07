@@ -9,9 +9,6 @@ function throwIfAborted(signal?: AbortSignal): void {
   }
 }
 
-/**
- * Gyazo API レスポンス
- */
 interface GyazoResponse {
   image_id: string;
   permalink_url: string;
@@ -20,27 +17,11 @@ interface GyazoResponse {
   type: string;
 }
 
-/**
- * Gyazo ストレージプロバイダー
- *
- * 設定方法:
- * 1. https://gyazo.com/oauth/applications にアクセス
- * 2. "New Application" をクリック
- * 3. アプリケーション情報を入力して作成
- *    - Callback URL: 以下のいずれかを入力（実際には使用されません）
- *      * `http://localhost:30000/callback` (ローカル開発用)
- *      * `urn:ietf:wg:oauth:2.0:oob`
- * 4. "Your access token" の "Generate" をクリック
- * 5. Access Token をコピー
- */
 export class GyazoProvider implements StorageProviderInterface {
   readonly name = "Gyazo";
   private readonly accessToken: string;
   private readonly uploadUrl = "https://upload.gyazo.com/api/upload";
 
-  /**
-   *
-   */
   constructor(accessToken: string) {
     if (!accessToken) {
       throw new Error("Gyazo Access Token is required");
@@ -48,9 +29,6 @@ export class GyazoProvider implements StorageProviderInterface {
     this.accessToken = accessToken;
   }
 
-  /**
-   * 画像をGyazoにアップロード
-   */
   async uploadImage(file: File, _options?: UploadOptions): Promise<string> {
     throwIfAborted(_options?.signal);
     // FormDataを作成
@@ -79,10 +57,6 @@ export class GyazoProvider implements StorageProviderInterface {
     return data.url;
   }
 
-  /**
-   * 接続テスト
-   * 小さなテスト画像をアップロードして確認
-   */
   async testConnection(): Promise<ConnectionTestResult> {
     try {
       // 1x1の透明PNGを作成してテスト
@@ -102,9 +76,6 @@ export class GyazoProvider implements StorageProviderInterface {
     }
   }
 
-  /**
-   * テスト用の1x1透明PNG画像を作成
-   */
   private createTestImage(): File {
     // 1x1 transparent PNG base64
     const base64 =

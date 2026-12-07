@@ -16,25 +16,13 @@ const AIChatBranchTree = lazy(() =>
   import("./AIChatBranchTree").then((m) => ({ default: m.AIChatBranchTree })),
 );
 
-/**
- * Props for {@link AIChatPanelContent}.
- * {@link AIChatPanelContent} 向けプロパティ。
- */
 export interface AIChatPanelContentProps {
-  /** Currently selected conversation id, or null if none. / 選択中の会話 ID、なければ null */
   activeConversationId: string | null;
-  /** Updates the active conversation selection. / 選択中の会話を更新する */
   setActiveConversation: (id: string | null) => void;
-  /** When true, page context is passed into the chat flow. / true のときページ文脈をチャットに渡す */
   contextEnabled: boolean;
-  /** When true, show the conversation list above the main area. / true のときメイン上部に会話一覧を表示 */
   showConversationList: boolean;
 }
 
-/**
- * Main panel body: conversations list, messages or branch tree, and input.
- * パネル本体：会話一覧、メッセージまたはブランチツリー、入力。
- */
 export function AIChatPanelContent({
   activeConversationId,
   setActiveConversation,

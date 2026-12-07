@@ -15,16 +15,6 @@ interface HeaderProps {
   className?: string;
 }
 
-/**
- * Sticky app header. On desktop hosts the logo, the search bar, a
- * navigation dropdown (Home / Notes) and the user-only menu. On mobile
- * delegates to {@link MobileHeader} — the mobile bar is a compact title
- * with only a search icon; navigation / account moved to the bottom nav.
- *
- * 固定ヘッダー。デスクトップではロゴ・検索・機能ナビゲーション（Home / Notes）・
- * ユーザー専用メニューを並べる。モバイルでは {@link MobileHeader} にデリゲートし、
- * コンパクトなタイトル + 検索アイコンだけを表示する（ナビ・アカウントはボトムナビへ移譲）。
- */
 const Header: React.FC<HeaderProps> = ({ className }) => {
   const { isSignedIn } = useAuth();
   const { t } = useTranslation();

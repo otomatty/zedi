@@ -1,4 +1,3 @@
-/** 監査ログの取得・競合を検証する。 / Verify audit-log loading and request races. */
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";

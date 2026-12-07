@@ -14,9 +14,6 @@ function throwIfAborted(signal?: AbortSignal): void {
   }
 }
 
-/**
- * Google Drive API レスポンス
- */
 interface GoogleDriveFileResponse {
   id: string;
   name: string;
@@ -24,18 +21,7 @@ interface GoogleDriveFileResponse {
   webContentLink?: string;
 }
 
-/**
- * Google Drive ストレージプロバイダー
- *
- * 設定方法:
- * 1. Google Cloud Consoleにアクセス
- * 2. 新しいプロジェクトを作成
- * 3. Google Drive APIを有効化
- * 4. OAuth 2.0クライアントIDを作成
- * 5. 承認済みリダイレクトURIを設定
- *
- * 注意: このプロバイダーはOAuth2認証フローが必要です
- */
+/** OAuth2 認証フローが必要。 */
 export class GoogleDriveProvider implements StorageProviderInterface {
   readonly name = "Google Drive";
   private readonly clientId: string;
@@ -46,9 +32,6 @@ export class GoogleDriveProvider implements StorageProviderInterface {
   private readonly apiUrl = "https://www.googleapis.com/upload/drive/v3/files";
   private readonly tokenUrl = "https://oauth2.googleapis.com/token";
 
-  /**
-   *
-   */
   constructor(config: {
     clientId: string;
     clientSecret: string;
@@ -66,9 +49,6 @@ export class GoogleDriveProvider implements StorageProviderInterface {
     this.folderId = config.folderId;
   }
 
-  /**
-   * 画像をGoogle Driveにアップロード
-   */
   async uploadImage(file: File, options?: UploadOptions): Promise<string> {
     throwIfAborted(options?.signal);
     const fileName = options?.fileName || generateFileName(file);
@@ -158,9 +138,6 @@ export class GoogleDriveProvider implements StorageProviderInterface {
     return `https://drive.google.com/uc?export=view&id=${data.id}`;
   }
 
-  /**
-   * ファイルを公開設定にする
-   */
   private async makeFilePublic(fileId: string, signal?: AbortSignal): Promise<void> {
     const url = `https://www.googleapis.com/drive/v3/files/${fileId}/permissions`;
 
@@ -178,9 +155,6 @@ export class GoogleDriveProvider implements StorageProviderInterface {
     });
   }
 
-  /**
-   * アクセストークンをリフレッシュ
-   */
   private async refreshAccessToken(signal?: AbortSignal): Promise<void> {
     const response = await fetch(this.tokenUrl, {
       method: "POST",
@@ -204,9 +178,6 @@ export class GoogleDriveProvider implements StorageProviderInterface {
     this.accessToken = data.access_token;
   }
 
-  /**
-   * 画像を削除
-   */
   async deleteImage(url: string): Promise<void> {
     // URLからファイルIDを抽出
     const match = url.match(/[?&]id=([^&]+)/);
@@ -227,9 +198,6 @@ export class GoogleDriveProvider implements StorageProviderInterface {
     }
   }
 
-  /**
-   * 接続テスト
-   */
   async testConnection(): Promise<ConnectionTestResult> {
     try {
       const response = await fetch("https://www.googleapis.com/drive/v3/about?fields=user", {
@@ -271,9 +239,6 @@ export class GoogleDriveProvider implements StorageProviderInterface {
     }
   }
 
-  /**
-   * OAuth2認証URLを生成
-   */
   static getAuthUrl(clientId: string, redirectUri: string): string {
     const scope = encodeURIComponent("https://www.googleapis.com/auth/drive.file");
     return (
@@ -287,9 +252,6 @@ export class GoogleDriveProvider implements StorageProviderInterface {
     );
   }
 
-  /**
-   * 認証コードをトークンに交換
-   */
   static async exchangeCodeForTokens(
     code: string,
     clientId: string,

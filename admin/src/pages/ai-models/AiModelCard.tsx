@@ -21,10 +21,6 @@ interface AiModelCardProps {
   onSetSystemDefault: () => void;
 }
 
-/**
- * モバイル用リスト表示（カード形式）。ドラッグ並び替えはなし。
- * Mobile card view of an AI model row (no drag reorder support).
- */
 export function AiModelCard({
   model: m,
   onDisplayNameChange,

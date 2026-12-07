@@ -2,25 +2,13 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, cn } from "@zedi/ui";
 import { useTranslation } from "react-i18next";
 
-/**
- * Props for {@link SiblingNavigator}.
- * {@link SiblingNavigator} の props。
- */
 export interface SiblingNavigatorProps {
-  /** 0-based index of the visible sibling. / 表示中の兄弟の 0 始まりインデックス */
   currentIndex: number;
-  /** Number of sibling branches. / 兄弟ブランチ数 */
   total: number;
-  /** Switch to previous or next sibling (wraps). / 前後の兄弟へ（循環） */
   onSwitch: (direction: "prev" | "next") => void;
-  /** Optional root class. / ルートの追加クラス */
   className?: string;
 }
 
-/**
- * Compact prev/next control for alternate message branches (regenerate / edit).
- * 再生成・編集などで分岐したメッセージの前後切り替え UI。
- */
 export function SiblingNavigator({
   currentIndex,
   total,

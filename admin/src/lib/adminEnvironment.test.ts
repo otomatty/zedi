@@ -1,6 +1,3 @@
-/**
- * Tests for admin build environment helpers.
- */
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { getAdminEnvironmentLabel, isNonProductionAdminBuild } from "./adminEnvironment.js";
 

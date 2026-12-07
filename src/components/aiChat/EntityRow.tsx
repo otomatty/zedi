@@ -1,14 +1,6 @@
-/**
- * Selectable entity row for PromoteToWikiDialog.
- * PromoteToWikiDialog 用のエンティティ選択行コンポーネント。
- */
 import { Check } from "lucide-react";
 import type { ExtractedEntity } from "@/lib/aiChat/extractEntitiesPrompt";
 
-/**
- * Renders a selectable entity row.
- * エンティティ選択行を描画する。
- */
 export function EntityRow({
   entity,
   index,

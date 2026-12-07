@@ -1,21 +1,6 @@
 #!/usr/bin/env npx tsx
 
-/**
- * GitHub Copilot → Zedi 同期スクリプト（要約機能付き）
- *
- * このスクリプトはGitHub Copilot Chatの会話を監視し、
- * ローカルLLM（Ollama）を使用して作業ログに要約してからZediに保存します。
- *
- * セキュリティ:
- * - すべての処理はローカルで完結
- * - ネットワークアクセスはOllamaのローカルエンドポイントのみ
- * - 会話データは外部に送信されません
- *
- * 使用方法:
- *   npx tsx sync-with-summary.ts watch     # 監視モード
- *   npx tsx sync-with-summary.ts sync      # 一度だけ同期
- *   npx tsx sync-with-summary.ts sync-all  # 全セッション同期
- */
+/** すべての処理はローカルで完結する。ネットワークは Ollama のローカルエンドポイントのみで、会話データは外部に送信しない。 */
 
 import * as fs from "fs";
 import * as path from "path";

@@ -45,13 +45,6 @@ interface AiModelsContentProps {
   onDragEnd: () => void;
 }
 
-/**
- * AI モデル管理画面のメインコンテンツ（一覧・同期プレビュー・ドラッグ並べ替え）。
- * Main content for the admin AI models page.
- *
- * @param props - Models state, sync preview, and drag-and-drop handlers
- * @returns AI models management UI
- */
 export function AiModelsContent({
   models,
   setModels,

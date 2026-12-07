@@ -1,7 +1,3 @@
-/**
- * ページ変更履歴モーダル
- * Page version history modal
- */
 import React, { useState, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -41,16 +37,10 @@ interface PageHistoryModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pageId: string;
-  /** 現在の編集用 Y.Doc（比較タブ選択時のみ base64 化する） */
   currentYdoc: Y.Doc | null;
-  /** 復元後にエディタをリロードするコールバック */
   onRestored?: () => void;
 }
 
-/**
- * 比較表示用に Y.Doc を base64 でエンコードする（重い処理のため Compare タブ時のみ実行）。
- * Encode Y.Doc to base64 for compare — only when Compare tab needs it.
- */
 function encodeYdocStateToBase64(ydoc: Y.Doc): string {
   try {
     const state = Y.encodeStateAsUpdate(ydoc);
@@ -64,68 +54,35 @@ function encodeYdocStateToBase64(ydoc: Y.Doc): string {
   }
 }
 
-/**
- *
- */
-export /**
- *
- */
-const PageHistoryModal: React.FC<PageHistoryModalProps> = ({
+export const PageHistoryModal: React.FC<PageHistoryModalProps> = ({
   open,
   onOpenChange,
   pageId,
   currentYdoc,
   onRestored,
 }) => {
-  /**
-   *
-   */
   const { t } = useTranslation();
-  /**
-   *
-   */
   const [selectedSnapshot, setSelectedSnapshot] = useState<PageSnapshot | null>(null);
-  /**
-   *
-   */
   const [tab, setTab] = useState<string>("preview");
-  /**
-   *
-   */
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  /**
-   *
-   */
   const { data: snapshots, isLoading: isLoadingList } = usePageSnapshots(pageId);
-  /**
-   *
-   */
   const { data: snapshotDetail, isLoading: isLoadingDetail } = usePageSnapshot(
     pageId,
     selectedSnapshot?.id ?? null,
   );
-  /**
-   *
-   */
   const restoreMutation = useRestorePageSnapshot(pageId);
 
-  /** 比較タブがアクティブなときだけ現在ドキュメントをエンコード（協調編集中の負荷を抑える） */
+  /** 比較タブがアクティブなときだけ現在ドキュメントをエンコードする（協調編集中の負荷を抑える）。 */
   const currentYdocState = useMemo((): string => {
     if (!open || tab !== "compare" || !currentYdoc) return "";
     return encodeYdocStateToBase64(currentYdoc);
   }, [open, tab, currentYdoc]);
 
-  /**
-   *
-   */
   const handleSelect = useCallback((snap: PageSnapshot) => {
     setSelectedSnapshot(snap);
   }, []);
 
-  /**
-   *
-   */
   const handleRestore = useCallback(async () => {
     if (!selectedSnapshot) return;
     try {

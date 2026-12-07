@@ -21,13 +21,6 @@ const TILE_BASE_CLASS =
 const ICON_WRAP_CLASS = "bg-muted h-10 w-10 rounded-lg flex items-center justify-center";
 const LABEL_CLASS = "text-xs font-medium";
 
-/**
- * 9-dot grid icon used as the navigation menu trigger. Rendered as an
- * inline SVG so spacing stays precise across viewports.
- *
- * ナビゲーションメニューのトリガーに使う 9 点グリッドアイコン。
- * ビューポートを跨いでも余白が崩れないよう、インライン SVG で描画する。
- */
 const DotGridIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg
     viewBox="0 0 24 24"
@@ -55,14 +48,6 @@ interface NavTileProps {
   as: "menuitem" | "link";
 }
 
-/**
- * Grid tile rendering a single nav entry. Renders as a `DropdownMenuItem`
- * on desktop (closes the menu on select) or a plain `<Link>` inside the
- * mobile sheet.
- *
- * 1 件のナビ項目を表すタイル。デスクトップは `DropdownMenuItem`（選択で閉じる）、
- * モバイルはシート内の通常の `<Link>` として描画する。
- */
 const NavTile: React.FC<NavTileProps> = ({ entry, label, onNavigate, as }) => {
   const Icon = entry.icon;
 
@@ -98,10 +83,6 @@ interface NavGridProps {
   as: "menuitem" | "link";
 }
 
-/**
- * The icon + label grid shared by the desktop dropdown and the mobile sheet.
- * デスクトップのドロップダウンとモバイルのシートで共通で使う、アイコン+ラベルのグリッド。
- */
 const NavGrid: React.FC<NavGridProps> = ({ onNavigate, as }) => {
   const { t } = useTranslation();
   return (
@@ -177,16 +158,6 @@ const MobileNavigationMenu: React.FC = () => {
   );
 };
 
-/**
- * Consolidated header navigation. Renders the shared
- * {@link PRIMARY_NAV_ITEMS} as an icon-plus-label tile grid inside a dropdown
- * on desktop and a sheet on mobile, so it stays in sync with the mobile
- * bottom navigation that consumes the same list.
- *
- * ヘッダーの機能ナビゲーションを集約したメニュー。共通の {@link PRIMARY_NAV_ITEMS} を
- * 「アイコン+ラベル」のタイルとしてグリッド表示し、デスクトップはドロップダウン、
- * モバイルはシートで開く。モバイルのボトムナビと同じ配列を参照するため表示項目が常に一致する。
- */
 export const NavigationMenu: React.FC = () => {
   const isMobile = useIsMobile();
   return isMobile ? <MobileNavigationMenu /> : <DesktopNavigationMenu />;

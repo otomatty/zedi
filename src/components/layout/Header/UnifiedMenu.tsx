@@ -22,7 +22,6 @@ interface AccountActionItem {
   icon: React.FC<{ className?: string }>;
   label: string;
   path: string;
-  /** Show only when the user is signed in. / サインイン時のみ表示する。 */
   signedInOnly?: boolean;
 }
 
@@ -45,10 +44,6 @@ interface AccountActionsListProps {
   onClose: () => void;
 }
 
-/**
- * Vertical list of account-related actions inside the user menu.
- * ユーザーメニュー内のアカウント関連アクションを縦並びで表示する。
- */
 const AccountActionsList: React.FC<AccountActionsListProps> = ({
   items,
   isSignedIn,
@@ -99,13 +94,6 @@ interface MenuContentProps {
   onClose: () => void;
 }
 
-/**
- * User menu content for signed-in users. Exported so that other shell
- * elements (e.g. the mobile bottom nav Me tab) can reuse the same list.
- *
- * サインイン済みユーザー向けのメニュー内容。モバイルボトムナビの Me タブ等、
- * 他のシェル要素からも同じリストを再利用できるよう export している。
- */
 export const SignedInMenuContent: React.FC<MenuContentProps> = ({ onClose }) => {
   const { user } = useUser();
   const { signOut } = useAuth();
@@ -208,13 +196,6 @@ const DesktopSignedInMenuContent: React.FC<MenuContentProps> = ({ onClose }) => 
   );
 };
 
-/**
- * User menu content for signed-out (guest) users. Exported so that the
- * mobile bottom nav Me tab can reuse the same list.
- *
- * 未サインインユーザー向けのメニュー内容。モバイルボトムナビの Me タブから
- * 再利用できるよう export している。
- */
 export const SignedOutMenuContent: React.FC<MenuContentProps> = ({ onClose }) => {
   const { t } = useTranslation();
   const items = useAccountActionItems();
@@ -382,14 +363,6 @@ const MobileMenu: React.FC = () => {
   );
 };
 
-/**
- * User-only menu shown in the right-hand side of the header.
- * Contains account actions (settings, plan), sync status and sign-in/out.
- * Functional navigation lives in {@link PrimaryNav} now.
- *
- * ヘッダー右側のユーザー専用メニュー。アカウント設定・プラン・同期ステータス・
- * サインイン/アウトのみを扱う。機能ナビゲーションは {@link PrimaryNav} に分離した。
- */
 export const UnifiedMenu: React.FC = () => {
   const isMobile = useIsMobile();
   return isMobile ? <MobileMenu /> : <DesktopMenu />;

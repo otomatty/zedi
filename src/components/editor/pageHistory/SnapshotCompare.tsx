@@ -1,31 +1,16 @@
-/**
- * スナップショット並列比較ビュー（side-by-side）
- * Side-by-side comparison of selected snapshot vs current content
- */
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { SnapshotPreview } from "./SnapshotPreview";
 
 interface SnapshotCompareProps {
-  /** 選択したスナップショットの Y.Doc state (base64) */
   selectedYdocState: string;
-  /** 現在のページの Y.Doc state (base64) */
   currentYdocState: string;
 }
 
-/**
- *
- */
-export /**
- *
- */
-const SnapshotCompare: React.FC<SnapshotCompareProps> = ({
+export const SnapshotCompare: React.FC<SnapshotCompareProps> = ({
   selectedYdocState,
   currentYdocState,
 }) => {
-  /**
-   *
-   */
   const { t } = useTranslation();
 
   return (

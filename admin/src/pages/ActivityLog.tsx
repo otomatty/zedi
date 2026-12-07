@@ -34,10 +34,6 @@ const KINDS: ActivityKind[] = [
 ];
 const ACTORS: ActivityActor[] = ["user", "ai", "system"];
 
-/**
- * detail JSON からサマリ文字列を組み立てる。
- * Builds a human-readable summary from a detail payload.
- */
 function formatDetail(entry: ActivityEntry): string {
   const detail = entry.detail ?? {};
   if (entry.kind === "lint_run" && typeof detail.total === "number") {
@@ -60,10 +56,6 @@ function formatDetail(entry: ActivityEntry): string {
   return JSON.stringify(detail);
 }
 
-/**
- * 管理画面「活動ログ」ページ。`__index__` 再構築ボタンも備える。
- * Admin Activity Log page.
- */
 export default function ActivityLog(): JSX.Element {
   const { t } = useTranslation();
   const [entries, setEntries] = useState<ActivityEntry[]>([]);

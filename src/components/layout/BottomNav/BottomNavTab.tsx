@@ -9,14 +9,6 @@ interface BottomNavTabProps {
   active: boolean;
 }
 
-/**
- * One entry in the mobile bottom navigation bar. Always renders as a
- * `<Link>` inside an `<li>`; active state is communicated via
- * `aria-current="page"` for assistive tech and via accent color visually.
- *
- * モバイルボトムナビの 1 項目。常に `<Link>` として `<li>` 内に描画し、
- * アクティブ状態は `aria-current="page"` とアクセントカラーで示す。
- */
 export const BottomNavTab: React.FC<BottomNavTabProps> = ({ to, icon: Icon, label, active }) => {
   return (
     <li className="flex-1">

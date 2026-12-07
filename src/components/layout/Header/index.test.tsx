@@ -1,7 +1,3 @@
-/**
- * Header: primary functional nav, sticky/backdrop layout, search action, user-only menu.
- * ヘッダー: 機能ナビゲーション、sticky/backdrop、検索、ユーザー専用メニュー。
- */
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
@@ -10,7 +6,6 @@ import { useAuth } from "@/hooks/auth/useAuth";
 import { useIsMobile } from "@zedi/ui";
 
 const { signedInAuth, signedOutAuth } = vi.hoisted(() => {
-  /** Matches `useAuth` return shape (Better Auth) for typed mocks. */
   const signedInAuth = {
     isLoaded: true,
     isSignedIn: true,
