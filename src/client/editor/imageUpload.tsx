@@ -1,3 +1,4 @@
+import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorProps, type EditorView } from "@tiptap/pm/view";
 import { createRoot } from "hono/jsx/dom/client";
@@ -37,6 +38,8 @@ interface Followed {
   from: number;
   pos: number;
   invalid: boolean;
+  // 共同編集の置き換えで位置の写しが外れたとき、同じ Node オブジェクトを探し直す目印。
+  node?: PMNode;
 }
 
 interface Holder {
@@ -94,11 +97,28 @@ const isImageRange = (doc: EditorState["doc"], from: number, to: number) => {
 
 // 開始は右寄せ、終了は左寄せで写す。画像の前後に何が入っても範囲が広がらず、
 // 画像が消えたり別物になったら無効にする(setNodeMarkup も deleted を返すので範囲で確かめる)。
+// y-tiptap は変わった子の最初から最後までを 1 つの ReplaceStep で入れ直すが、
+// 変わらない子の Node は使い回すので、写しが外れたら同じオブジェクトを探して取り直す。
 function follow(tr: Transaction, doc: EditorState["doc"], range: Followed): Followed {
   if (range.invalid) return range;
   const from = tr.mapping.map(range.from, 1);
   const pos = tr.mapping.map(range.pos, -1);
-  return { ...range, from, pos, invalid: !isImageRange(doc, from, pos) };
+  if (isImageRange(doc, from, pos)) {
+    return { ...range, from, pos, node: doc.nodeAt(from) ?? range.node };
+  }
+  const found = range.node && locate(doc, range.node);
+  if (found) return { ...range, ...found };
+  return { ...range, from, pos, invalid: true };
+}
+
+function locate(doc: EditorState["doc"], node: PMNode): { from: number; pos: number } | null {
+  let found: { from: number; pos: number } | null = null;
+  doc.descendants((child, at) => {
+    if (found) return false;
+    if (child === node) found = { from: at, pos: at + child.nodeSize };
+    return !child.isLeaf;
+  });
+  return found;
 }
 
 function removeHolder(view: EditorView, id: number): void {
@@ -241,7 +261,7 @@ function transferProps(host: ImageHost, insert: InsertFn): Partial<EditorProps> 
 function track(view: EditorView, pos: number): number | null {
   const node = view.state.doc.nodeAt(pos);
   if (node?.type.name !== "image") return null;
-  const range = { id: (nextId += 1), from: pos, pos: pos + node.nodeSize, invalid: false };
+  const range = { id: (nextId += 1), from: pos, pos: pos + node.nodeSize, invalid: false, node };
   view.dispatch(view.state.tr.setMeta(key, { track: range } satisfies Meta));
   return range.id;
 }
@@ -261,7 +281,13 @@ function replaceSource(state: EditorState, target: ImageTarget): Followed | null
   if (target.replacePos === undefined) return undefined;
   const node = state.doc.nodeAt(target.replacePos);
   if (node?.type.name !== "image") return null;
-  return { id: 0, from: target.replacePos, pos: target.replacePos + node.nodeSize, invalid: false };
+  return {
+    id: 0,
+    from: target.replacePos,
+    pos: target.replacePos + node.nodeSize,
+    invalid: false,
+    node,
+  };
 }
 
 export function createImageUpload(host: ImageHost): {
