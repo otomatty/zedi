@@ -1,7 +1,7 @@
 ---
 name: stryker-mutation-diff
 description: >
-  Run Stryker on changed files under src/ to verify how well the unit tests detect changes.
+  Run Stryker on changed implementations (and the implementations of changed tests) under src/ to verify how well the unit tests detect changes.
   List eligible files, run the changed-file mutation tests, and review the Markdown report for
   Survived and NoCoverage mutants.
 ---
@@ -47,10 +47,11 @@ Use this skill after changing files under `src/` to check whether the unit tests
 
 ## Scope and reports
 
+- The runner selects changed implementations plus, for each changed test (`foo.test.ts`, `foo.node.test.ts`, ...), the existing `foo.ts` or `foo.tsx` in the same directory. Pure renames (same blob, even at 100% similarity; reordered lines still count) and deletions select nothing. `*.worker.test.ts` and `src/worker/integration/` tests select nothing.
 - Stryker targets `.ts` and `.tsx` files under `src/`, excluding tests, type declarations, `src/worker/integration/`, and files listed in `INTEGRATION_ONLY`.
 - Stryker evaluates mutants using only the Node and happy-dom unit tests configured in `vitest.config.ts`. The workerd integration tests (`*.worker.test.ts`) cannot evaluate mutants.
 - `INTEGRATION_ONLY` lists files the unit tests do not load. Verify those files with workerd integration tests or browser smoke tests, and use coverage and strong assertions to check test strength. Remove a file from the list when unit tests cover it.
-- The score does not fail the run (`thresholds.break: null`). Stryker uses 85 and 75 as its high and low display thresholds. Per-file thresholds have yet to be set. The full run on 2026-11-19, with 81 files before the exclusions, scored about 77% among mutants for which tests ran.
+- The score does not fail the run (`thresholds.break: null`). Stryker uses 85 and 75 as its high and low display thresholds. Per-file thresholds have yet to be set. There is no full run; the last full run (2026-11-19, 81 files before the exclusions) scored about 77% among mutants for which tests ran.
 - Reports are under `reports/mutation/`. The summary reads `mutation.json`. Set `STRYKER_HTML_REPORT=1` to enable the optional HTML report.
 
 ## References

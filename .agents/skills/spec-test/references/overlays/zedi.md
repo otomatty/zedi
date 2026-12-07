@@ -24,7 +24,7 @@ Rules merged by spec-test / test-inventory when `project_profile.overlay: zedi`.
 
 ## Mutation
 
-- Stryker の対象は `src/` のみ。差分実行は `bun run test:mutation:changed`。
+- Stryker の対象は `src/` のみ。差分実行は `bun run test:mutation:changed`（変更した実装と、変更したテストの対応先。全体実行はない）。
 - スコープ確認は `bun run test:mutation:changed:list`。
 - 対象外の `INTEGRATION_ONLY`（`scripts/mutation/targets.mjs`）は `verification_level: B`（統合テストかスモークテスト + §5）。
 

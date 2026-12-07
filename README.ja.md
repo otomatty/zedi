@@ -175,8 +175,7 @@ bun run test        # 単体テスト + workerd の統合テスト
 bun run typecheck
 bun run smoke       # ブラウザのスモークテスト（先にビルド）
 
-# Mutation テスト（対象全体と変更ファイル）
-bun run test:mutation
+# Mutation テスト（変更した実装と、変更したテストの対応先）
 bun run test:mutation:changed
 ```
 

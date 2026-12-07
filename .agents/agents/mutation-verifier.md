@@ -17,7 +17,7 @@ tools: Bash, Read, Grep, Glob
 
 Stryker の対象は `src/` のみ。`scripts/mutation/targets.mjs` が対象を決める。
 `bun run test:mutation:changed:list` の出力に対象ファイルが含まれるか確認する。
-出力に含まれないファイル（`INTEGRATION_ONLY` など）はスコープ外として扱う。
+変更した実装と、変更したテストの対応先（同じディレクトリで最初の `.` より前が同じ実装）が出る。出力に含まれないファイル（`INTEGRATION_ONLY` など）はスコープ外として扱う。
 
 ### 2-A. スコープ内: Mutation テスト実行
 

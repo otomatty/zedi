@@ -51,25 +51,101 @@ export function isMutationTarget(appPath) {
 }
 
 /**
+ * @typedef {{ status: string, similarity: number | null, srcSha: string, dstSha: string, path: string, oldPath: string | null }} RawDiffEntry
+ */
+
+/**
+ * `git diff --raw -z -M --full-index` の出力を読む。R と C だけパスが 2 つ続く。
+ * @param {string} output
+ * @returns {RawDiffEntry[]}
+ */
+export function parseRawDiff(output) {
+  const tokens = output.split("\0");
+  const entries = [];
+  for (let i = 0; i < tokens.length;) {
+    const meta = /^:\d+ \d+ ([0-9a-f]+) ([0-9a-f]+) ([A-Z])(\d*)$/.exec(tokens[i++]);
+    if (!meta) continue;
+    const [, srcSha, dstSha, status, digits] = meta;
+    const similarity = digits ? Number(digits) : null;
+    if (status === "R" || status === "C") {
+      entries.push({ status, similarity, srcSha, dstSha, oldPath: tokens[i++], path: tokens[i++] });
+    } else {
+      entries.push({ status, similarity, srcSha, dstSha, oldPath: null, path: tokens[i++] });
+    }
+  }
+  return entries;
+}
+
+/**
+ * 中身が変わったファイルのパス。blob が同じ名前変更・移動と削除は含めない。
+ * 類似度 100% でも行の並べ替えなら blob は違うので、類似度では判断しない。
+ * 移動先の blob ID が全部 0 なら Git が ID を出せていないので、変わったものとして扱う。
+ * @param {RawDiffEntry[]} entries
+ * @returns {string[]}
+ */
+export function changedContentPaths(entries) {
+  return entries
+    .filter(({ status, srcSha, dstSha }) => {
+      if (status === "A" || status === "M" || status === "C") return true;
+      if (status !== "R") return false;
+      return srcSha !== dstSha || /^0+$/.test(dstSha);
+    })
+    .map(({ path }) => path);
+}
+
+/**
+ * テストファイルが対応する実装ファイルの候補。
+ * workerd の統合テストは Stryker が実行できないので対応先を持たない。
+ * @param {string} testPath
+ * @returns {string[]}
+ */
+export function counterpartCandidates(testPath) {
+  if (!testPath.startsWith("src/") || !/\.test\.tsx?$/.test(testPath)) return [];
+  if (testPath.startsWith("src/worker/integration/") || /\.worker\.test\.tsx?$/.test(testPath)) {
+    return [];
+  }
+  const slash = testPath.lastIndexOf("/");
+  const dir = testPath.slice(0, slash + 1);
+  const base = testPath.slice(slash + 1).split(".")[0];
+  return [`${dir}${base}.ts`, `${dir}${base}.tsx`];
+}
+
+/**
+ * 変わったテストの対応先のうち、実在するもの。
+ * @param {string[]} repoPaths
+ * @param {(path: string) => boolean} exists
+ * @returns {string[]}
+ */
+function existingCounterparts(repoPaths, exists) {
+  return repoPaths.flatMap(counterpartCandidates).filter(exists);
+}
+
+/**
  * @param {string[]} repoPaths
  * @returns {string[]}
  */
-function selectAppPaths(repoPaths) {
+function uniqueSorted(repoPaths) {
   return [...new Set(repoPaths)].sort();
 }
 
 /**
- * @param {string[]} repoPaths
+ * @param {string[]} contentPaths 中身が変わったファイル
+ * @param {(path: string) => boolean} exists
  * @returns {string[]}
  */
-export function selectChangedTargets(repoPaths) {
-  return selectAppPaths(repoPaths).filter(isMutationTarget);
+export function selectChangedTargets(contentPaths, exists) {
+  return uniqueSorted([...contentPaths, ...existingCounterparts(contentPaths, exists)]).filter(
+    isMutationTarget,
+  );
 }
 
 /**
- * @param {string[]} repoPaths
+ * @param {string[]} contentPaths 中身が変わったファイル
+ * @param {(path: string) => boolean} [exists]
  * @returns {string[]}
  */
-export function selectSkippedIntegrationOnly(repoPaths) {
-  return selectAppPaths(repoPaths).filter((path) => INTEGRATION_ONLY.includes(path));
+export function selectSkippedIntegrationOnly(contentPaths, exists = () => true) {
+  return uniqueSorted([...contentPaths, ...existingCounterparts(contentPaths, exists)]).filter(
+    (path) => INTEGRATION_ONLY.includes(path),
+  );
 }

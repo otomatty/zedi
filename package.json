@@ -30,7 +30,6 @@
     "smoke": "node scripts/smoke.mjs",
     "test:unit": "vitest run",
     "test:worker": "vitest run -c vitest.config.worker.ts",
-    "test:mutation": "stryker run",
     "test:mutation:changed": "node scripts/mutation/runChanged.mjs",
     "test:mutation:changed:list": "node scripts/mutation/runChanged.mjs --list",
     "mutation:report:summary": "node scripts/mutation/summarize.mjs",
