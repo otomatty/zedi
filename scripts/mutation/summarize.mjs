@@ -5,7 +5,7 @@ import { cwd } from "node:process";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const app = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 /**
  * @param {string} target
@@ -21,9 +21,9 @@ function displayPath(target) {
   return target;
 }
 
-const defaultInput = resolve(app, "reports/mutation/mutation.json");
+const defaultInput = resolve(root, "reports/mutation/mutation.json");
 const defaultOut =
-  process.env.STRYKER_SUMMARY_OUT?.trim() || resolve(app, "reports/mutation/mutation-summary.md");
+  process.env.STRYKER_SUMMARY_OUT?.trim() || resolve(root, "reports/mutation/mutation-summary.md");
 const maxSurvived = Math.max(
   1,
   Number.parseInt(process.env.STRYKER_SUMMARY_MAX_SURVIVED ?? "80", 10) || 80,

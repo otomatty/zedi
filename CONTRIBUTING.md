@@ -47,7 +47,6 @@ bun run init
 
 # Or manually
 bun install
-(cd app && bun install)
 bun run setup:agent-mirrors
 ```
 
@@ -79,7 +78,6 @@ git remote add upstream https://github.com/otomatty/zedi.git
 ### 5. Start the app
 
 ```bash
-cd app
 cp .dev.vars.example .dev.vars   # skip if `bun run init` already created it
 bun run db:migrate
 bun run build
@@ -126,10 +124,10 @@ bun run dev:worker               # http://localhost:8787
 
    ```bash
    # App: types, unit and workerd integration tests, build
-   (cd app && bun run typecheck && bun run test && bun run build)
+   bun run typecheck && bun run test && bun run build
 
    # App: browser smoke test (needs the build above)
-   (cd app && bun run smoke)
+   bun run smoke
 
    # Lint
    bun run lint
@@ -244,7 +242,7 @@ export function PageCard({ href, title }: PageCardProps): JSX.Element {
 ### File layout
 
 ```
-app/src/
+src/
 ├── client/
 │   ├── ui/        # Shared components (PascalCase.tsx + tests alongside)
 │   ├── pages/     # One *Page.tsx per route
@@ -256,8 +254,8 @@ app/src/
 
 ### Styling
 
-- Plain CSS; design tokens live in `app/src/client/styles.css`
-- Reuse the components in `app/src/client/ui/`
+- Plain CSS; design tokens live in `src/client/styles.css`
+- Reuse the components in `src/client/ui/`
 - Keep custom styles minimal
 
 ---

@@ -1,4 +1,4 @@
-import { describe, it, afterEach } from "node:test";
+import { describe, it, afterEach } from "vitest";
 import { strict as assert } from "node:assert";
 import fs from "node:fs";
 import os from "node:os";

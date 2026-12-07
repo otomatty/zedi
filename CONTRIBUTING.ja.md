@@ -67,7 +67,6 @@ bun run init
 
 # または手動で
 bun install
-(cd app && bun install)
 bun run setup:agent-mirrors
 ```
 
@@ -99,7 +98,6 @@ git remote add upstream https://github.com/otomatty/zedi.git
 ### 5. アプリを起動
 
 ```bash
-cd app
 cp .dev.vars.example .dev.vars   # `bun run init` が作成済みなら不要
 bun run db:migrate
 bun run build
@@ -146,10 +144,10 @@ bun run dev:worker               # http://localhost:8787
 
    ```bash
    # アプリ: 型チェック・単体テスト・workerd の統合テスト・ビルド
-   (cd app && bun run typecheck && bun run test && bun run build)
+   bun run typecheck && bun run test && bun run build
 
    # アプリ: ブラウザのスモークテスト（上のビルドが必要）
-   (cd app && bun run smoke)
+   bun run smoke
 
    # Lint
    bun run lint
@@ -259,7 +257,7 @@ export function PageCard({ href, title }: PageCardProps): JSX.Element {
 ### ファイル構成
 
 ```
-app/src/
+src/
 ├── client/
 │   ├── ui/        # 共有コンポーネント（PascalCase.tsx。テストは同階層）
 │   ├── pages/     # ルートごとに *Page.tsx
@@ -271,8 +269,8 @@ app/src/
 
 ### スタイリング
 
-- 素の CSS を使用。デザイントークンは `app/src/client/styles.css`
-- `app/src/client/ui/` のコンポーネントを再利用
+- 素の CSS を使用。デザイントークンは `src/client/styles.css`
+- `src/client/ui/` のコンポーネントを再利用
 - カスタムスタイルは最小限に
 
 ---

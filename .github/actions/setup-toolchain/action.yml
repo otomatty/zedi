@@ -47,10 +47,9 @@ inputs:
   install-deps:
     description: >
       `"false"` を渡すとルートの `bun install --frozen-lockfile` をスキップする。
-      `app` など個別ディレクトリで install するジョブ向け。
+      依存を別の場所で install するジョブ向け。
       / Set to `"false"` to skip the root `bun install --frozen-lockfile`,
-      useful for jobs that install dependencies inside a specific workspace
-      (e.g. `app`).
+      useful for jobs that install dependencies elsewhere.
     required: false
     default: "true"
 

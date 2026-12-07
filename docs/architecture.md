@@ -1,10 +1,10 @@
-> **Language:** English | [日本語](README.ja.md)
+> **Language:** English | [日本語](architecture.ja.md)
 
 # Zedi app (rebuild)
 
 Zedi rebuilt on a single Cloudflare Worker: the client (`hono/jsx/dom`), the API (Hono), auth (Better Auth), data (D1) and collaborative editing (Durable Objects) are served together. It targets the web app (PWA) only.
 
-The earlier React app (`src/`, `admin/`, `packages/`, `e2e/` and the `server/*` backend) has been deleted; its code is readable at commit `d523a97`. The remaining features are being built here. Once they are in place, the domains switch to this app and it moves to the repository root. Production holds no data, so there is no data migration. The verification that settled this architecture (measurements and findings) is in [docs/verification.md](docs/verification.md).
+The earlier React app (`src/`, `admin/`, `packages/`, `e2e/` and the `server/*` backend) has been deleted; its code is readable at commit `d523a97`. The remaining features are being built here. Once they are in place, the domains switch to this app. Production holds no data, so there is no data migration. The verification that settled this architecture (measurements and findings) is in [docs/verification.md](verification.md).
 
 ## Architecture
 
@@ -53,7 +53,7 @@ A Google sign-in only opens the second step: every user needs a passkey or an au
 - **Changes need the second step within the last five minutes**, the same window as for adding a method (read from D1). An older session gets 403 `reverification_required`, and the page asks for the passkey, the app's code or a recovery code first. A session that has not passed the second step gets 403 `second_factor_required`.
 - **The last method cannot be removed**: the server answers 409 `last_factor`. The check that another method exists and the delete are one statement, so two sessions removing the passkey and the app at once cannot both succeed. The page does not offer the removal either.
 - **Passkeys need a host name**: WebAuthn does not accept an IP address as the relying party, so at `http://127.0.0.1:8787` only the app is offered. Open `http://localhost:8787` to use passkeys locally.
-- **A user who lost every method and every recovery code** is recovered by the admin: after checking who they are, a script clears their second factor in D1 and ends their sessions, and their next Google sign-in registers a new method. See [docs/secondFactorRecovery.md](docs/secondFactorRecovery.md).
+- **A user who lost every method and every recovery code** is recovered by the admin: after checking who they are, a script clears their second factor in D1 and ends their sessions, and their next Google sign-in registers a new method. See [docs/secondFactorRecovery.md](secondFactorRecovery.md).
 - The Better Auth `twoFactor` plugin is not used because it only steps in after password, username and phone sign-ins, never after Google (see otomatty/zedi#1156).
 
 ### D1 schema (`migrations/`)
@@ -80,7 +80,7 @@ Every library the client uses is framework-agnostic:
 - Tiptap 3 core (no React binding) + Y.js + `y-partyserver/provider` + `y-indexeddb`
 - `marked`, used for its lexer only (see below)
 
-`@tiptap/y-tiptap` (the Y.js editor binding) carries a small patch, applied on install through `patchedDependencies` (`patches/`); see "Large documents" in [docs/verification.md](docs/verification.md). The patch only fits 3.0.11, so `package.json` pins that version and Dependabot skips it; port the patch before upgrading.
+`@tiptap/y-tiptap` (the Y.js editor binding) carries a small patch, applied on install through `patchedDependencies` (`patches/`); see "Large documents" in [docs/verification.md](verification.md). The patch only fits 3.0.11, so `package.json` pins that version and Dependabot skips it; port the patch before upgrading.
 
 `better-auth/client` is loaded lazily, only for sign-in and sign-out. The router, lazy loading and the command palette (native `<dialog>` + ARIA combobox/listbox) are written in-house; no UI library is used.
 

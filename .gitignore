@@ -9,6 +9,9 @@ lerna-debug.log*
 
 node_modules
 dist
+.wrangler/
+.dev.vars
+results/raw/
 dist-ssr
 *.local
 
@@ -50,7 +53,6 @@ coverage/
 .cursor/agents/
 
 # Local-only notes (not tracked). See AGENTS.md.
-/docs/
 /journal/
 
 # Graphify knowledge graph. Generated locally and safe to rebuild.

@@ -2,7 +2,7 @@
 
 # Rebuild verification results
 
-Record of the verification that settled the app's architecture (hono/jsx/dom, Better Auth, D1 and Durable Objects on one Cloudflare Worker). It ran in `poc/honoJsx/`, which then became the app in `app/`. For the commands mentioned here, see Commands in the [README](../README.md).
+Record of the verification that settled the app's architecture (hono/jsx/dom, Better Auth, D1 and Durable Objects on one Cloudflare Worker). It ran in `poc/honoJsx/`, which then became the app (first in `app/`, now at the repository root). For the commands mentioned here, see Commands in [architecture.md](architecture.md).
 
 ## Results (2026-10-30)
 

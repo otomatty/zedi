@@ -1,21 +1,20 @@
 ---
 name: stryker-mutation-diff
 description: >
-  Run Stryker on changed files under app/src/ to verify how well the unit tests detect changes.
+  Run Stryker on changed files under src/ to verify how well the unit tests detect changes.
   List eligible files, run the changed-file mutation tests, and review the Markdown report for
   Survived and NoCoverage mutants.
 ---
 
 # Stryker mutation tests for changed app files
 
-Use this skill after changing files under `app/src/` to check whether the unit tests detect changes in behavior. Zedi no longer runs mutation tests for the root `src/`.
+Use this skill after changing files under `src/` to check whether the unit tests detect changes in behavior.
 
 ## Run the changed-file tests
 
-1. From the repository root, enter `app/` and list the changed files eligible for mutation testing.
+1. From the repository root, list the changed files eligible for mutation testing.
 
    ```bash
-   cd app
    bun run test:mutation:changed:list
    ```
 
@@ -32,7 +31,7 @@ Use this skill after changing files under `app/src/` to check whether the unit t
    STRYKER_DIFF_BASE=main bun run test:mutation:changed
    ```
 
-   In Windows PowerShell, from `app/`:
+   In Windows PowerShell:
 
    ```powershell
    $env:STRYKER_DIFF_BASE = 'main'; bun run test:mutation:changed:list; bun run test:mutation:changed; Remove-Item Env:STRYKER_DIFF_BASE
@@ -48,15 +47,15 @@ Use this skill after changing files under `app/src/` to check whether the unit t
 
 ## Scope and reports
 
-- Stryker targets `.ts` and `.tsx` files under `app/src/`, excluding tests, type declarations, `src/worker/integration/` (relative to `app/`), and files listed in `INTEGRATION_ONLY`.
-- Stryker evaluates mutants using only the Node and happy-dom unit tests configured in `app/vitest.config.ts`. The workerd integration tests (`*.worker.test.ts`) cannot evaluate mutants.
+- Stryker targets `.ts` and `.tsx` files under `src/`, excluding tests, type declarations, `src/worker/integration/`, and files listed in `INTEGRATION_ONLY`.
+- Stryker evaluates mutants using only the Node and happy-dom unit tests configured in `vitest.config.ts`. The workerd integration tests (`*.worker.test.ts`) cannot evaluate mutants.
 - `INTEGRATION_ONLY` lists files the unit tests do not load. Verify those files with workerd integration tests or browser smoke tests, and use coverage and strong assertions to check test strength. Remove a file from the list when unit tests cover it.
 - The score does not fail the run (`thresholds.break: null`). Stryker uses 85 and 75 as its high and low display thresholds. Per-file thresholds have yet to be set. The full run on 2026-11-19, with 81 files before the exclusions, scored about 77% among mutants for which tests ran.
-- Reports are under `app/reports/mutation/`. The summary reads `mutation.json`. Set `STRYKER_HTML_REPORT=1` to enable the optional HTML report.
+- Reports are under `reports/mutation/`. The summary reads `mutation.json`. Set `STRYKER_HTML_REPORT=1` to enable the optional HTML report.
 
 ## References
 
-- [Stryker configuration](../../../app/stryker.config.mjs)
-- [Target selection and exclusions](../../../app/scripts/mutation/targets.mjs)
-- [Changed-file runner](../../../app/scripts/mutation/runChanged.mjs)
-- [Markdown report summarizer](../../../app/scripts/mutation/summarize.mjs)
+- [Stryker configuration](../../../stryker.config.mjs)
+- [Target selection and exclusions](../../../scripts/mutation/targets.mjs)
+- [Changed-file runner](../../../scripts/mutation/runChanged.mjs)
+- [Markdown report summarizer](../../../scripts/mutation/summarize.mjs)

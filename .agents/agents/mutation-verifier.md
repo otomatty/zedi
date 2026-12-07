@@ -15,17 +15,17 @@ tools: Bash, Read, Grep, Glob
 
 ### 1. スコープ判定
 
-Stryker の対象は `app/` のみ。`app/scripts/mutation/targets.mjs` が対象を決める。
-`cd app && bun run test:mutation:changed:list` の出力に対象ファイルが含まれるか確認する。
+Stryker の対象は `src/` のみ。`scripts/mutation/targets.mjs` が対象を決める。
+`bun run test:mutation:changed:list` の出力に対象ファイルが含まれるか確認する。
 出力に含まれないファイル（`INTEGRATION_ONLY` など）はスコープ外として扱う。
 
 ### 2-A. スコープ内: Mutation テスト実行
 
 ```bash
-cd app && bun run test:mutation:changed
+bun run test:mutation:changed
 ```
 
-レポート `app/reports/mutation/mutation.json` を解析し（`cd app && bun run mutation:report:summary` も利用可）、
+レポート `reports/mutation/mutation.json` を解析し（`bun run mutation:report:summary` も利用可）、
 対象ファイルの Mutation スコアと生存（survived / no coverage）ミュータントを抽出する。
 
 ### 2-B. スコープ外: アサーション強度レビューで代替

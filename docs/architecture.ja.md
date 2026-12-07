@@ -1,10 +1,10 @@
-> **言語:** [English](README.md) | 日本語
+> **言語:** [English](architecture.md) | 日本語
 
 # Zedi アプリ（作り直し）
 
 Zedi を Cloudflare Worker 1 本の構成で作り直したアプリです。画面（`hono/jsx/dom`）、API（Hono）、認証（Better Auth）、データ（D1）、共同編集（Durable Objects）をまとめて配信します。対象は Web アプリ（PWA）のみです。
 
-以前の React アプリ（`src/`・`admin/`・`packages/`・`e2e/` と `server/*` のバックエンド）は削除済みで、コードはコミット `d523a97` で読めます。残りの機能はここで作り、揃った時点でドメインをこのアプリに切り替え、リポジトリ直下に移します。本番にデータがないため、データ移行はありません。構成を決めるための検証（計測値と分かったこと）は [docs/verification.ja.md](docs/verification.ja.md) にあります。
+以前の React アプリ（`src/`・`admin/`・`packages/`・`e2e/` と `server/*` のバックエンド）は削除済みで、コードはコミット `d523a97` で読めます。残りの機能はここで作り、揃った時点でドメインをこのアプリに切り替えます。本番にデータがないため、データ移行はありません。構成を決めるための検証（計測値と分かったこと）は [docs/verification.ja.md](verification.ja.md) にあります。
 
 ## 構成
 
@@ -53,7 +53,7 @@ Google のサインインで通るのは 1 段階目だけです。すべての�
 - **変更には 5 分以内の 2 段階目が要ります**。確認方法を足すときと同じ窓で、D1 から読みます。それより前のセッションには 403 `reverification_required` を返し、画面はパスキー・認証アプリのコード・復旧用コードでの確認を先に求めます。2 段階目を通っていないセッションには 403 `second_factor_required` を返します。
 - **最後の確認方法は削除できません**。サーバーは 409 `last_factor` を返します。ほかの方法があることの確認と削除を 1 文で行うので、2 つのセッションが同時にパスキーと認証アプリを削除しても、両方は通りません。画面も削除を出しません。
 - **パスキーにはホスト名が要ります**。WebAuthn は IP アドレスを RP にできないので、`http://127.0.0.1:8787` では認証アプリだけを出します。ローカルでパスキーを使うときは `http://localhost:8787` を開いてください。
-- **確認方法と復旧用コードをすべて失った人**は、管理者が復旧します。本人を確認したあと、スクリプトで D1 の 2 段階目を消してセッションを終え、次の Google のサインインで新しい方法を登録してもらいます。手順は [docs/secondFactorRecovery.ja.md](docs/secondFactorRecovery.ja.md) にあります。
+- **確認方法と復旧用コードをすべて失った人**は、管理者が復旧します。本人を確認したあと、スクリプトで D1 の 2 段階目を消してセッションを終え、次の Google のサインインで新しい方法を登録してもらいます。手順は [docs/secondFactorRecovery.ja.md](secondFactorRecovery.ja.md) にあります。
 - Better Auth の `twoFactor` プラグインは使いません。パスワード・ユーザー名・電話番号のサインインのあとにしか割り込まず、Google のあとでは働かないためです（otomatty/zedi#1156）。
 
 ### D1 のスキーマ（`migrations/`）
@@ -80,7 +80,7 @@ CI の `app-test` で `src/worker/db/schema.worker.test.ts` が照合し、FTS5 
 - Tiptap 3 本体（React バインディングは使わない）+ Y.js + `y-partyserver/provider` + `y-indexeddb`
 - `marked`: 字句解析だけを使います（後述）
 
-Y.js のエディタ連携（`@tiptap/y-tiptap`）には小さなパッチを当てています。`patchedDependencies`（`patches/`）でインストール時に適用されます。詳細は [docs/verification.ja.md](docs/verification.ja.md) の「大きな文書」を参照してください。パッチは 3.0.11 専用なので、`package.json` で版を固定し、Dependabot でも更新を止めています。上げるときは、先にパッチを新しい版向けに作り直してください。
+Y.js のエディタ連携（`@tiptap/y-tiptap`）には小さなパッチを当てています。`patchedDependencies`（`patches/`）でインストール時に適用されます。詳細は [docs/verification.ja.md](verification.ja.md) の「大きな文書」を参照してください。パッチは 3.0.11 専用なので、`package.json` で版を固定し、Dependabot でも更新を止めています。上げるときは、先にパッチを新しい版向けに作り直してください。
 
 `better-auth/client` はサインイン・サインアウトの時だけ遅延読み込みします。ルーター、遅延読み込み、コマンドパレット（ネイティブ `<dialog>` + ARIA の combobox/listbox）は自作で、UI ライブラリは使っていません。
 

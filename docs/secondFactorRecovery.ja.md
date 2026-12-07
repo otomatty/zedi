@@ -2,7 +2,7 @@
 
 # すべての確認方法を失った人の復旧
 
-Zedi は Google のサインインのあとに、パスキーか認証アプリでの確認を求めます（[../README.ja.md](../README.ja.md) の「2 段階認証」）。確認方法と復旧用コードを**すべて**失った人はサインインできません。その場合は管理者（otomatty）が本人を確認し、2 段階目を消します。管理画面ができるまでは、D1 に対してスクリプトで行います。
+Zedi は Google のサインインのあとに、パスキーか認証アプリでの確認を求めます（[architecture.ja.md](architecture.ja.md) の「2 段階認証」）。確認方法と復旧用コードを**すべて**失った人はサインインできません。その場合は管理者（otomatty）が本人を確認し、2 段階目を消します。管理画面ができるまでは、D1 に対してスクリプトで行います。
 
 復旧用コードが 1 つでも残っていれば、この手順は要りません。そのコードでサインインし、セキュリティの画面で新しい確認方法を登録して、コードを作り直してもらいます。
 
@@ -29,7 +29,7 @@ Google でサインインできることは 1 段階目の証明にしかなら�
 
 ## 2. アカウントを見る
 
-`wrangler` を Cloudflare のアカウントにサインインさせておきます（`bunx wrangler login`）。`app/` で次を実行します。
+`wrangler` を Cloudflare のアカウントにサインインさせておきます（`bunx wrangler login`）。リポジトリ直下で次を実行します。
 
 ```bash
 node scripts/resetSecondFactor.mjs --email user@example.com --remote --env production --dry-run

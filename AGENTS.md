@@ -24,39 +24,38 @@ Zedi は **TDD を徹底**する。実装を先に書いてテストを後付け
 
 | 指標                           | 方針                                                                                                                                                                                                                                                                                     |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mutation score（第一指標）** | Stryker の対象は `app/`。PR では変わった対象ファイルだけを実行し、Job Summary に結果を出す。目標は 85% 以上（`thresholds.high`）。スコアでは失敗させない。                                                                                                                               |
-| **行カバレッジ**               | 80% 以上を目標。単体テストが読み込まないファイル（`app/scripts/mutation/targets.mjs` の `INTEGRATION_ONLY`）は、workerd の統合テストかブラウザのスモークテスト（`bun run smoke`）と強いアサーションで担保。                                                                              |
+| **Mutation score（第一指標）** | Stryker の対象は `src/`。PR では変わった対象ファイルだけを実行し、Job Summary に結果を出す。目標は 85% 以上（`thresholds.high`）。スコアでは失敗させない。                                                                                                                               |
+| **行カバレッジ**               | 80% 以上を目標。単体テストが読み込まないファイル（`scripts/mutation/targets.mjs` の `INTEGRATION_ONLY`）は、workerd の統合テストかブラウザのスモークテスト（`bun run smoke`）と強いアサーションで担保。                                                                                  |
 | **CI**                         | PR の `app-mutation` は変わった対象ファイルを実行する。対象がなければスキップし、必須チェックにはしない（`continue-on-error`）。毎週金曜に `nightly-mutation.yml` で対象全体を実行し、Job Summary と artifact に結果を出す。どちらもスコアでは失敗させない（`thresholds.break: null`）。 |
 
 ### コマンド / Commands
 
-アプリのコマンドは `app/` で実行する（`cd app && bun install` が先）。
+コマンドはリポジトリ直下で実行する（`bun install` が先）。
 
 ```bash
-(cd app && bun run typecheck)   # client / worker / Node テストの型チェック
-(cd app && bun run test)        # 単体（Node・happy-dom）+ workerd の統合テスト
-(cd app && bun run build)       # SPA のビルド
-(cd app && bun run smoke)       # ブラウザのスモークテスト（ビルド後。空の D1 でサインインからサインアウトまで）
+(bun run typecheck)   # client / worker / Node テストの型チェック
+(bun run test)        # 単体（Node・happy-dom）+ workerd の統合テスト
+(bun run build)       # SPA のビルド
+(bun run smoke)       # ブラウザのスモークテスト（ビルド後。空の D1 でサインインからサインアウトまで）
 
-(cd app && bun run test:mutation)                  # 対象全体（4 コアで約 10 分）
-(cd app && bun run test:mutation:changed)          # 変更された対象のみ。対象がなければ正常終了
-(cd app && STRYKER_DIFF_BASE=main bun run test:mutation:changed) # main との差分
-(cd app && bun run test:mutation:changed:list)     # 変更された対象の一覧
-(cd app && bun run mutation:report:summary)        # app/reports/mutation/mutation.json の Markdown 要約
-(cd app && bun run mutation:report:summary -- --stdout-only) # 標準出力だけに要約
-(cd app && bunx stryker run --mutate src/client/lib/outbox.ts) # 1 ファイルだけ試す
+(bun run test:mutation)                  # 対象全体（4 コアで約 10 分）
+(bun run test:mutation:changed)          # 変更された対象のみ。対象がなければ正常終了
+STRYKER_DIFF_BASE=main bun run test:mutation:changed # main との差分
+(bun run test:mutation:changed:list)     # 変更された対象の一覧
+(bun run mutation:report:summary)        # reports/mutation/mutation.json の Markdown 要約
+(bun run mutation:report:summary -- --stdout-only) # 標準出力だけに要約
+bunx stryker run --mutate src/client/lib/outbox.ts) # 1 ファイルだけ試す
 ```
 
-ルートのコマンド（Lint・整形・文書・リポジトリ運用）:
+Lint・整形・文書・リポジトリ運用のコマンド:
 
 ```bash
 bun run lint            # Oxlint
 bun run format:check    # Oxfmt（整形は bun run format）
 bun run docs:check-pairs
-bun run test:scripts    # scripts/ の Node テスト
 ```
 
-- Mutation は `app/` のみ。差分実行は [`stryker-mutation-diff`](.agents/skills/stryker-mutation-diff/SKILL.md) を参照。
+- Mutation は `src/` のみ。差分実行は [`stryker-mutation-diff`](.agents/skills/stryker-mutation-diff/SKILL.md) を参照。
 - `INTEGRATION_ONLY` のファイルは workerd の統合テストかブラウザのスモークテストで確かめ、アサーション強度で検証する。
 
 ### エージェント用パイプライン / Agent test pipeline
@@ -74,50 +73,48 @@ _Overlay: `.agents/skills/spec-test/references/overlays/zedi.md`._
 
 ### テスト配置 / Test placement
 
-| スコープ             | 配置                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------- |
-| `app/`               | 実装と同階層。workerd 上の統合テストは `*.worker.test.ts`、Node でしか動かないテストは `*.node.test.ts` |
-| ブラウザ             | `app/scripts/smoke.mjs`（`bun run smoke`）                                                              |
-| `scripts/`（ルート） | `scripts/*.test.mjs`（`bun run test:scripts`）                                                          |
+| スコープ   | 配置                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| `src/`     | 実装と同階層。workerd 上の統合テストは `*.worker.test.ts`、Node でしか動かないテストは `*.node.test.ts` |
+| ブラウザ   | `scripts/smoke.mjs`（`bun run smoke`）                                                                  |
+| `scripts/` | `scripts/**/*.test.mjs`（`bun run test`）                                                               |
 
 ---
 
 ## 技術スタック / Stack
 
-- **アプリ本体**: `app/`。`hono/jsx/dom` のクライアント、Hono の API、Better Auth、D1、Durable Objects（共同編集）を Cloudflare Worker 1 本で配信する。詳細は [`app/README.ja.md`](app/README.ja.md)、構成を決めた検証は [`app/docs/verification.ja.md`](app/docs/verification.ja.md)
+- **アプリ本体**: リポジトリ直下（`src/`）。`hono/jsx/dom` のクライアント、Hono の API、Better Auth、D1、Durable Objects（共同編集）を Cloudflare Worker 1 本で配信する。詳細は [`docs/architecture.ja.md`](docs/architecture.ja.md)、構成を決めた検証は [`docs/verification.ja.md`](docs/verification.ja.md)
 - **ランタイム**: Bun（Node ≥ 24 / Bun ≥ 1）
 - **対応プラットフォーム**: Web アプリ（PWA）のみ。Tauri のデスクトップ版は廃止済み
 - **Lint / Format**: Oxlint（`.oxlintrc.json`）, Oxfmt（`.oxfmtrc.json`）
-- **テスト**: Vitest（単体と workerd の統合）, Playwright（`app/scripts/smoke.mjs` のスモークテスト）, Stryker
-- **インフラ**: **Cloudflare**（Workers / Static Assets / R2 / D1・KV 等。Issue [#1088](https://github.com/otomatty/zedi/issues/1088)）。構成の正本は `app/wrangler.jsonc`。**Railway・Terraform は使用しない**（どちらも削除済み）。品質ゲートは GitHub Actions、デプロイは `wrangler deploy`。詳細は [`.agents/skills/cloudflare-zedi/SKILL.md`](.agents/skills/cloudflare-zedi/SKILL.md)。
+- **テスト**: Vitest（単体と workerd の統合）, Playwright（`scripts/smoke.mjs` のスモークテスト）, Stryker
+- **インフラ**: **Cloudflare**（Workers / Static Assets / R2 / D1・KV 等。Issue [#1088](https://github.com/otomatty/zedi/issues/1088)）。構成の正本は `wrangler.jsonc`。**Railway・Terraform は使用しない**（どちらも削除済み）。品質ゲートは GitHub Actions、デプロイは `wrangler deploy`。詳細は [`.agents/skills/cloudflare-zedi/SKILL.md`](.agents/skills/cloudflare-zedi/SKILL.md)。
 
 ---
 
 ## ディレクトリ構成 / Layout
 
 ```
-app/                 # アプリ本体（Worker 1 本。独自の bun.lock）
-  src/client/        # hono/jsx/dom のクライアント（pages/ ui/ editor/ lib/ markdown/ sw/）
-  src/worker/        # Hono の API・Durable Objects・認証（db/ services/ secondFactor/ realtime/ など）
-  src/shared/        # client と worker が共有するコード
-  src/testIdp/       # Google の代わりになるテスト用 IdP の Worker
-  scripts/           # smoke・measure・mutation など
-  migrations/        # D1 のマイグレーション（SQL）
-  docs/              # 検証・運用の文書
-scripts/             # ルートのスクリプト（init・文書の対チェック・エージェントのミラー）
+src/client/          # hono/jsx/dom のクライアント（pages/ ui/ editor/ lib/ markdown/ sw/）
+src/worker/          # Hono の API・Durable Objects・認証（db/ services/ secondFactor/ realtime/ など）
+src/shared/          # client と worker が共有するコード
+src/testIdp/         # Google の代わりになるテスト用 IdP の Worker
+migrations/          # D1 のマイグレーション（SQL）
+docs/                # アーキテクチャ・検証・運用の文書
+scripts/             # smoke・measure・mutation、init・文書の対チェック・エージェントのミラー
 .agents/             # Agent Skills / サブエージェント正本（`bun run init` でミラー）
 ```
 
-ルートにアプリのコードはない。ルートの `package.json` は Lint・整形・コミット規約・Git フックの道具だけを持つ。
+アプリのコード・`package.json`・`bun.lock`・`wrangler.jsonc` はリポジトリ直下にある（workspace なし）。
 
 ### 命名規則 / Naming
 
-`app/` で守られている規則（ほかは作らない）:
+このリポジトリで守られている規則（ほかは作らない）:
 
-- ファイル: コンポーネント `PascalCase.tsx`（`app/src/client/ui/`・`app/src/client/pages/`）、フック `use*.ts(x)`（例: `usePopover.ts`）、それ以外 `camelCase.ts`。
+- ファイル: コンポーネント `PascalCase.tsx`（`src/client/ui/`・`src/client/pages/`）、フック `use*.ts(x)`（例: `usePopover.ts`）、それ以外 `camelCase.ts`。
 - ページのコンポーネントは `*Page.tsx`。
 - テストは実装と同階層（`foo.ts` → `foo.test.ts`）。接尾辞は上の「テスト配置」。
-- 同一ドメインのファイルが増えたら `camelCase` のサブディレクトリにまとめる（例: `app/src/worker/secondFactor/`、`app/src/client/lib/authScene/`）。
+- 同一ドメインのファイルが増えたら `camelCase` のサブディレクトリにまとめる（例: `src/worker/secondFactor/`、`src/client/lib/authScene/`）。
 
 ---
 
@@ -125,28 +122,28 @@ scripts/             # ルートのスクリプト（init・文書の対チェ�
 
 ### 方針 / Policy（Cloudflare）
 
-- **配信**: `app/` の Worker 1 本（Static Assets + API + D1 + Durable Objects）。Pages は使わない（Railway・Terraform は削除済み）。
-- **構成の正本**: `app/wrangler.jsonc`。DNS とドメインも Worker の `custom_domain` で管理する。
+- **配信**: Worker 1 本（Static Assets + API + D1 + Durable Objects）。Pages は使わない（Railway・Terraform は削除済み）。
+- **構成の正本**: `wrangler.jsonc`。DNS とドメインも Worker の `custom_domain` で管理する。
 - **CI/CD**: lint / test / typecheck は GitHub Actions。デプロイは [`deploy.yml`](.github/workflows/deploy.yml) を手動で実行し、`staging` または `production` を選ぶ。
-- **ドメインの切り替え**: 本番データがないので移行はせず、ドメインを `app/` の Worker に切り替える。手順は `cloudflare-zedi` スキルと [#1088](https://github.com/otomatty/zedi/issues/1088) を正とする。
+- **ドメインの切り替え**: 本番データがないので移行はせず、ドメインをこの Worker に切り替える。手順は `cloudflare-zedi` スキルと [#1088](https://github.com/otomatty/zedi/issues/1088) を正とする。
 - Cloudflare 作業時は汎用 Cloudflare 知識より **[`.agents/skills/cloudflare-zedi/SKILL.md`](.agents/skills/cloudflare-zedi/SKILL.md)** を先に読む。
 
 ### 現状 / Current
 
-- **ルート**は Lint・整形・文書・リポジトリ運用だけ（workspace なし）。`bun install` はコミット規約・Git フック・Oxlint・Oxfmt を入れる。**アプリは `app/`**（独自の `bun.lock`）→ `cd app && bun install`。
+- アプリはリポジトリ直下にあり、`package.json` と `bun.lock` は 1 つだけ（workspace なし）。`bun install` でアプリの依存に加えコミット規約・Git フック・Oxlint・Oxfmt も入る。
 - 現行アプリ（`src/`・`admin/`・`packages/*`・`e2e/` と旧バックエンド）は削除済み。以前のコードはコミット `d523a97` で読める。
-- `app/` をリポジトリ直下へ移す予定がある（まだ移していない）。
-- CI: ルートの `lint` ジョブ（整形・文書の対・Oxlint）、`app-test`（型チェック・単体・workerd 統合・ビルド）、`app-smoke`（ブラウザのスモークテスト）、`app-mutation`（PR で変わった対象だけ）、`security`。
-- **デプロイ**: staging・本番ともに `main` から `deploy.yml` を手動で実行して `app/` をデプロイする。本番は同じコミットの staging デプロイが成功済みで、GitHub の Environment `production` の承認を受けた場合だけ実行できる。
+- アプリは以前 `app/` にあったが、リポジトリ直下へ移した（古いコミットや Issue の `app/…` は直下のパスに読み替える）。
+- CI: `lint` ジョブ（整形・文書の対・Oxlint）、`app-test`（型チェック・単体・workerd 統合・ビルド）、`app-smoke`（ブラウザのスモークテスト）、`app-mutation`（PR で変わった対象だけ）、`security`。
+- **デプロイ**: staging・本番ともに `main` から `deploy.yml` を手動で実行して Worker をデプロイする。本番は同じコミットの staging デプロイが成功済みで、GitHub の Environment `production` の承認を受けた場合だけ実行できる。
 
 ---
 
 ## DB スキーマ変更（必読） / Database schema changes
 
-- DB は `app/` の D1 だけ。**正本は `app/migrations/NNNN_*.sql`**（`wrangler d1 migrations apply`）。
-- **Drizzle のスキーマ（`app/src/worker/db/schema.ts`）と SQL は常に対**。表や列を変えたら同じ PR で SQL を追加する。FTS5 とトリガーは SQL にだけある。  
+- DB は D1 だけ。**正本は `migrations/NNNN_*.sql`**（`wrangler d1 migrations apply`）。
+- **Drizzle のスキーマ（`src/worker/db/schema.ts`）と SQL は常に対**。表や列を変えたら同じ PR で SQL を追加する。FTS5 とトリガーは SQL にだけある。  
   _Skipping this caused production 500s in PR #728（旧 API で）._
-- `app/src/worker/db/schema.worker.test.ts` が CI の `app-test` で照合する。FTS5 の仮想表とトリガーは比較対象外。
+- `src/worker/db/schema.worker.test.ts` が CI の `app-test` で照合する。FTS5 の仮想表とトリガーは比較対象外。
 - 適用済みのマイグレーションは書き換えず、新しいファイルを足す。
 
 ---

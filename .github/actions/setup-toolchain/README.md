@@ -147,13 +147,12 @@ steps:
       setup-bun: "false"
 ```
 
-### 4. ワークスペース個別 install / Workspace-only install
+### 4. 別の場所への install / Install elsewhere
 
-`app` のようにルートでは install せず特定ディレクトリだけ install
-するジョブは `install-deps: "false"` を渡し、後段で個別に install する。
+ルートでは install せず、別の場所に依存を入れるジョブは `install-deps: "false"` を渡し、後段で個別に install する。
 
-For jobs that skip the root install and instead install inside a specific
-directory (e.g. `app`):
+For jobs that skip the root install and instead install dependencies somewhere
+else:
 
 ```yaml
 steps:
@@ -168,8 +167,8 @@ steps:
     with:
       install-deps: "false"
 
-  - name: Install app dependencies
-    working-directory: app
+  - name: Install dependencies
+    working-directory: path/to/package
     run: bun install --frozen-lockfile
 ```
 

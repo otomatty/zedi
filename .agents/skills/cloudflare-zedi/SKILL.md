@@ -1,10 +1,10 @@
 ---
 name: cloudflare-zedi
 description: >
-  Zedi 固有の Cloudflare 作業ガイド。作り直したアプリ（app/）を Worker 1 本
+  Zedi 固有の Cloudflare 作業ガイド。作り直したアプリを Worker 1 本
   （Static Assets + Hono + D1 + Durable Objects）で配信する構成、旧リソースの片付け、
   ツールの使い分け・命名・トークンスコープをまとめる。
-  Use when working on Cloudflare for Zedi: deploying app/ (wrangler.jsonc, D1,
+  Use when working on Cloudflare for Zedi: deploying the app (wrangler.jsonc, D1,
   Durable Objects, secrets, custom domains), cleaning up the old Pages projects and
   DNS records, or reconfiguring CI/CD. Triggers: "Cloudflare", "デプロイ", "D1",
   "Durable Objects", "DNS", "wrangler", "#1088".
@@ -26,18 +26,18 @@ Fetch live docs via the `cloudflare-docs` MCP rather than trusting baked-in know
   `zedi-app-staging`。各 Worker が Static Assets・Hono の API・Better Auth・D1・Durable Objects（共同編集）を持つ。
   独自ドメインの設定は今後行う。`workers_dev` と `preview_urls` は両環境で `false`。
 - **D1 は両環境とも作成済み。** 本番は `zedi-app`、staging は `zedi-app-staging`。
-  ID は [`app/wrangler.jsonc`](../../../app/wrangler.jsonc) にあり、最上位のローカル用 `database_id` だけがプレースホルダー。
-- **ドメインの予定** は本番が `zedi-note.app`、staging が `staging.zedi-note.app`。staging は Worker 内の門番（staging gate）で守る。実装は [`app/src/worker/stagingGate/`](../../../app/src/worker/stagingGate/) にある。
+  ID は [`wrangler.jsonc`](../../../wrangler.jsonc) にあり、最上位のローカル用 `database_id` だけがプレースホルダー。
+- **ドメインの予定** は本番が `zedi-note.app`、staging が `staging.zedi-note.app`。staging は Worker 内の門番（staging gate）で守る。実装は [`src/worker/stagingGate/`](../../../src/worker/stagingGate/) にある。
   Preview（`<名前>.preview.zedi-note.app`）、管理用の Worker、探索的テストは #1157 の残作業。
-- **本番データはない。** カットオーバーはドメインを `app/` の Worker に向けるだけで、データ移行や
+- **本番データはない。** カットオーバーはドメインをこの Worker に向けるだけで、データ移行や
   デュアルライトはしない。
 
 ## 方針（決定済み） / Decisions
 
-- **IaC は `app/wrangler.jsonc` だけ。** DNS とドメインは Worker の `routes` の
+- **IaC は `wrangler.jsonc` だけ。** DNS とドメインは Worker の `routes` の
   `custom_domain: true` に内包する。Terraform は使わない。
-  _Source of truth = `app/wrangler.jsonc`; Terraform has been removed._
-- **Pages は使わない。** 静的ファイルは `app/` の Worker の Static Assets で配信する。
+  _Source of truth = `wrangler.jsonc`; Terraform has been removed._
+- **Pages は使わない。** 静的ファイルは Worker の Static Assets で配信する。
 - **CI/CD はハイブリッド。** 品質ゲート（lint / vitest / typecheck / workerd 統合テスト /
   スモークテスト）は GitHub Actions。デプロイは [`deploy.yml`](../../../.github/workflows/deploy.yml) を
   手動で実行し、`staging` または `production` を選ぶ。型チェック、テスト、ビルドの順に実行し、
@@ -57,7 +57,7 @@ Fetch live docs via the `cloudflare-docs` MCP rather than trusting baked-in know
 | D1 への SQL 実行・確認                 | MCP `d1_database_query`                                                                                                 |
 | Worker のログ・メトリクス              | MCP `cloudflare-observability`（`query_worker_observability`）/ `wrangler tail`                                         |
 | Cloudflare ドキュメント確認            | MCP `cloudflare-docs` の `search_cloudflare_documentation`                                                              |
-| ローカル dev / secret 設定             | `app/` で `bunx wrangler`（汎用 `wrangler` スキル参照）                                                                 |
+| ローカル dev / secret 設定             | リポジトリ直下で `bunx wrangler`（汎用 `wrangler` スキル参照）                                                          |
 
 **重要 / Important:** MCP ツールは呼ぶ前に必ず
 `mcps/<server>/tools/<tool>.json` のスキーマを読む。
@@ -80,9 +80,9 @@ Fetch live docs via the `cloudflare-docs` MCP rather than trusting baked-in know
 
 ## 新しい環境を足すとき / Adding an environment
 
-1. D1 を作り（`wrangler d1 create`）、`app/wrangler.jsonc` の対象環境にバインディングと実際の ID を設定する。
+1. D1 を作り（`wrangler d1 create`）、`wrangler.jsonc` の対象環境にバインディングと実際の ID を設定する。
 2. 対象環境の Worker Secrets を登録する（`wrangler secret put BETTER_AUTH_SECRET --env <env>` など）。
-   鍵は [`app/.dev.vars.example`](../../../app/.dev.vars.example) を参照。`ENVIRONMENT=development` は
+   鍵は [`.dev.vars.example`](../../../.dev.vars.example) を参照。`ENVIRONMENT=development` は
    サインインしたユーザーにページの一括投入を許可するため、ローカルに限定する。テスト用 IdP（`TEST_IDP`）は
    staging と Preview に限定する（otomatty/zedi#1156）。
 3. ドメインを設定するときは、対象環境の `routes` に `{ "pattern": "<domain>", "custom_domain": true }` を足す。
@@ -97,7 +97,7 @@ Fetch live docs via the `cloudflare-docs` MCP rather than trusting baked-in know
 `env.staging` の `STAGING_GATE` は `"required"`。合言葉は次のとおり登録する。
 
 1. 32 文字以上の乱数を作る（例: `openssl rand -base64 48`）。
-2. `cd app && bunx wrangler secret put STAGING_GATE_SECRET --env staging` で Worker に登録する。
+2. `bunx wrangler secret put STAGING_GATE_SECRET --env staging` で Worker に登録する。
 3. 同じ値を GitHub の Environment `staging` の Secret `STAGING_GATE_SECRET` に登録する。
 4. 本番には `STAGING_GATE` も `STAGING_GATE_SECRET` も設定しない。
 
@@ -105,7 +105,7 @@ Fetch live docs via the `cloudflare-docs` MCP rather than trusting baked-in know
 
 _On staging, `STAGING_GATE` is `"required"`. Generate at least 32 random characters
 (`openssl rand -base64 48`), store that value with
-`cd app && bunx wrangler secret put STAGING_GATE_SECRET --env staging`, and set the same value
+`bunx wrangler secret put STAGING_GATE_SECRET --env staging`, and set the same value
 as the GitHub Environment `staging` secret `STAGING_GATE_SECRET`. Set neither `STAGING_GATE`
 nor `STAGING_GATE_SECRET` on production. Rotating the passphrase invalidates every issued cookie._
 
@@ -116,11 +116,11 @@ GitHub の `TF_API_TOKEN` / `DATABASE_URL` / 旧ビルド用変数は削除済�
 
 ## やってはいけないこと / Guardrails
 
-- **Workers / D1 / R2 / KV / DO はすべて `app/wrangler.jsonc` で管理する。** ダッシュボードで
+- **Workers / D1 / R2 / KV / DO はすべて `wrangler.jsonc` で管理する。** ダッシュボードで
   作ったリソースは、作業の最後に設定へ反映する。
 - **DNS を手作業と Wrangler で二重管理しない。** ドメインは Worker の `custom_domain` に任せ、
   同じ名前の手動レコードは残さない。
 - **Secrets をリポジトリに置かない。** Worker の秘密値は `wrangler secret put`、ローカルは
-  `app/.dev.vars`（gitignore）。`.dev.vars.example` には鍵名とコメントのみ。
+  `.dev.vars`（gitignore）。`.dev.vars.example` には鍵名とコメントのみ。
 - D1 のスキーマ変更は [AGENTS.md](../../../AGENTS.md) §DB スキーマ変更に従う
-  （`app/migrations/` と Drizzle スキーマを同じ PR で更新する）。
+  （`migrations/` と Drizzle スキーマを同じ PR で更新する）。

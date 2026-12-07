@@ -1,5 +1,5 @@
-# app/ の Worker を選んだ環境に手動デプロイする。
-# Manually deploy the app/ Worker to the selected environment.
+# Worker を選んだ環境に手動デプロイする。
+# Manually deploy the Worker to the selected environment.
 # staging・本番ともに main からのみ実行する。 / Run from main only for both staging and production.
 name: Deploy
 
@@ -77,31 +77,21 @@ jobs:
           attempt_delay: 5000
 
       - uses: ./.github/actions/setup-toolchain
-        with:
-          install-deps: "false"
-
-      - name: Install app dependencies
-        working-directory: app
-        run: bun install --frozen-lockfile
 
       - name: Type check
-        working-directory: app
         run: bun run typecheck
 
       # wranglerConfig.node.test.ts が本番にテスト用 IdP がないことを確認する。
       # wranglerConfig.node.test.ts verifies that production has no test IdP.
       - name: Unit and workerd integration tests
-        working-directory: app
         run: bun run test
 
       - name: Build
-        working-directory: app
         run: bun run build
 
       # Cloudflare API トークンとアカウント ID は選んだ GitHub Environment の Secrets から読む。
       # Read the Cloudflare API token and account ID from the selected GitHub environment's secrets.
       - name: Apply D1 migrations
-        working-directory: app
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -110,7 +100,6 @@ jobs:
       # Worker のデプロイにも同じ Environment の Secrets を使う。
       # Use the same environment secrets to deploy the Worker.
       - name: Deploy Worker
-        working-directory: app
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

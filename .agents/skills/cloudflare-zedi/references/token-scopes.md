@@ -9,7 +9,7 @@ _Set the deployment token as `CLOUDFLARE_API_TOKEN` in each GitHub environment._
 
 | スコープ                  | レベル                 | 用途                                  | いつまで / until |
 | ------------------------- | ---------------------- | ------------------------------------- | ---------------- |
-| Workers Scripts (Edit)    | Account                | `app/` の deploy / versions / secrets | 継続             |
+| Workers Scripts (Edit)    | Account                | Worker の deploy / versions / secrets | 継続             |
 | D1 (Edit)                 | Account                | D1 作成・マイグレーション・クエリ     | 継続             |
 | Workers Tail (Read)       | Account                | Worker ログ確認                       | 継続             |
 | DNS (Edit)                | Zone (`zedi-note.app`) | `custom_domain` による DNS 自動作成   | 継続             |

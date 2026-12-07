@@ -55,10 +55,7 @@ export function isMutationTarget(appPath) {
  * @returns {string[]}
  */
 function selectAppPaths(repoPaths) {
-  const appPaths = repoPaths
-    .filter((path) => path.startsWith("app/"))
-    .map((path) => path.slice("app/".length));
-  return [...new Set(appPaths)].sort();
+  return [...new Set(repoPaths)].sort();
 }
 
 /**
