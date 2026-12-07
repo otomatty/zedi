@@ -39,11 +39,11 @@ Fetch live docs via the `cloudflare-docs` MCP rather than trusting baked-in know
   _Source of truth = `wrangler.jsonc`; Terraform has been removed._
 - **Pages は使わない。** 静的ファイルは Worker の Static Assets で配信する。
 - **CI/CD はハイブリッド。** 品質ゲート（lint / vitest / typecheck / workerd 統合テスト /
-  スモークテスト）は GitHub Actions。デプロイは [`deploy.yml`](../../../.github/workflows/deploy.yml) を
-  手動で実行し、`staging` または `production` を選ぶ。型チェック、テスト、ビルドの順に実行し、
+  スモークテスト）は GitHub Actions。デプロイは [`deploy.yml`](../../../.github/workflows/deploy.yml)。
+  `main` への push で staging に自動デプロイし、手動実行では `staging` または `production` を選ぶ（本番は手動だけ）。型チェック、テスト、ビルドの順に実行し、
   `wrangler d1 migrations apply DB --env <env> --remote`、`wrangler deploy --env <env>` の順で反映する。
   staging・本番ともに `main` からのみ実行できる。本番には同じコミットの staging デプロイの成功と Environment `production` の承認が必要。
-  _GitHub Actions runs quality gates and dispatches Wrangler deployments to the selected environment from `main` only._
+  _GitHub Actions runs quality gates and deploys staging automatically on pushes to `main`; production is deployed manually from `main` only._
 - Durable Objects を持つ Worker では次の制約を前提に設計する（数値・仕様はデプロイ前に公式で再確認）:
   - バージョン URL（プレビュー URL）が作られない。
   - 段階デプロイでは各 DO が 1 つのバージョンに固定される。

@@ -1,9 +1,13 @@
-# Worker を選んだ環境に手動デプロイする。
-# Manually deploy the Worker to the selected environment.
+# main への push で staging に自動デプロイする。手動実行では staging か本番を選ぶ（本番は手動だけ）。
+# Deploy to staging automatically on pushes to main. Manual runs choose staging or production (production is manual only).
 # staging・本番ともに main からのみ実行する。 / Run from main only for both staging and production.
 name: Deploy
 
 on:
+  # push は staging だけ。本番は承認つきの手動実行だけで、自動では出さない。
+  # Pushes deploy staging only. Production stays manual with approval and is never deployed automatically.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       environment:
@@ -20,7 +24,7 @@ permissions:
   deployments: read
 
 concurrency:
-  group: deploy-${{ inputs.environment }}
+  group: deploy-${{ inputs.environment || 'staging' }}
   cancel-in-progress: false
 
 env:
@@ -29,12 +33,12 @@ env:
 
 jobs:
   deploy:
-    name: Deploy app (${{ inputs.environment }})
+    name: Deploy app (${{ inputs.environment || 'staging' }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ inputs.environment }}
+    environment: ${{ inputs.environment || 'staging' }}
     env:
-      TARGET_ENV: ${{ inputs.environment }}
+      TARGET_ENV: ${{ inputs.environment || 'staging' }}
     steps:
       # staging・本番ともに main からのみデプロイする。この検査は入力ミスを早く知らせるために使う。
       # ブランチ側でこの検査を削除できるため、GitHub の staging と production の Environment で
@@ -139,4 +143,5 @@ jobs:
             echo "- Environment: \`${TARGET_ENV}\`"
             echo "- Ref: \`${GITHUB_REF_NAME}\`"
             echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Trigger: \`${GITHUB_EVENT_NAME}\`"
           } >> "$GITHUB_STEP_SUMMARY"
