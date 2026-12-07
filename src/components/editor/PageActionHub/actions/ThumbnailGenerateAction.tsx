@@ -59,7 +59,6 @@ export const ThumbnailGenerateAction: React.FC<PageActionComponentProps> = ({ ct
     // One-shot kick: when the user opens this detail view, fire the generate
     // API exactly once. No setState runs synchronously inside this effect —
     // it only updates after the `generateImage` promise resolves.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot kick on detail view mount, setState only after awaited fetch
     void runGenerate();
   }, [trimmedTitle, runGenerate]);
 

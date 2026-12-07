@@ -52,7 +52,7 @@ describe("buildSeedTutorialPages", () => {
       content: Array<{ type: string; content?: unknown[] }>;
     };
     const heading = doc.content.find((n) => n.type === "heading");
-    const text = (heading?.content as Array<{ text: string }>)[0]?.text;
+    const text = (heading?.content as Array<{ text: string }> | undefined)?.[0]?.text;
     expect(text).toBe("H");
   });
 });

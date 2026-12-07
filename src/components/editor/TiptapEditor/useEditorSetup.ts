@@ -155,7 +155,6 @@ export function useEditorSetup(options: UseEditorSetupOptions) {
 
   const editor = useEditor(
     {
-      /* eslint-disable react-hooks/refs -- createEditorExtensions runs at render but refs are only read in ProseMirror/Tiptap handlers (not during render) */
       extensions: createEditorExtensions({
         placeholder,
         onLinkClick: handleLinkClick,
@@ -195,7 +194,6 @@ export function useEditorSetup(options: UseEditorSetupOptions) {
             : undefined,
         getGhostCompletionCandidates,
       }),
-      /* eslint-enable react-hooks/refs */
       content: useCollaborationMode ? undefined : initialParsedContent,
       autofocus: autoFocus ? "end" : false,
       editable: !isReadOnly,

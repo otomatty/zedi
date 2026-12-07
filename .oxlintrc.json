@@ -11,6 +11,7 @@
   // 未使用 import は no-unused-vars の `fix.imports` で `--fix` 時に消す。
   // The JSDoc/TSDoc rules and the unused-imports plugin were dropped in the migration;
   // unused imports are removed by `no-unused-vars` with `fix.imports` under `--fix`.
+  "options": { "reportUnusedDisableDirectives": "warn" },
   "plugins": [],
   "categories": { "correctness": "off" },
   "env": { "builtin": true },
@@ -84,10 +85,7 @@
         "no-unreachable": "off",
         "no-unsafe-finally": "error",
         "no-unsafe-negation": "off",
-        // Oxlint のみが検出する既存コード 1 件（src/lib/seedTutorialPages.test.ts）。ESLint 時代は出ていなかったため、
-        // ソースを直すまで warn に留める。
-        // Reported only by Oxlint (one existing site in src/lib/seedTutorialPages.test.ts); kept at warn until fixed.
-        "no-unsafe-optional-chaining": "warn",
+        "no-unsafe-optional-chaining": "error",
         "no-unused-labels": "error",
         "no-unused-private-class-members": "error",
         // --- 未使用コードの削除 (YAGNI) ---
@@ -161,10 +159,7 @@
         "react/refs": "error",
         "react/set-state-in-effect": "error",
         "react/error-boundaries": "error",
-        // Oxlint のみが検出する既存コード 4 件（src/pages/InvitePage.tsx・InviteLinkPage.tsx・SignIn.tsx・Landing.tsx）。
-        // ESLint 時代は出ていなかったため、ソースを直すまで warn に留める。
-        // Reported only by Oxlint (four existing pages); kept at warn until the sources are fixed.
-        "react/purity": "warn",
+        "react/purity": "error",
         "react/set-state-in-render": "error",
         "react/unsupported-syntax": "warn",
         "react/only-export-components": ["warn", { "allowConstantExport": true }]

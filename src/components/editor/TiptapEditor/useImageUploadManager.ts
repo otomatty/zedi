@@ -27,7 +27,7 @@ interface UseImageUploadManagerParams {
   lastSelectionRef?: MutableRefObject<{ from: number; to: number } | null>;
 }
 
-/* eslint-disable max-lines-per-function -- Issue #72 Phase 3: runSingleUpload + editor ops extracted; further hook split deferred */
+/* oxlint-disable max-lines-per-function -- Issue #72 Phase 3: runSingleUpload + editor ops extracted; further hook split deferred */
 /**
  *
  */

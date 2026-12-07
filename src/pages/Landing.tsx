@@ -5,6 +5,7 @@ import { Button } from "@zedi/ui";
 import { Card, CardContent } from "@zedi/ui";
 import { useAuth, SignedIn, SignedOut } from "@/hooks/auth/useAuth";
 import { FileText, Link as LinkIcon, Search, Cloud, Sparkles, ArrowRight } from "lucide-react";
+import { CURRENT_YEAR } from "@/lib/currentYear";
 
 interface FeatureCardProps {
   icon: React.ReactNode;
@@ -180,7 +181,7 @@ const Landing: React.FC = () => {
       {/* Footer */}
       <footer className="border-border/50 border-t py-8">
         <div className="text-muted-foreground container mx-auto px-4 text-center text-sm">
-          <p>© {new Date().getFullYear()} Zedi. All rights reserved.</p>
+          <p>© {CURRENT_YEAR} Zedi. All rights reserved.</p>
         </div>
       </footer>
     </div>

@@ -19,7 +19,7 @@ const MAX_HEIGHT = 4000;
  * NodeView component for HTML artifacts.
  * Renders interactive HTML safely inside a sandboxed iframe.
  */
-// eslint-disable-next-line max-lines-per-function -- TipTap NodeView: postMessage resize, iframe, fullscreen dialog, i18n, and a11y in one place.
+// oxlint-disable-next-line max-lines-per-function -- TipTap NodeView: postMessage resize, iframe, fullscreen dialog, i18n, and a11y in one place.
 export const HtmlArtifactNodeView: React.FC<NodeViewProps> = ({
   node,
   updateAttributes,

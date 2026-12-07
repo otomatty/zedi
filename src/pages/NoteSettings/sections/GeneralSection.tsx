@@ -26,7 +26,7 @@ const GeneralSection: React.FC = () => {
     // ノートが再取得されたらフォームを同期する（保存後の refetch で title が
     // 変わった場合などに整合させる）。
     // Sync the form when the underlying note refetches (e.g. after a save).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot init from loaded note
+    // oxlint-disable-next-line react/set-state-in-effect -- one-shot init from loaded note
     setTitle(note.title);
   }, [note.title]);
 

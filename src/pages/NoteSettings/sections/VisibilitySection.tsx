@@ -153,7 +153,7 @@ const VisibilitySection: React.FC = () => {
   useEffect(() => {
     // Sync local state on refetch (after save / external update).
     // ノート再取得時にフォーム状態を同期する。
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot init from loaded note
+    // oxlint-disable-next-line react/set-state-in-effect -- one-shot init from loaded note
     setVisibility(note.visibility);
     setEditPermission(note.editPermission);
   }, [note.visibility, note.editPermission]);

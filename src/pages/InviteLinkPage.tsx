@@ -25,6 +25,7 @@ import { useAuth } from "@/hooks/auth/useAuth";
 import { useInviteLinkPreview, useRedeemInviteLink } from "@/hooks/auth/useInviteLinks";
 import { ApiError } from "@/lib/api/apiClient";
 import type { InviteLinkPreviewResponse, InviteLinkStatus } from "@/lib/api/types";
+import { CURRENT_YEAR } from "@/lib/currentYear";
 
 /**
  * Google icon SVG (shared with InvitePage; duplicated for layout locality).
@@ -88,7 +89,7 @@ const InviteLinkLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     </main>
     <footer className="border-border/50 border-t py-4">
       <div className="text-foreground/60 container mx-auto px-4 text-center text-sm">
-        <p>&copy; {new Date().getFullYear()} Zedi. All rights reserved.</p>
+        <p>&copy; {CURRENT_YEAR} Zedi. All rights reserved.</p>
       </div>
     </footer>
   </div>

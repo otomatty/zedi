@@ -96,7 +96,7 @@ function useAIChatInputChips() {
   };
 }
 
-/* eslint-disable max-lines-per-function -- Issue #72 Phase 3: chip logic in useAIChatInputChips; mention/submit/dnd in main hook (174 lines) */
+/* oxlint-disable max-lines-per-function -- Issue #72 Phase 3: chip logic in useAIChatInputChips; mention/submit/dnd in main hook (174 lines) */
 /**
  * AI chat composer logic: contenteditable editor, page chips, mention autocomplete, drag-and-drop pages, branch prefill/focus, send.
  * AI チャット入力ロジック：contenteditable、ページチップ、メンション補完、ページの D&D、分岐プリフィル／フォーカス、送信。

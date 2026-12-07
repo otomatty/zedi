@@ -40,7 +40,7 @@ interface AIChatMessageProps {
  * Renders one chat bubble with optional branch navigation.
  * 1 件のチャットバブルと、任意でブランチ操作を表示する。
  */
-// eslint-disable-next-line complexity, max-lines-per-function -- user vs assistant rendering forks
+// oxlint-disable-next-line complexity, max-lines-per-function -- user vs assistant rendering forks
 export function AIChatMessage({
   message,
   onExecuteAction,

@@ -26,6 +26,7 @@ import {
 } from "@/hooks/auth/useInvitation";
 import { ApiError } from "@/lib/api/apiClient";
 import type { InvitationInfoResponse } from "@/lib/api/types";
+import { CURRENT_YEAR } from "@/lib/currentYear";
 
 /**
  * Skeleton loader for invitation page.
@@ -100,7 +101,7 @@ const InviteLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     </main>
     <footer className="border-border/50 border-t py-4">
       <div className="text-foreground/60 container mx-auto px-4 text-center text-sm">
-        <p>&copy; {new Date().getFullYear()} Zedi. All rights reserved.</p>
+        <p>&copy; {CURRENT_YEAR} Zedi. All rights reserved.</p>
       </div>
     </footer>
   </div>

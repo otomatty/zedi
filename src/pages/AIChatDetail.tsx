@@ -23,7 +23,7 @@ import { useAIChatDetailLifecycle } from "@/hooks/aiChat/useAIChatDetailLifecycl
  * Messages fill available height and scroll; input is pinned to the bottom.
  * 会話詳細ページ（`/ai/:conversationId`）。メッセージは残り高さでスクロール、入力欄は下端固定。
  */
-// eslint-disable-next-line max-lines-per-function -- full-page chat with branch/workflow tabs
+// oxlint-disable-next-line max-lines-per-function -- full-page chat with branch/workflow tabs
 export default function AIChatDetail() {
   const { conversationId } = useParams<{ conversationId: string }>();
   const navigate = useNavigate();

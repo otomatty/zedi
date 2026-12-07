@@ -58,7 +58,7 @@ export interface UseWikiLinkHoverResult {
  * エディタ内 WikiLink のホバー検出ロジック（イベント委譲・長押し・入力抑制）。
  * Event delegation, long-press detection, and typing suppression for WikiLink hover.
  */
-// eslint-disable-next-line max-lines-per-function -- Mouse/touch delegation, timers, and typing suppression are kept in one hook for readability.
+// oxlint-disable-next-line max-lines-per-function -- Mouse/touch delegation, timers, and typing suppression are kept in one hook for readability.
 export function useWikiLinkHover(
   editor: Editor | null,
   editorContainerRef: React.RefObject<HTMLDivElement | null>,
