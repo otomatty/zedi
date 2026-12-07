@@ -7,9 +7,9 @@
   // - YAGNI・クリーン: 未使用変数/import、debugger 禁止、複雑度・ネスト深度の制限
   // - 可読性: console.log の制限、一貫したスタイル（整形は Oxfmt）
   //
-  // JSDoc / TSDoc の強制（jsdoc/*, tsdoc/*）と unused-imports プラグインは移行時にやめた。
+  // 仕様はコードとテストで示す方針（AGENTS.md）のため JSDoc / TSDoc は強制しない。unused-imports プラグインも移行時にやめた。
   // 未使用 import は no-unused-vars の `fix.imports` で `--fix` 時に消す。
-  // The JSDoc/TSDoc rules and the unused-imports plugin were dropped in the migration;
+  // JSDoc/TSDoc is not enforced (specs live in code and tests, see AGENTS.md); the unused-imports plugin was dropped in the migration;
   // unused imports are removed by `no-unused-vars` with `fix.imports` under `--fix`.
   "options": { "reportUnusedDisableDirectives": "warn" },
   "plugins": [],

@@ -43,4 +43,4 @@ Rules merged by spec-test / test-inventory when `project_profile.overlay: zedi`.
 
 ## コメント
 
-export 関数・フックには日英併記 TSDoc/JSDoc（`AGENTS.md`）。テスト describe コメントも同様。
+文書コメント（JSDoc / TSDoc）は基本書かない。コメントは、コードやテストから読み取れない理由・制約・落とし穴だけを短く日本語で書く（`AGENTS.md`）。

@@ -98,7 +98,7 @@ Tiptap ベースのリッチエディタ。Markdown ショートカットでシ�
 > 🚧 **Coming Soon** — スクリーンショットとデモ動画を準備中です
 
 <!--
-Demo screenshots: place assets under public/ when available. Tracked prose lives in source (TSDoc); optional local docs/ is gitignored — see AGENTS.md.
+Demo screenshots: place assets under public/ when available. Specs are expressed by code (names and types) and tests; optional local docs/ is gitignored — see AGENTS.md.
 -->
 
 ---

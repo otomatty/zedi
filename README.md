@@ -98,7 +98,7 @@ Tiptap-based rich editor with seamless Markdown shortcuts:
 > 🚧 **Coming Soon** — Screenshots and demo video are in preparation
 
 <!--
-Demo screenshots: place assets under public/ when available. Tracked prose lives in source (TSDoc); optional local docs/ is gitignored — see AGENTS.md.
+Demo screenshots: place assets under public/ when available. Specs are expressed by code (names and types) and tests; optional local docs/ is gitignored — see AGENTS.md.
 -->
 
 ---
