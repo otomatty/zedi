@@ -95,6 +95,7 @@ export const notes = sqliteTable(
     visibility: text("visibility", { enum: ["private", "unlisted", "public"] })
       .notNull()
       .default("private"),
+    color: integer("color"),
   },
   (t) => [
     uniqueIndex("notes_one_default_per_owner")

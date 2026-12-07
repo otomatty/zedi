@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { findByRole, fireEvent, getByRole, queryByTestId, waitFor } from "@testing-library/dom";
-import { render } from "hono/jsx/dom";
+import { flushSync, render } from "hono/jsx/dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { pageOutbox } from "./offline";
@@ -75,4 +75,117 @@ it("switches readable notes, hides viewer creation, and replaces the titled crea
   await waitFor(() =>
     expect(getByRole(root, "navigation", { name: "現在地" }).textContent).toBe("日記 / 予定"),
   );
+});
+
+function stubApi(notes: Record<string, unknown>[]) {
+  const me = { user: { id: "u1", name: "葵", email: "a@example.test" }, defaultNoteId: "n1" };
+  const requests = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/me") return Response.json(me);
+    if (url === "/api/notes" && init?.method === "POST") {
+      const { title, color } = JSON.parse(String(init.body));
+      notes.push({
+        id: "n9",
+        title,
+        color,
+        role: "owner",
+        visibility: "private",
+        pageCount: 0,
+        isDefault: false,
+        ownerName: "葵",
+      });
+      return Response.json({ id: "n9" }, { status: 201 });
+    }
+    if (url === "/api/notes") return Response.json({ items: notes });
+    if (init?.method === "DELETE") {
+      notes.splice(
+        notes.findIndex(({ id }) => url.endsWith(`/${id}`)),
+        1,
+      );
+      return new Response(null, { status: 204 });
+    }
+    const note = notes.find(({ id }) => url === `/api/notes/${id}`);
+    if (note) return Response.json(note);
+    if (url.includes("/pages?")) {
+      return Response.json({ items: [], total: 0, nextCursor: null, role: "owner" });
+    }
+    return Response.json({ items: [] });
+  });
+  vi.stubGlobal("fetch", requests);
+  return requests;
+}
+
+const ownNote = (id: string, title: string, isDefault = false) => ({
+  id,
+  title,
+  color: null,
+  role: "owner",
+  visibility: "private",
+  pageCount: 0,
+  isDefault,
+  ownerName: "葵",
+});
+
+it("creates a note from the navigation menu and opens it", async () => {
+  const requests = stubApi([ownNote("n1", "日記", true)]);
+  router.navigate("/notes");
+  const root = document.createElement("div");
+  document.body.append(root);
+  render(<App />, root);
+
+  await findByRole(root, "heading", { name: "日記" });
+  fireEvent.click(getByRole(root, "button", { name: "移動先のメニュー" }));
+  fireEvent.click(await findByRole(root, "button", { name: "新しいノート" }));
+  const dialog = await findByRole(document.body, "dialog", { name: "新しいノート" });
+  const input = getByRole(dialog, "textbox", { name: "ノート名" }) as HTMLInputElement;
+  input.value = "研究";
+  flushSync(() => fireEvent.input(input));
+  flushSync(() => fireEvent.click(getByRole(dialog, "radio", { name: "青" })));
+  fireEvent.click(getByRole(dialog, "button", { name: "作成して開く" }));
+
+  await waitFor(() => expect(location.pathname).toBe("/n/n9"));
+  await findByRole(root, "heading", { name: "研究" });
+  const post = requests.mock.calls.find(([, init]) => init?.method === "POST");
+  expect(JSON.parse(String(post?.[1]?.body))).toEqual({ title: "研究", color: 3 });
+  expect(root.querySelector(".header-note")?.textContent).toBe("研究");
+});
+
+it("lists all notes on /n and goes to the default note after deleting the one being viewed", async () => {
+  stubApi([ownNote("n1", "日記", true), ownNote("n2", "旅行")]);
+  router.navigate("/n/n2");
+  const root = document.createElement("div");
+  document.body.append(root);
+  render(<App />, root);
+
+  await findByRole(root, "heading", { name: "旅行" });
+  fireEvent.click(getByRole(root, "button", { name: "移動先のメニュー" }));
+  fireEvent.click(await findByRole(root, "link", { name: "すべてのノートを見る" }));
+  await findByRole(root, "heading", { name: "ノート" });
+  expect(location.pathname).toBe("/n");
+  expect((await findByRole(root, "link", { name: /旅行/ })).getAttribute("aria-current")).toBe(
+    "page",
+  );
+
+  fireEvent.click(await findByRole(root, "button", { name: "旅行の操作" }));
+  fireEvent.click(await findByRole(root, "menuitem", { name: /ノートを削除/ }));
+  const dialog = await findByRole(document.body, "dialog", { name: "「旅行」を削除しますか？" });
+  const input = getByRole(dialog, "textbox") as HTMLInputElement;
+  input.value = "旅行";
+  flushSync(() => fireEvent.input(input));
+  fireEvent.click(getByRole(dialog, "button", { name: "削除する" }));
+
+  await waitFor(() => expect(location.pathname).toBe("/notes"));
+  await findByRole(root, "heading", { name: "日記" });
+});
+
+it("shares a note chosen from the list of all notes", async () => {
+  stubApi([ownNote("n1", "日記", true), ownNote("n2", "旅行")]);
+  router.navigate("/n");
+  const root = document.createElement("div");
+  document.body.append(root);
+  render(<App />, root);
+
+  await findByRole(root, "heading", { name: "ノート" });
+  fireEvent.click(await findByRole(root, "button", { name: "旅行の操作" }));
+  fireEvent.click(await findByRole(root, "menuitem", { name: "共有" }));
+  await findByRole(document.body, "dialog", { name: "「旅行」を共有" });
 });

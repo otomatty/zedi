@@ -95,6 +95,7 @@ describe("notes and members", () => {
           visibility: "private",
           pageCount: 0,
           isDefault: true,
+          color: null,
           ownerName: owner.name,
         },
         {
@@ -104,6 +105,7 @@ describe("notes and members", () => {
           visibility: "private",
           pageCount: 0,
           isDefault: false,
+          color: null,
           ownerName: owner.name,
         },
         {
@@ -113,6 +115,7 @@ describe("notes and members", () => {
           visibility: "public",
           pageCount: 0,
           isDefault: false,
+          color: null,
           ownerName: owner.name,
         },
         {
@@ -122,6 +125,7 @@ describe("notes and members", () => {
           visibility: "private",
           pageCount: 1,
           isDefault: false,
+          color: null,
           ownerName: sharer.name,
         },
         {
@@ -131,6 +135,7 @@ describe("notes and members", () => {
           visibility: "unlisted",
           pageCount: 0,
           isDefault: false,
+          color: null,
           ownerName: sharer.name,
         },
       ],
@@ -175,7 +180,7 @@ describe("notes and members", () => {
     const patch = { method: "PATCH", body: { role: "viewer" } };
     const remove = { method: "DELETE" };
     expect((await api(`${path}/${editor.id}`, editor.cookie, patch)).status).toBe(403);
-    expect((await api(`${path}/${editor.id}`, editor.cookie, remove)).status).toBe(403);
+    expect((await api(`${path}/${owner.id}`, editor.cookie, remove)).status).toBe(403);
     expect((await api(`${path}/${editor.id}`, outsider.cookie, patch)).status).toBe(404);
     expect((await api(`${path}/${editor.id}`, outsider.cookie, remove)).status).toBe(404);
     expect((await api(`${path}/${owner.id}`, owner.cookie, patch)).status).toBe(400);

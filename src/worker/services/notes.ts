@@ -15,6 +15,7 @@ interface NoteDetail {
   id: string;
   title: string;
   visibility: NoteVisibility;
+  color: number | null;
   role: NoteRole;
 }
 
@@ -26,7 +27,7 @@ export async function listNotes(
   const result = await db
     .prepare(
       `SELECT n.id, n.title, CASE WHEN n.owner_id = ?1 THEN 'owner' ELSE m.role END AS role,
-              n.visibility, n.page_count AS pageCount, n.is_default AS isDefault, u.name AS ownerName
+              n.visibility, n.color, n.page_count AS pageCount, n.is_default AS isDefault, u.name AS ownerName
        FROM notes n JOIN user u ON u.id = n.owner_id
        LEFT JOIN note_members m ON m.note_id = n.id AND m.user_id = ?1
        WHERE n.owner_id = ?1 OR m.user_id IS NOT NULL
@@ -87,21 +88,66 @@ export async function getNote(
 ): Promise<NoteDetail | null> {
   const access = await getNoteAccess(db, userId, noteId);
   if (!access) return null;
-  const { title, visibility, role } = access;
-  return { id: access.noteId, title, visibility, role };
+  const { title, visibility, color, role } = access;
+  return { id: access.noteId, title, visibility, color, role };
 }
 
-export async function setNoteVisibility(
+export async function createNote(
+  db: D1Database,
+  ownerId: string,
+  title: string,
+  color: number | null,
+): Promise<string> {
+  const id = crypto.randomUUID();
+  await db
+    .prepare(
+      "INSERT INTO notes (id, owner_id, title, color, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+    )
+    .bind(id, ownerId, title, color, Date.now())
+    .run();
+  return id;
+}
+
+export interface NoteChanges {
+  title?: string;
+  color?: number | null;
+  visibility?: NoteVisibility;
+}
+
+/** 渡された項目だけを変える。 */
+export async function updateNote(
   db: D1Database,
   ownerId: string,
   noteId: string,
-  visibility: NoteVisibility,
+  changes: NoteChanges,
 ): Promise<boolean> {
+  const columns = (["title", "color", "visibility"] as const).filter(
+    (column) => changes[column] !== undefined,
+  );
+  const assignments = columns.map((column, index) => `${column} = ?${index + 3}`).join(", ");
   const updated = await db
-    .prepare("UPDATE notes SET visibility = ?1 WHERE id = ?2 AND owner_id = ?3 RETURNING id")
-    .bind(visibility, noteId, ownerId)
+    .prepare(`UPDATE notes SET ${assignments} WHERE id = ?1 AND owner_id = ?2 RETURNING id`)
+    .bind(noteId, ownerId, ...columns.map((column) => changes[column]))
     .first<{ id: string }>();
   return updated !== null;
+}
+
+/** 既定のノートは消さない。中のページ・メンバー・リンク・タグは外部キーの cascade で消える。 */
+export async function deleteNote(
+  db: D1Database,
+  ownerId: string,
+  noteId: string,
+): Promise<"deleted" | "default" | "missing"> {
+  const deleted = await db
+    .prepare("DELETE FROM notes WHERE id = ?1 AND owner_id = ?2 AND is_default = 0 RETURNING id")
+    .bind(noteId, ownerId)
+    .first<{ id: string }>();
+  if (deleted) return "deleted";
+  const exists = await db
+    .prepare("SELECT 1 AS found FROM notes WHERE id = ?1 AND owner_id = ?2")
+    .bind(noteId, ownerId)
+    .first();
+  return exists ? "default" : "missing";
 }
 
 /** 部分ユニーク索引で 1 人 1 つに制限される。 */

@@ -4,6 +4,7 @@ import { signInReturnPath } from "./returnPath";
 describe("signInReturnPath", () => {
   it.each([
     ["/notes/abc", "", "/notes/abc"],
+    ["/n", "", "/n"],
     ["/n/note-1", "", "/n/note-1"],
     ["/notes", "?x=1", "/notes?x=1"],
     ["/notes/abc", "?a=1&b=2", "/notes/abc?a=1&b=2"],

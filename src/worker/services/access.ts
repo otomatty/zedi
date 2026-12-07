@@ -18,6 +18,7 @@ export interface NoteAccess {
   noteId: string;
   title: string;
   visibility: NoteVisibility;
+  color: number | null;
   role: NoteRole;
   pageCount: number;
 }
@@ -33,7 +34,7 @@ export function getNoteAccess(
   return firstWithCost<NoteAccess>(
     db
       .prepare(
-        `SELECT n.id AS noteId, n.title, n.visibility, n.page_count AS pageCount, ${singleUser.role} AS role
+        `SELECT n.id AS noteId, n.title, n.visibility, n.color, n.page_count AS pageCount, ${singleUser.role} AS role
        FROM notes n ${singleUser.join} WHERE n.id = ?2 AND ${singleUser.where}`,
       )
       .bind(userId, noteId),

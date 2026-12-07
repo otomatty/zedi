@@ -48,7 +48,7 @@ async function mount() {
   const onVisibilityChange = vi.fn();
   render(
     <ShareDialog
-      note={{ id: "n1", title: "旅", visibility: "private", role: "owner" }}
+      note={{ id: "n1", title: "旅", visibility: "private", color: null, role: "owner" }}
       homeHref="/n/n1"
       onClose={onClose}
       onVisibilityChange={onVisibilityChange}

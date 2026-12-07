@@ -40,6 +40,7 @@ export interface NoteSummary {
   visibility: NoteVisibility;
   pageCount: number;
   isDefault: boolean;
+  color: number | null;
   ownerName: string;
 }
 

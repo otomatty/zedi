@@ -71,6 +71,7 @@ describe("note visibility", () => {
     expect(await response.json()).toEqual({
       id: noteId,
       title: expect.any(String),
+      color: null,
       visibility: "private",
       role: "owner",
     });
@@ -90,6 +91,7 @@ describe("note visibility", () => {
       expect(await note.json()).toEqual({
         id: noteId,
         title: expect.any(String),
+        color: null,
         visibility,
         role: "viewer",
       });
