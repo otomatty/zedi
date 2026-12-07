@@ -251,8 +251,13 @@ function Shell({ me }: { me: Me }) {
   const noteRemoved = (removedId: string) => {
     if (removedId !== viewedNoteIdRef.current) return;
     const here = router.current();
+    // ページ画面は、そのページのノートが分かるときだけ。読み込み中は別ノートへ移った直後かもしれない
+    const pageNoteId =
+      here?.value === "editor"
+        ? queryClient.getQueryData<{ noteId?: string }>(["page", here.params.id])?.noteId
+        : undefined;
     const stillThere =
-      here?.value === "noteIndex" || here?.value === "editor" || here?.params.noteId === removedId;
+      here?.value === "noteIndex" || here?.params.noteId === removedId || pageNoteId === removedId;
     if (stillThere) router.navigate("/notes");
   };
 

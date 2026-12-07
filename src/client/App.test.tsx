@@ -207,13 +207,19 @@ async function freshApp() {
   return { Fresh, freshRouter };
 }
 
-async function deleteFromIndex(deleted: Promise<Response>) {
+async function deleteFromIndex(deleted: Promise<Response>, defaultNoteId = "n1") {
   const notes = [ownNote("n1", "日記", true), ownNote("n2", "旅行")];
   const requests = stubApi(notes);
   const base = requests.getMockImplementation();
-  requests.mockImplementation(async (url: string, init?: RequestInit) =>
-    init?.method === "DELETE" ? deleted : (base?.(url, init) as Promise<Response>),
-  );
+  requests.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url === "/api/me") {
+      return Response.json({
+        user: { id: "u1", name: "葵", email: "a@example.test" },
+        defaultNoteId,
+      });
+    }
+    return init?.method === "DELETE" ? deleted : (base?.(url, init) as Promise<Response>);
+  });
   const { Fresh, freshRouter } = await freshApp();
   freshRouter.navigate("/n/n2");
   const root = document.createElement("div");
@@ -247,6 +253,29 @@ it("does not pull the user back to the notes home when they navigated elsewhere 
   await waitFor(() => expect(listReads()).toBeGreaterThan(before));
   await findByRole(root, "heading", { name: "日記" });
   expect(location.pathname).toBe("/n/n1");
+  render(null, root);
+});
+
+it("does not leave a page that is still loading when the deletion of the viewed note finishes", async () => {
+  let finish: () => void = () => {};
+  const deleted = new Promise<Response>((resolve) => {
+    finish = () => resolve(new Response(null, { status: 204 }));
+  });
+  // 読み込み中のページは既定のノートで表示されるので、既定が消すノートだと表示中の記録が古いまま残る
+  const { root, requests, freshRouter } = await deleteFromIndex(deleted, "n2");
+  const base = requests.getMockImplementation();
+  requests.mockImplementation(async (url: string, init?: RequestInit) =>
+    url.startsWith("/api/pages/")
+      ? new Promise<Response>(() => {})
+      : (base?.(url, init) as Promise<Response>),
+  );
+  freshRouter.navigate("/notes/p1");
+  await waitFor(() => expect(location.pathname).toBe("/notes/p1"));
+  const listReads = () => requests.mock.calls.filter(([url]) => url === "/api/notes").length;
+  const before = listReads();
+  finish();
+  await waitFor(() => expect(listReads()).toBeGreaterThan(before));
+  expect(location.pathname).toBe("/notes/p1");
   render(null, root);
 });
 
