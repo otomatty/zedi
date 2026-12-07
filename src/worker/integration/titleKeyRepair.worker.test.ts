@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { normalizePageKey } from "../realtime/pageIndex";
 import {
   repairTitleKeyStatements,
+  collectTitleKeyCandidates,
+  type TitleKeyCandidate,
   titleKeyCandidatesSql,
-  type TitleKeyRow,
 } from "../db/titleKeyRepair";
 import { api, me, signIn, uniqueEmail } from "./helpers";
 
@@ -18,9 +19,16 @@ async function pageIn(cookie: string, noteId: string, title: string) {
 const asMigration0006 = (id: string) =>
   env.DB.prepare("UPDATE pages SET title_key = lower(trim(title)) WHERE id = ?").bind(id).run();
 
+async function readPage(afterSeq: number, limit: number) {
+  const { results } = await env.DB.prepare(
+    titleKeyCandidatesSql(afterSeq, limit),
+  ).all<TitleKeyCandidate>();
+  return results;
+}
+
 async function candidates(ids: string[]) {
-  const { results } = await env.DB.prepare(titleKeyCandidatesSql).all<TitleKeyRow>();
-  return results.filter(({ id }) => ids.includes(id));
+  const rows = await collectTitleKeyCandidates(readPage, 500);
+  return rows.filter(({ id }) => ids.includes(id));
 }
 
 async function repair(ids: string[]) {
@@ -106,5 +114,29 @@ describe("repairing title_key written by migration 0006", () => {
     await asMigration0006(id);
     expect(await repair([id])).toBe(1);
     expect(await titleKey(id)).toBe(normalizePageKey("Ａ\u0000B\u0001"));
+  });
+
+  it("reads more candidates than one page holds exactly once each, then an empty page", async () => {
+    const cookie = await signIn(uniqueEmail("repair-pages"));
+    const { defaultNoteId: noteId } = await me(cookie);
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const id = await pageIn(cookie, noteId, `Ｐ${i}`);
+      await asMigration0006(id);
+      ids.push(id);
+    }
+    const seen: string[] = [];
+    let afterSeq = 0;
+    for (let guard = 0; guard < 1000; guard++) {
+      const page = await readPage(afterSeq, 2);
+      if (page.length === 0) break;
+      expect(page.length).toBeLessThanOrEqual(2);
+      for (const r of page) expect(r.seq).toBeGreaterThan(afterSeq);
+      seen.push(...page.map(({ id }) => id));
+      afterSeq = (page[page.length - 1] as TitleKeyCandidate).seq;
+    }
+    expect(seen.filter((id) => ids.includes(id))).toEqual(ids);
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(await readPage(afterSeq, 2)).toEqual([]);
   });
 });

@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  collectTitleKeyCandidates,
   repairTitleKeyStatements,
   titleKeyCandidatesSql,
 } from "../src/worker/db/titleKeyRepair.ts";
@@ -45,13 +46,21 @@ const d1 = (args, stdio) =>
   execFileSync("bunx", ["wrangler", "d1", "execute", "DB", ...target, ...args], {
     cwd: root,
     encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
     stdio,
   });
 
-const [result] = JSON.parse(
-  d1(["--json", "--command", titleKeyCandidatesSql], ["ignore", "pipe", "inherit"]),
-);
-const rows = result?.results ?? [];
+// 1 回で全件を読むと wrangler の出力が maxBuffer を超えるので、seq で区切って読む。
+const PAGE_SIZE = 500;
+const rows = await collectTitleKeyCandidates((afterSeq, limit) => {
+  const [result] = JSON.parse(
+    d1(
+      ["--json", "--command", titleKeyCandidatesSql(afterSeq, limit)],
+      ["ignore", "pipe", "inherit"],
+    ),
+  );
+  return result?.results ?? [];
+}, PAGE_SIZE);
 const statements = repairTitleKeyStatements(rows, normalizePageKey);
 console.log(
   `${rows.length} pages read (${values.remote ? "remote" : "local"} D1), ${statements.length} to repair.`,
