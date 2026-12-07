@@ -1,13 +1,3 @@
-/**
- * Tests for {@link useGeneralSettings}.
- * {@link useGeneralSettings} のテスト。
- *
- * Issue #743: cover load/save lifecycle, theme/locale sync, font-size clamping,
- * and error handling on persistence failures.
- * Issue #743: 読み込み/保存ライフサイクル、テーマ/言語同期、フォントサイズの clamp、
- * 永続化失敗時のエラーハンドリングを検証する。
- */
-
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 

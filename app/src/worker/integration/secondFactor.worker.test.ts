@@ -24,14 +24,12 @@ const status = async (jar: CookieJar) => {
   return { code: res.status, body: res.ok ? await res.json() : null };
 };
 
-/** Starts enrollment and returns the authenticator app's secret and the recovery codes. */
 async function enroll(jar: CookieJar): Promise<{ secret: string; recoveryCodes: string[] }> {
   const res = await postSecondFactor("/totp/enrollment", jar);
   expect(res.status).toBe(200);
   return (await res.json()) as { secret: string; recoveryCodes: string[] };
 }
 
-/** Starts enrollment and returns the authenticator app's secret. */
 const startEnrollment = async (jar: CookieJar) => (await enroll(jar)).secret;
 
 const nowCode = (secret: string) => totpCode(secret, totpStep(Date.now()));

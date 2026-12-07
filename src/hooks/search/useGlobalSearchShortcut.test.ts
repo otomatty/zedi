@@ -2,13 +2,6 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useGlobalSearchShortcut } from "@/hooks/search/useGlobalSearchShortcut";
 
-/**
- * `KeyboardEvent` を dispatch するヘルパー。`cancelable: true` を必ず付け、
- * `preventDefault` がフラグに反映されるようにする。
- *
- * Dispatch helper that always sets `cancelable: true` so `preventDefault`
- * reflects on the returned event.
- */
 function dispatchKeyDown(init: KeyboardEventInit & { key: string }): KeyboardEvent {
   const event = new KeyboardEvent("keydown", {
     bubbles: true,

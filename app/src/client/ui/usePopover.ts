@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, useState, type RefObject } from "hono/jsx/dom"
 
 const openPopovers = new WeakMap<Document, () => void>();
 
-/** Handles dismissal for header popovers. / ヘッダーのポップオーバーの開閉を扱う。 */
 export function usePopover(defaultOpen = false): {
   open: boolean;
   rootRef: RefObject<HTMLDivElement | null>;

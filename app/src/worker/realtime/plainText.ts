@@ -34,21 +34,13 @@ function collectBlocks(nodes: readonly unknown[], out: string[]): void {
   }
 }
 
-/**
- * Plain text of a Tiptap/y-prosemirror document: one line per text block, marks dropped,
- * WikiLinks rendered as `[[title]]`. Used to keep D1's search index in sync.
- * Tiptap 文書のプレーンテキスト（ブロックごとに 1 行）。D1 の検索索引の更新に使う。
- */
+/** ブロックごとに 1 行、マークは捨て、WikiLink は `[[title]]` にする。 */
 export function extractPlainText(doc: Y.Doc, field = "default"): string {
   const blocks: string[] = [];
   collectBlocks(doc.getXmlFragment(field).toArray(), blocks);
   return blocks.filter((b) => b.trim() !== "").join("\n");
 }
 
-/**
- * Single-line preview: whitespace collapsed, truncated to `max` characters with an ellipsis.
- * 1 行プレビュー。空白を詰め、`max` 文字を超えたら省略記号で切る。
- */
 export function toPreview(text: string, max = 120): string {
   const collapsed = text.replace(/\s+/gu, " ").trim();
   const chars = [...collapsed];

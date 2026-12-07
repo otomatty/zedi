@@ -12,7 +12,6 @@ function attach() {
 
 afterEach(() => document.body.replaceChildren());
 
-/** Explicit field labeling and native input. / 入力欄とラベルの関連付けとネイティブ入力。 */
 describe("TextField", () => {
   it("connects the label to its input and reports typed input", () => {
     const container = attach();

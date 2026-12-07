@@ -65,12 +65,7 @@ async function hasPass(request: Request, secret: string, now: number): Promise<b
   return passphrase !== null && (await matchesPassphrase(passphrase, secret));
 }
 
-/**
- * Authenticate staging requests before calling the app or serving static assets.
- * アプリの呼び出しや静的ファイルの配信に先立って、ステージングのリクエストを認証する。
- *
- * @param now - Current UNIX time in seconds. / 現在の UNIX 時刻（秒）。
- */
+/** `now` は UNIX 秒。 */
 export async function withStagingGate(
   request: Request,
   env: Pick<Env, "STAGING_GATE" | "STAGING_GATE_SECRET"> & { ASSETS?: Pick<Fetcher, "fetch"> },

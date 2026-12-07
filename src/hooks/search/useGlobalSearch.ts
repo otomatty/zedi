@@ -16,25 +16,7 @@ import type { SearchPageResultRow, SearchResultRow } from "@/lib/api/types";
 
 type SharedResultRow = SearchResultRow;
 
-/**
- * Issue #718 Phase 5-4 の dedup 契約を一箇所に集約するヘルパー。
- *
- * `scope=shared` レスポンス (`server/api/src/routes/search.ts`) には、呼び出し元の
- * デフォルトノート配下のページ（IDB が保持し `useSearchPages` でも出る）と、
- * 参加ノートのページの両方が混ざる。ここでは「`useSearchPages` で既に出ている
- * page id」を集合で受け取り、それと一致する shared 行だけを落とす。`note_id`
- * では判定しない（呼び出し元のデフォルトノート ID をこのヘルパーは知らない）。
- *
- * Centralizes the Phase 5-4 dedup contract. `scope=shared` returns both pages
- * under the caller's default note (also surfaced by the IDB-backed
- * `useSearchPages`) and pages from notes the caller participates in. We dedup
- * against the local page id set instead of `note_id` — this helper has no
- * knowledge of the caller's default note id.
- *
- * @param rows - shared 検索 API のレスポンス行 / Rows from the shared search API.
- * @param personalIds - `useSearchPages` (IDB) で既に出ている page id の集合 /
- *   Set of page ids already present in personal search results.
- */
+/** note_id ではなく、useSearchPages で既に出ている page id の集合で dedup する(デフォルトノート ID を知らないため)。 */
 export function dedupSharedRowsAgainstPersonal<T extends SearchResultRow>(
   rows: readonly T[],
   personalIds: ReadonlySet<string>,
@@ -42,9 +24,6 @@ export function dedupSharedRowsAgainstPersonal<T extends SearchResultRow>(
   return rows.filter((r) => !personalIds.has(r.id));
 }
 
-/**
- *
- */
 export interface SearchResult {
   page: Page;
   matchedText: string;
@@ -53,44 +32,21 @@ export interface SearchResult {
   score: number;
 }
 
-/**
- * 共通のグローバル検索結果フィールド。
- * Common fields shared across kinds.
- */
 interface GlobalSearchResultBase {
   title: string;
   highlightedText: string;
   matchType: MatchType;
 }
 
-/**
- * 通常のページ結果（個人ページ / ノートネイティブ）。Issue #864 までの既存形。
- * Page-kind result (personal or note-native) — the historical shape.
- */
 export interface GlobalSearchPageResultItem extends GlobalSearchResultBase {
   kind: "page";
   pageId: string;
-  /**
-   * 所属ノート ID。`/notes/:noteId/:pageId` の遷移先に使う（Issue #889 Phase 3
-   * で `/pages/:id` を廃止）。Issue #1020 以降は常に非 null。
-   *
-   * Owning note id; builds the `/notes/:noteId/:pageId` target (Issue #889
-   * Phase 3 retired `/pages/:id`). Always non-null since issue #1020.
-   */
   noteId: string;
   sourceUrl?: string;
 }
 
-/**
- * 統一されたグローバル検索結果アイテム（discriminated union）。
- * Unified discriminated union for global search results.
- */
 export type GlobalSearchResultItem = GlobalSearchPageResultItem;
 
-/**
- * Search pages by query with multiple keyword support
- * Exported for testing
- */
 export function searchPages(pages: Page[], query: string): SearchResult[] {
   if (!query.trim()) return [];
 
@@ -131,30 +87,7 @@ export function searchPages(pages: Page[], query: string): SearchResult[] {
     .slice(0, 10);
 }
 
-/**
- * 個人ページ (IDB) と shared 検索結果 (API) を統合してグローバル検索結果に
- * 整形する pure 関数。`useGlobalSearch` がメモ化して呼ぶが、振る舞いを
- * 単独でテストできるようエクスポートする (Issue #718 Phase 5-4)。
- *
- * Pure helper that fuses personal-IDB results and the shared API response
- * into the unified `GlobalSearchResultItem` list rendered in the search UI.
- * Exported so the dedup behavior can be tested without spinning up React
- * Query (Issue #718 Phase 5-4).
- *
- * **Dedup contract**: dedup is by `pageId` against the local (IDB) result id
- * set — see {@link dedupSharedRowsAgainstPersonal}.
- *
- * **重複排除の契約**: dedup は `pageId` 一致でのみ行う
- * ({@link dedupSharedRowsAgainstPersonal})。
- *
- * Issue #864: shared 結果には `kind="pdf_highlight"` 行も混ざる。dedup は
- * `kind="page"` のみに作用し、ハイライトはスコア順序を保ったまま末尾に並ぶ。
- *
- * Issue #864: shared results now also include `kind="pdf_highlight"` rows.
- * The dedup pass leaves them alone (they aren't represented in IDB) and they
- * sort into the final list by score, which places them after title/content
- * page matches by design.
- */
+/** dedup は kind="page" のみに作用する。pdf_highlight 行は IDB に無いため落とさず、スコア順で末尾に並ぶ(issue #864)。 */
 export function buildGlobalSearchResults(
   personalPages: Page[],
   sharedRows: SharedResultRow[],
@@ -221,13 +154,6 @@ export function buildGlobalSearchResults(
     .map(({ score: _s, ...item }) => item);
 }
 
-/**
- * Hook for global search functionality (C3-8: personal + shared merged).
- *
- * - Personal: StorageAdapter.searchPages via useSearchPages().
- * - Shared: apiClient.searchSharedNotes via useSearchSharedNotes().
- * - Merge / dedup is delegated to {@link buildGlobalSearchResults}.
- */
 export function useGlobalSearch() {
   const [query, setQuery] = useState("");
 

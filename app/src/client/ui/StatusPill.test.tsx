@@ -4,7 +4,6 @@ import { render } from "hono/jsx/dom";
 import { describe, expect, it } from "vitest";
 import { StatusPill } from "./StatusPill";
 
-/** Localized states and a caller-provided status label. / 各状態のラベルと呼び出し元の上書き。 */
 describe("StatusPill", () => {
   it.each([
     ["synced", "同期済み"],

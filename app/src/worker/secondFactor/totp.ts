@@ -1,43 +1,30 @@
 import { base32 } from "@better-auth/utils/base32";
 import { createOTP } from "@better-auth/utils/otp";
 
-/**
- * TOTP for authenticator apps (RFC 6238 with the common defaults: SHA-1, 6 digits, 30 s).
- * HOTP itself comes from `@better-auth/utils`; this module adds the step window and reports
- * which step matched, so a caller can refuse a code that was already used.
- * 認証アプリの TOTP。どのステップで一致したかを返し、使用済みのコードを拒めるようにする。
- */
+/** RFC 6238 の一般的な既定値(SHA-1、6 桁、30 秒)。どのステップで一致したかを返し、使用済みのコードを拒めるようにする。 */
 
 const PERIOD_MS = 30_000;
 const DIGITS = 6;
-/** Steps accepted either side of the current one, for clock drift. */
+/** 時計のずれのため、前後 1 ステップまで受け付ける。 */
 const WINDOW = 1;
 
-/** The 30-second step that contains `nowMs`. */
 export const totpStep = (nowMs: number): number => Math.floor(nowMs / PERIOD_MS);
 
-/** A new secret: 160 random bits as unpadded Base32 (what authenticator apps expect). */
 export function generateTotpSecret(): string {
   return base32.encode(crypto.getRandomValues(new Uint8Array(20)), { padding: false });
 }
 
-/** The code for `step`. */
 export function totpCode(secret: string, step: number): Promise<string> {
   return createOTP(base32.decode(secret), { digits: DIGITS }).hotp(step);
 }
 
-/** Constant-time comparison of two equal-length digit strings. */
 function sameCode(a: string, b: string): boolean {
   let difference = a.length ^ b.length;
   for (let i = 0; i < b.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return difference === 0;
 }
 
-/**
- * Returns the step `code` belongs to (the current step or one either side), or null.
- * Spaces are ignored; anything other than six ASCII digits is rejected.
- * コードが一致したステップ（現在とその前後）を返す。一致しなければ null。
- */
+/** 空白は無視し、ASCII の 6 桁以外は拒む。 */
 export async function matchTotp(
   secret: string,
   code: string,
@@ -53,7 +40,6 @@ export async function matchTotp(
   return matched;
 }
 
-/** The `otpauth://` URI that authenticator apps read from a QR code. */
 export function totpUri({
   secret,
   account,

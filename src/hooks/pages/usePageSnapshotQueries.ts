@@ -1,16 +1,9 @@
-/**
- * ページスナップショット（バージョン履歴）用の React Query フック
- * React Query hooks for page snapshots (version history)
- */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createApiClient } from "@/lib/api";
 import type { PageSnapshot, PageSnapshotDetail } from "@/types/pageSnapshot";
 import type { SnapshotListItem } from "@/lib/api/types";
 
-export /**
- *
- */
-const snapshotKeys = {
+export const snapshotKeys = {
   all: ["pageSnapshots"] as const,
   lists: () => [...snapshotKeys.all, "list"] as const,
   list: (pageId: string) => [...snapshotKeys.lists(), pageId] as const,
@@ -19,10 +12,6 @@ const snapshotKeys = {
     [...snapshotKeys.details(), pageId, snapshotId] as const,
 };
 
-/**
- * API レスポンスをフロント型に変換する
- * Convert API response to frontend type
- */
 function apiSnapshotToSnapshot(item: SnapshotListItem): PageSnapshot {
   return {
     id: item.id,
@@ -35,10 +24,6 @@ function apiSnapshotToSnapshot(item: SnapshotListItem): PageSnapshot {
   };
 }
 
-/**
- * スナップショット一覧を取得する
- * Fetch the list of snapshots for a page
- */
 export function usePageSnapshots(pageId: string) {
   const api = createApiClient();
   return useQuery({
@@ -51,10 +36,6 @@ export function usePageSnapshots(pageId: string) {
   });
 }
 
-/**
- * スナップショット詳細（Y.Doc 含む）を取得する
- * Fetch snapshot detail with Y.Doc state
- */
 export function usePageSnapshot(pageId: string, snapshotId: string | null) {
   const api = createApiClient();
   return useQuery({
@@ -77,10 +58,6 @@ export function usePageSnapshot(pageId: string, snapshotId: string | null) {
   });
 }
 
-/**
- * スナップショットを復元する（新バージョンとして）
- * Restore a snapshot as a new version
- */
 export function useRestorePageSnapshot(pageId: string) {
   const api = createApiClient();
   const queryClient = useQueryClient();

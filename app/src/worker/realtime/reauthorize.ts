@@ -1,6 +1,6 @@
 import type { NoteRole } from "../../shared/types";
 
-/** Time between permission checks. / アクセス権を再確認する間隔。 */
+/** ミリ秒。 */
 export const REAUTHORIZE_INTERVAL_MS = 30_000;
 
 interface RoomConnection {
@@ -14,10 +14,6 @@ interface ReauthorizationPlan {
   setReadOnly: { id: string; readOnly: boolean }[];
 }
 
-/**
- * Plans socket closures and write permission changes in connection order.
- * 切断する接続と書き込み権限を更新する接続を、入力の順に決める。
- */
 export function planReauthorization(
   connections: readonly RoomConnection[],
   roles: ReadonlyMap<string, NoteRole>,

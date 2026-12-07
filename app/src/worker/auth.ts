@@ -6,18 +6,14 @@ import * as schema from "./db/schema";
 import type { Env } from "./env";
 import { createDefaultNote } from "./services/notes";
 
-/** Provider id of the test IdP; its callback is `/api/auth/callback/test-idp`. */
 export const TEST_IDP_PROVIDER = "test-idp";
 
-/** Host used for calls over the TEST_IDP service binding (the binding ignores it). */
+/** TEST_IDP バインディング経由の呼び出しに使うホスト(バインディングは無視する)。 */
 const TEST_IDP_INTERNAL = "https://test-idp.internal";
 
 /**
- * The test IdP (`src/testIdp`) as a Better Auth provider. The browser goes to its sign-in page
- * through the app's `/test-idp/authorize` proxy; code exchange and user info go over the service
- * binding, so the IdP needs no public route. Only registered when the binding exists, which it
- * never does in production.
- * テスト用 IdP を Better Auth のプロバイダーにする。TEST_IDP バインディングがあるときだけ登録する（本番にはない）。
+ * TEST_IDP バインディングがあるときだけ登録する(本番にはない)。ブラウザは `/test-idp/authorize` の
+ * プロキシ経由、コード交換とユーザー情報はサービスバインディング経由で、公開ルートは要らない。
  */
 function testIdpProvider(idp: Fetcher, baseURL: string) {
   return genericOAuth({
@@ -110,29 +106,19 @@ function createAuth(env: Env, baseURL: string) {
   });
 }
 
-/**
- * The app's public origin: `BETTER_AUTH_URL` when set, else the request's origin (development
- * on any local port). Passkeys are bound to its host name.
- * アプリの公開オリジン。パスキーはこのホスト名に結び付く。
- */
+/** `BETTER_AUTH_URL`、なければリクエストのオリジン(開発では任意のローカルポート)。パスキーはこのホスト名に結び付く。 */
 export const appOrigin = (env: Pick<Env, "BETTER_AUTH_URL">, requestUrl: string): string =>
   env.BETTER_AUTH_URL ?? new URL(requestUrl).origin;
 
-/** Whether Google sign-in has credentials. */
 export const googleConfigured = (
   env: Pick<Env, "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET">,
 ): boolean => Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 
-/** The Better Auth instance type used by the app. */
 export type Auth = ReturnType<typeof createAuth>;
 
 const cache = new Map<string, Auth>();
 
-/**
- * Returns a Better Auth instance for this isolate (one per origin and provider set; in development
- * the origin follows the request so any local port works).
- * この isolate 用の Better Auth インスタンスを返す（オリジンとプロバイダーの組ごとに 1 つ）。
- */
+/** オリジンとプロバイダーの組ごとに 1 つ。開発ではオリジンがリクエストに従うため、任意のローカルポートで動く。 */
 export function getAuth(env: Env, requestUrl: string): Auth {
   if (!env.BETTER_AUTH_SECRET) throw new Error("BETTER_AUTH_SECRET is not set");
   const baseURL = appOrigin(env, requestUrl);

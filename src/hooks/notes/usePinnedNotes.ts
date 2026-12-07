@@ -9,19 +9,10 @@ import {
   writePinnedNoteIds,
 } from "@/lib/notePinnedStorage";
 
-/**
- * Options for {@link usePinnedNotes}.
- * {@link usePinnedNotes} のオプション。
- */
 export interface UsePinnedNotesOptions {
-  /** Resolved default note id; removed from persisted user pins when known. / 既定ノート ID（判明後はユーザーピンから除去） */
   defaultNoteId?: string | null;
 }
 
-/**
- * User-pinned note ids persisted in localStorage.
- * localStorage に保存するノートのピン留め状態。
- */
 export function usePinnedNotes(options: UsePinnedNotesOptions = {}): {
   pinnedIds: string[];
   isPinned: (noteId: string) => boolean;

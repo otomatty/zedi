@@ -132,7 +132,6 @@ function sendText(socket: WebSocket, text: string) {
   doc.destroy();
 }
 
-/** Refreshes permissions on open connections. / 接続中の権限を再確認する。 */
 describe("realtime permission refresh", () => {
   it("schedules an alarm, closes a revoked reader, and stops polling an empty room", async () => {
     const owner = await signIn(uniqueEmail("refresh-owner"));
@@ -202,7 +201,6 @@ describe("realtime permission refresh", () => {
   });
 });
 
-/** Revokes legacy sockets. / 旧形式の接続を失効させる。 */
 describe("legacy realtime connections", () => {
   async function setLegacyState(stub: DurableObjectStub<PageRoom>) {
     await runInDurableObject(stub, async (room, state) => {

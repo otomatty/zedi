@@ -2,24 +2,15 @@ import { Hono, type Context } from "hono";
 import { html } from "hono/html";
 import { sha256Base64Url, signToken, verifyToken } from "./signedToken";
 
-/**
- * Settings for the test IdP. It only ever mints identities for `emailDomain` and asks for
- * `password` on its sign-in form.
- * テスト用 IdP の設定。`emailDomain` のアドレスしか発行せず、サインイン画面で `password` を求める。
- */
 export interface TestIdpOptions {
-  /** HMAC key for authorization codes and access tokens. */
   secret: string;
-  /** Required on the sign-in form. */
   password: string;
-  /** Only `<local>@<emailDomain>` addresses can sign in. */
+  /** `<local>@<emailDomain>` のアドレスしかサインインできない。 */
   emailDomain: string;
-  /** The single client allowed to use this IdP. */
   clientId: string;
   now?: () => number;
 }
 
-/** The app's Better Auth callback path for this provider. */
 export const CALLBACK_PATH = "/api/auth/callback/test-idp";
 
 const CODE_TTL_MS = 60_000;
@@ -31,12 +22,7 @@ interface AuthorizeRequest {
   codeChallenge: string;
 }
 
-/**
- * Validates the authorization request. The redirect must go back to the app's callback on the
- * same origin the request arrived on (the app proxies `/test-idp/authorize`), so a code can only
- * be sent to the app that asked for it.
- * 認可リクエストを検証する。戻り先は、リクエストが届いたのと同じオリジンのコールバックに限る。
- */
+/** 戻り先は、リクエストが届いたのと同じオリジンのコールバックに限る(コードを依頼元のアプリにだけ送るため)。 */
 function readAuthorizeRequest(c: Context, clientId: string): AuthorizeRequest | null {
   const q = (name: string) => c.req.query(name) ?? "";
   if (q("response_type") !== "code" || q("client_id") !== clientId) return null;
@@ -93,11 +79,7 @@ function unexpired(payload: Record<string, unknown>, now: number): boolean {
   return typeof payload.exp === "number" && payload.exp > now;
 }
 
-/**
- * A minimal OAuth 2.0 provider that stands in for Google in local runs, tests, Previews and
- * staging. It is never deployed to production.
- * ローカル・試験・Preview・staging で Google の代わりをする最小の OAuth プロバイダー。本番には置かない。
- */
+/** ローカル・試験・Preview・staging で Google の代わりをする。本番には置かない。 */
 export function createTestIdp(options: TestIdpOptions): Hono {
   const now = options.now ?? Date.now;
   const app = new Hono();

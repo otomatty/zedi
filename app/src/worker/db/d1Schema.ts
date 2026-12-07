@@ -7,13 +7,9 @@ import {
   type TableShape,
 } from "./schemaParity";
 
-/**
- * FTS5 virtual table present only in SQL, so schema comparison skips it. Shadow tables start with `pages_fts_`.
- * FTS5 の仮想表は SQL にだけあり Drizzle に無いので比較から外す。影の表は `pages_fts_` で始まる。
- */
+/** FTS5 の仮想表は SQL にだけあるので比較から外す。影の表は `pages_fts_` で始まる。 */
 export const PAGES_FTS_TABLE = "pages_fts";
 
-/** D1 migration bookkeeping. It is not an application table. */
 const D1_MIGRATIONS_TABLE = "d1_migrations";
 
 interface TableInfoRow {
@@ -46,10 +42,6 @@ interface ForeignKeyRow {
   on_delete: string;
 }
 
-/**
- * Reads applied D1 tables into the same shape as `describeDrizzleSchema`.
- * 適用済みの D1 の表を、`describeDrizzleSchema` と同じ形で読む。
- */
 export async function readD1Schema(db: D1Database): Promise<SchemaShape> {
   const master = await queryAll<{ name: string; sql: string | null }>(
     db,
@@ -63,10 +55,7 @@ export async function readD1Schema(db: D1Database): Promise<SchemaShape> {
   return tables.sort((left, right) => left.name.localeCompare(right.name));
 }
 
-/**
- * Skips SQLite, D1, and FTS shadow tables. Any other SQL-only table stays visible as a difference.
- * SQLite・D1・FTS の影の表を外す。それ以外で SQL にしか無い表は差分として残す。
- */
+/** ここで外すもの以外で SQL にしか無い表は、差分として残す。 */
 function isSkippedTable(name: string): boolean {
   return (
     name.startsWith("sqlite_") ||

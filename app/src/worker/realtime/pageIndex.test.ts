@@ -14,7 +14,6 @@ function buildDoc(...children: Y.XmlElement[]): Y.Doc {
   return doc;
 }
 
-/** Extracts searchable metadata from Yjs documents. / Yjs 文書から検索用メタデータを取り出す。 */
 describe("extractPageIndex", () => {
   it("returns empty metadata for an empty document", () => {
     expect(extractPageIndex(new Y.Doc())).toEqual({ links: [], tags: [], thumbnailUrl: null });

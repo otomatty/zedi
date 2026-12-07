@@ -10,12 +10,7 @@ import { openOffer, sealOffer } from "./recoveryOffer";
 import { recentlyVerified } from "./state";
 import * as store from "./store";
 
-/**
- * The settings page's view of the second factor: list the methods, remove one (never the
- * last), and switch to new recovery codes. Changes need a second step within the last five
- * minutes; the user can pass it again from the page (the verify endpoints renew it).
- * 確認方法の一覧・削除（最後の 1 つは消せない）・復旧用コードの作り直し。変更には 5 分以内の 2 段階目が要る。
- */
+/** 最後の 1 つは消せない。変更には 5 分以内の 2 段階目が要る(確認用の API が期限を延ばす)。 */
 export function manageRoutes(): Hono<SecondFactorEnv> {
   const routes = new Hono<SecondFactorEnv>();
 

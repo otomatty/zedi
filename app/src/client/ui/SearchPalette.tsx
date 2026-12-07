@@ -4,13 +4,12 @@ import type { PageListItem } from "../../shared/types";
 import { useQuery } from "../lib/query";
 import { CommandPalette } from "./CommandPalette";
 
-/** Search results; `offline` marks a local match over pages this device has loaded. */
+/** offline は、この端末が読み込み済みのページへのローカル一致。 */
 export interface SearchResult {
   items: PageListItem[];
   offline: boolean;
 }
 
-/** Debounces a fast-changing value (palette input) before it hits the search API. */
 function useDebounced<T>(value: T, ms: number): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -20,11 +19,7 @@ function useDebounced<T>(value: T, ms: number): T {
   return debounced;
 }
 
-/**
- * ⌘K page search. It owns the query, so closing the palette (which unmounts it) forgets the
- * previous search and reopening starts empty.
- * ⌘K のページ検索。入力を自分で持つため、閉じると前回の検索を忘れ、開き直すと空から始まる。
- */
+/** 入力を自分で持つ。閉じるとアンマウントされ、前回の検索を忘れる。 */
 export function SearchPalette(props: {
   search(query: string): Promise<SearchResult>;
   online: boolean;
