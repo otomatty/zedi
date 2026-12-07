@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-/**
- * Builds the client and reports raw / gzip / brotli sizes, split into the initial load
- * (assets referenced by index.html) and lazily loaded chunks.
- * クライアントをビルドし、初期ロード分と遅延チャンクのサイズ（raw / gzip / brotli）を出す。
- */
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

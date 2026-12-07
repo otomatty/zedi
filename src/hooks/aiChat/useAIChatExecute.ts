@@ -22,10 +22,6 @@ import {
 export { executeRegenerateAssistant } from "@/hooks/aiChat/useAIChatExecuteRegenerate";
 export type { ExecuteRegenerateAssistantParams } from "@/hooks/aiChat/useAIChatExecuteRegenerate";
 
-/**
- * Parameters for {@link executeSendMessage}.
- * {@link executeSendMessage} に渡す引数。
- */
 export interface ExecuteSendMessageParams {
   content: string;
   messageRefs: ReferencedPage[];
@@ -38,14 +34,10 @@ export interface ExecuteSendMessageParams {
   abortControllerRef: MutableRefObject<AbortController | null>;
   treeRef: MutableRefObject<ChatTreeState>;
   setTree: Dispatch<SetStateAction<ChatTreeState>>;
-  /** 指定時はこのユーザーメッセージと同じ親に新しいユーザーを追加（編集ブランチ）。 */
+  // 指定時はこのユーザーメッセージと同じ親に新しいユーザーを追加する(編集ブランチ)。
   branchFromUserMessageId?: string;
 }
 
-/**
- * Sends a new user message (and streams assistant) on the active branch or as a sibling branch.
- * アクティブブランチ、または編集による兄弟ブランチにユーザーメッセージを送る。
- */
 export async function executeSendMessage(params: ExecuteSendMessageParams): Promise<void> {
   const {
     content,

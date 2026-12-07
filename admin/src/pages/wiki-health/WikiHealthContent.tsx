@@ -26,10 +26,6 @@ const ALL_RULES: LintRule[] = [
   "stale",
 ];
 
-/**
- * 重要度に対応する Badge バリアント。
- * Badge variant per severity.
- */
 function severityVariant(severity: string): "default" | "secondary" | "destructive" | "outline" {
   switch (severity) {
     case "error":
@@ -41,7 +37,6 @@ function severityVariant(severity: string): "default" | "secondary" | "destructi
   }
 }
 
-/** UI selector sentinel for "all rules" (no filter). */
 const ANY_RULE = "__any__";
 
 interface WikiHealthContentProps {
@@ -56,10 +51,6 @@ interface WikiHealthContentProps {
   onResolve: (id: string) => void;
 }
 
-/**
- * Wiki Health ダッシュボードのプレゼンテーション層。
- * Presentational component for the Wiki Health dashboard.
- */
 export function WikiHealthContent({
   findings,
   summary,
@@ -74,10 +65,6 @@ export function WikiHealthContent({
   const { t } = useTranslation();
   const filtered = ruleFilter ? findings.filter((f) => f.rule === ruleFilter) : findings;
 
-  /**
-   * detail オブジェクトからサマリ文字列を生成する。
-   * Creates a summary string from a detail object.
-   */
   const formatDetail = (detail: Record<string, unknown>): string => {
     if (typeof detail.suggestion === "string") return detail.suggestion;
     if (typeof detail.title === "string") return detail.title;

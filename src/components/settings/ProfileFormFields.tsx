@@ -5,34 +5,20 @@ import { Label } from "@zedi/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@zedi/ui";
 import { useTranslation } from "react-i18next";
 
-/**
- * Shared profile form fields (display name + avatar).
- * Used by Onboarding Step 1 and General settings profile card.
- * プロフィール入力フィールド（表示名・アバター）。オンボーディングと一般設定で共有。
- */
 export interface ProfileFormFieldsProps {
   displayName: string;
-  /** Avatar image URL to display (may be blob URL while editing). / アバター画像URL（編集中は blob URL のことがある）。 */
   avatarDisplayUrl: string;
-  /** Fallback display name for avatar initial (e.g. from IdP). / アバター頭文字用の表示名（IdP 由来など）。 */
   displayNameForAvatar?: string;
   onDisplayNameChange: (value: string) => void;
   onAvatarChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onAvatarRemove: () => void;
-  /** When true, show the "Remove avatar" button (user has set a custom avatar). / true のとき「アバターを削除」ボタンを表示。 */
   hasCustomAvatar: boolean;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
-  /** Optional error message below display name (e.g. "Display name is required"). / 表示名の下に出す任意のエラーメッセージ。 */
   displayNameError?: string;
-  /** Optional id prefix for inputs (e.g. "onboarding" for onboarding-displayName). / 入力要素の id プレフィックス（例: onboarding）。 */
   idPrefix?: string;
   disabled?: boolean;
 }
 
-/**
- * Profile form fields (display name and avatar). Shared by Onboarding and settings.
- * プロフィール入力（表示名・アバター）。オンボーディングと設定で共有。
- */
 export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
   displayName,
   avatarDisplayUrl,

@@ -11,7 +11,7 @@ import {
 import type { AIProviderType, AISettings, AIInteractionMode } from "@/types/ai";
 import { getInteractionMode } from "@/types/ai";
 
-/** Per-mode snapshot so switching modes does not lose provider/model/API key. / モード切替で値を失わないためのスナップショット */
+/** モード切替で provider/model/API キーを失わないためのモードごとのスナップショット。 */
 type ModeFieldsSnapshot = {
   provider: AIProviderType;
   model: string;
@@ -19,10 +19,6 @@ type ModeFieldsSnapshot = {
   apiKey: string;
 };
 
-/**
- * Builds persisted field updates for a mode switch and records per-mode snapshots.
- * モード切替用の更新オブジェクトを組み立て、モードごとのスナップショットを記録する。
- */
 function buildInteractionModeUpdates(
   settings: AISettings,
   newMode: AIInteractionMode,
@@ -78,10 +74,6 @@ function buildInteractionModeUpdates(
   }
 }
 
-/**
- * Custom hook for AI settings form state and actions.
- * AI設定フォームの状態とアクションを管理するカスタムフック。
- */
 export function useAISettingsForm() {
   const { t } = useTranslation();
   const {
@@ -172,10 +164,6 @@ export function useAISettingsForm() {
     [clearSavedIndicator, updateSettingsBase, scheduleSave],
   );
 
-  /**
-   * 利用モードを切り替える。モードごとのスナップショットで provider/model/API キーを復元する。
-   * Switches interaction mode and restores per-mode snapshots for provider/model/API key.
-   */
   const handleModeChange = useCallback(
     (newMode: AIInteractionMode) => {
       updateSettings(buildInteractionModeUpdates(settings, newMode, modeSnapshotsRef));

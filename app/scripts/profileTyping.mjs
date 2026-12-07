@@ -1,10 +1,5 @@
 #!/usr/bin/env node
-/**
- * Investigation tool: CPU-profiles typing into a large collaborative document and prints
- * where the main thread spends its time (self time by function). Build without minification
- * first so function names survive: `bunx vite build --minify false`.
- * 調査用: 大きな共同編集文書に入力する間の CPU プロファイルを取り、関数ごとの自己時間を出す。
- */
+// 関数名を残すため、先に `bunx vite build --minify false` でビルドしておく。
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { addSessionCookies, launchBrowser, signInViaApi, startWorker } from "./lib/harness.mjs";

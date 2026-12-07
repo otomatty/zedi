@@ -8,33 +8,12 @@ import {
   setOnboardingCache,
 } from "@/lib/onboardingState";
 
-/**
- * オンボーディング状況を表すクライアント側の表現。サーバー応答のうち
- * ルーティングとウェルカムページ遷移に必要な値のみを保持する。
- *
- * Client-side view of the onboarding state, storing just the values needed
- * for routing and welcome-page navigation.
- */
 export interface OnboardingStatus {
   hasCompletedSetupWizard: boolean;
   welcomePageId: string | null;
 }
 
-/**
- * Hook to manage onboarding state and actions.
- *
- * サーバー側 `user_onboarding_status` を真の情報源とし、localStorage の
- * キャッシュを即時表示用に利用する。キャッシュはユーザー ID で名前空間化して
- * 共用端末で別アカウントのフラグを継承しないようにする。アプリロード時には
- * status API で裏付けを取り、不整合があればキャッシュを修正する。ウェルカム
- * ページ生成のリトライはサーバー側 GET /api/onboarding/status 内で行われる。
- *
- * Server-side `user_onboarding_status` is authoritative; the local cache —
- * namespaced by user id to avoid leaking `hasCompletedSetupWizard` between
- * accounts on shared browsers — is used for synchronous routing. A background
- * fetch reconciles it on app load. Welcome page creation retry happens
- * server-side inside GET /api/onboarding/status.
- */
+// サーバー側 `user_onboarding_status` が正。localStorage キャッシュは即時のルーティング用で、共用端末で別アカウントのフラグを継承しないようユーザー ID で名前空間化する。
 export function useOnboarding() {
   const { isSignedIn, userId } = useAuth();
   const apiClient = useMemo(() => createApiClient(), []);
@@ -91,13 +70,6 @@ export function useOnboarding() {
     };
   }, [apiClient, isSignedIn, userId]);
 
-  /**
-   * ウィザード完了をサーバーと localStorage の両方に記録する。
-   * プロフィール・ロケール・ウェルカムページ生成を 1 回の API 呼び出しで処理する。
-   *
-   * Records wizard completion both on the server (profile + setup flag +
-   * welcome page generation in a single API call) and in the local cache.
-   */
   const completeSetupWizard = useCallback(
     async (input: { displayName: string; avatarUrl?: string | null; locale: "ja" | "en" }) => {
       const response = await apiClient.completeOnboarding({
@@ -113,10 +85,6 @@ export function useOnboarding() {
     [apiClient, userId],
   );
 
-  /**
-   * サインアウト時にローカルキャッシュを破棄するためのヘルパー。
-   * Helper to drop the local cache (e.g. on sign out).
-   */
   const resetLocalCache = useCallback(() => {
     clearOnboardingCache(userId);
     setCache({ hasCompletedSetupWizard: false });

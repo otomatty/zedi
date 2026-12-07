@@ -1,10 +1,3 @@
-/**
- * useConfirmDialogs のテスト。
- * - 各 dialog の request → confirm / cancel ライフサイクル
- * - getUserImpact の race 対策（requestId）/ guard against stale impact responses
- *
- * Tests for useConfirmDialogs.
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useConfirmDialogs } from "./useConfirmDialogs";

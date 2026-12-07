@@ -7,9 +7,6 @@ import {
   MermaidGeneratorResult,
 } from "@/lib/mermaidGenerator";
 
-/**
- *
- */
 export type MermaidGeneratorStatus = "idle" | "generating" | "completed" | "error";
 
 interface UseMermaidGeneratorReturn {
@@ -22,30 +19,12 @@ interface UseMermaidGeneratorReturn {
   checkAIConfigured: () => Promise<boolean>;
 }
 
-/**
- *
- */
 export function useMermaidGenerator(): UseMermaidGeneratorReturn {
-  /**
-   *
-   */
   const [status, setStatus] = useState<MermaidGeneratorStatus>("idle");
-  /**
-   *
-   */
   const [result, setResult] = useState<MermaidGeneratorResult | null>(null);
-  /**
-   *
-   */
   const [error, setError] = useState<Error | null>(null);
-  /**
-   *
-   */
   const [isAIConfigured, setIsAIConfigured] = useState<boolean | null>(null);
 
-  /**
-   *
-   */
   const checkAIConfigured = useCallback(async (): Promise<boolean> => {
     try {
       await getAISettingsOrThrow();
@@ -57,9 +36,6 @@ export function useMermaidGenerator(): UseMermaidGeneratorReturn {
     }
   }, []);
 
-  /**
-   *
-   */
   const generate = useCallback(async (text: string, diagramTypes: MermaidDiagramType[]) => {
     if (!text.trim()) {
       setError(new Error(i18n.t("errors.mermaidEmptyText")));
@@ -89,9 +65,6 @@ export function useMermaidGenerator(): UseMermaidGeneratorReturn {
         },
       });
     } catch (err) {
-      /**
-       *
-       */
       const error =
         err instanceof Error ? err : new Error(i18n.t("errors.mermaidGenerationFailed"));
       setError(error);
@@ -99,9 +72,6 @@ export function useMermaidGenerator(): UseMermaidGeneratorReturn {
     }
   }, []);
 
-  /**
-   *
-   */
   const reset = useCallback(() => {
     setStatus("idle");
     setResult(null);

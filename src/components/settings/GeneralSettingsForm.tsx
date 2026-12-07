@@ -15,10 +15,6 @@ import { AboutCard } from "@/components/settings/AboutCard";
 
 const PROFILE_SAVED_INDICATOR_MS = 3000;
 
-/**
- * General settings form (profile, display, language, data, about).
- * 一般設定フォーム（プロフィール・表示・言語・データ・About）。
- */
 export const GeneralSettingsForm: React.FC = () => {
   const {
     settings,

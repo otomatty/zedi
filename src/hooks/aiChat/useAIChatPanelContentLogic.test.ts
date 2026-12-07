@@ -1,16 +1,3 @@
-/**
- * Tests for {@link useAIChatPanelContentLogic}.
- * {@link useAIChatPanelContentLogic} のテスト。
- *
- * Issue #743: cover the composition contract — page-title derivation feeds
- * `useAIChat`, page conversations come from the `useAIChatConversations`
- * helper, lifecycle/handler params receive the right values, and the returned
- * object exposes both transcript state and handlers.
- * Issue #743: 構成上の契約を検証する — ページタイトル抽出が `useAIChat` に渡る、
- * `useAIChatConversations` ヘルパーから page conversations が取得される、ライフサイクルと
- * ハンドラに正しい値が渡る、戻り値にトランスクリプト状態とハンドラが揃う。
- */
-
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";

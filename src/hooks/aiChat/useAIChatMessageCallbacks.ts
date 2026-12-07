@@ -5,10 +5,6 @@ import { resolveReferencedPagesFromContent } from "@/lib/aiChat/aiChatActionHelp
 import { getActivePath, patchMessageInTree } from "@/lib/messageTree";
 import { executeRegenerateAssistant, executeSendMessage } from "@/hooks/aiChat/useAIChatExecute";
 
-/**
- * Inputs for {@link useAIChatMessageCallbacks} (refs and setters wired from {@link useAIChat}).
- * {@link useAIChatMessageCallbacks} の入力（{@link useAIChat} から渡す ref と setter）。
- */
 export type UseAIChatMessageCallbacksParams = {
   pageContext: PageContext | null;
   contextEnabled: boolean;
@@ -24,10 +20,6 @@ export type UseAIChatMessageCallbacksParams = {
   pendingBranchFromUserIdRef: RefObject<string | null>;
 };
 
-/**
- * Send, regenerate, stop, retry, and edit-and-resend for the AI chat tree.
- * AI チャットツリー向けの送信・再生成・停止・再試行・編集再送。
- */
 export function useAIChatMessageCallbacks({
   pageContext,
   contextEnabled,
@@ -152,10 +144,6 @@ export function useAIChatMessageCallbacks({
     }
   }, [tree.messageMap, tree.activeLeafId, regenerateResponse, sendMessage]);
 
-  /**
-   * Edit a user message and send as a sibling branch (previous branch kept in the map).
-   * ユーザーメッセージを編集し兄弟ブランチとして送信（以前のブランチはマップに保持）。
-   */
   const editAndResend = useCallback(
     async (messageId: string, newContent: string) => {
       const message = tree.messageMap[messageId];

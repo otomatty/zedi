@@ -3,13 +3,6 @@ import type { LintFindingItem, LintRule, LintRunSummaryItem } from "@/api/lint";
 import { getLintFindings, runLint, resolveLintFinding } from "@/api/lint";
 import { WikiHealthContent } from "./WikiHealthContent";
 
-/**
- * 管理画面の「Wiki Health」ページ。
- * Lint を実行して結果を一覧表示する。
- *
- * Admin "Wiki Health" page.
- * Runs lint and displays findings in a table.
- */
 export default function WikiHealth(): JSX.Element {
   const [findings, setFindings] = useState<LintFindingItem[]>([]);
   const [summary, setSummary] = useState<LintRunSummaryItem[] | null>(null);

@@ -5,16 +5,6 @@ import { useTranslation } from "react-i18next";
 import { useThumbnailImageGenerate } from "@/components/editor/TiptapEditor/useThumbnailImageGenerate";
 import type { PageActionComponentProps } from "../types";
 
-/**
- * 「AI で画像生成」アクションの詳細ビュー。マウント時に画像生成 API を自動で
- * 呼び出し、成功すれば `useThumbnailImageGenerate` 内で `ctx.insertThumbnail`
- * が叩かれた後にハブを閉じる。失敗時はエラーと再試行ボタンを表示する。
- *
- * Detail view for the "thumbnail.generate" action. Auto-fires generation on
- * mount; on success `useThumbnailImageGenerate` calls `ctx.insertThumbnail`
- * internally and this component then closes the hub. On failure it shows an
- * error and a retry button.
- */
 export const ThumbnailGenerateAction: React.FC<PageActionComponentProps> = ({ ctx, onClose }) => {
   const { t } = useTranslation();
   const trimmedTitle = ctx.pageTitle.trim();

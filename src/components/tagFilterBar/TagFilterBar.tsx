@@ -5,45 +5,20 @@ import { X } from "lucide-react";
 import type { SelectedTags, TagAggregationItem } from "@/types/tagFilter";
 import { TagChip } from "./TagChip";
 
-/**
- * {@link TagFilterBar} のプロパティ。
- * Props for {@link TagFilterBar}.
- */
 export interface TagFilterBarProps {
-  /**
-   * `useNoteTagAggregation` から取得したタグ集計。サーバ順 (page_count DESC)
-   * をそのまま表示する。
-   * Tag aggregation from `useNoteTagAggregation`, already ordered by count.
-   */
+  /** サーバ順 (page_count DESC) をそのまま表示する。 */
   items: TagAggregationItem[];
-  /**
-   * 「タグなし」ページ数。`> 0` のときに「タグなし」チップを表示する。
-   * Untagged page count; the chip is rendered only when this is `> 0`.
-   */
+  /** 0 より大きいときだけ「タグなし」チップを表示する。 */
   noneCount: number;
-  /** 現在のフィルタ状態 / Current filter selection. */
   selected: SelectedTags;
-  /** 選択変更コールバック / Called when the user changes the selection. */
   onChange: (next: SelectedTags) => void;
-  /** ローディング中フラグ。`true` のときはスケルトンを表示する。 */
   isLoading?: boolean;
-  /** 追加クラス名 / Optional className for the outer container. */
   className?: string;
 }
 
 const SKELETON_COUNT = 6;
 
-/**
- * `/notes/:noteId` のページ一覧上部に並ぶタグチップ列。
- *
- * - クリックで OR 追加 / 解除。
- * - 「タグなし」チップは他タグと排他選択 (どちらか一方のみ)。
- * - 1 件以上選択中のときは「すべてクリア」ボタンを表示する。
- *
- * Filter bar above the page list. Clicking a chip toggles the tag in the
- * OR list; the "untagged" chip is mutually exclusive with normal tags.
- * A clear-all button appears when any filter is active.
- */
+/** 「タグなし」チップは他タグと排他選択（どちらか一方のみ）。 */
 export const TagFilterBar: React.FC<TagFilterBarProps> = ({
   items,
   noneCount,

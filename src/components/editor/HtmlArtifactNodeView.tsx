@@ -9,16 +9,9 @@ import { wrapArtifactHtml } from "@/lib/htmlArtifact/wrapHtml";
 
 const DEFAULT_HEIGHT = 300;
 const MIN_HEIGHT = 80;
-/** Upper bound for iframe height from postMessage (avoids layout blow-ups). / postMessage 由来の iframe 高さの上限（レイアウト破綻を防ぐ）。 */
+// postMessage 由来の iframe 高さの上限(レイアウト破綻を防ぐ)。
 const MAX_HEIGHT = 4000;
 
-/**
- * HTML アーティファクトの NodeView コンポーネント。
- * sandboxed iframe でインタラクティブ HTML を安全にレンダリングする。
- *
- * NodeView component for HTML artifacts.
- * Renders interactive HTML safely inside a sandboxed iframe.
- */
 // oxlint-disable-next-line max-lines-per-function -- TipTap NodeView: postMessage resize, iframe, fullscreen dialog, i18n, and a11y in one place.
 export const HtmlArtifactNodeView: React.FC<NodeViewProps> = ({
   node,

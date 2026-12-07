@@ -8,10 +8,6 @@ import type { StorageSettings } from "@/types/storage";
 
 const SAVED_INDICATOR_MS = 3000;
 
-/**
- * Custom hook for storage settings form state and actions.
- * ストレージ設定フォームの状態とアクションを管理するカスタムフック。
- */
 export function useStorageSettingsForm() {
   const { t } = useTranslation();
   const {

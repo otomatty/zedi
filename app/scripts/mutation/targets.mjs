@@ -36,8 +36,6 @@ export const INTEGRATION_ONLY = [
 export const TYPE_ONLY = ["src/shared/types.ts"];
 
 /**
- * Check whether an app-relative path is a mutation target.
- * app/ からの相対パスが Mutation の対象かを判定する。
  * @param {string} appPath
  * @returns {boolean}
  */
@@ -53,8 +51,6 @@ export function isMutationTarget(appPath) {
 }
 
 /**
- * Deduplicate repository paths under app/ and return sorted app-relative paths.
- * app/ 配下のパスを相対パスに変換し、重複を除いて昇順にする。
  * @param {string[]} repoPaths
  * @returns {string[]}
  */
@@ -66,8 +62,6 @@ function selectAppPaths(repoPaths) {
 }
 
 /**
- * Select changed mutation targets from repository-relative paths.
- * リポジトリの相対パスから変更された Mutation 対象を抽出する。
  * @param {string[]} repoPaths
  * @returns {string[]}
  */
@@ -76,8 +70,6 @@ export function selectChangedTargets(repoPaths) {
 }
 
 /**
- * Select changed files excluded by the integration-only list.
- * 変更されたファイルのうち、対象外一覧にあるパスを抽出する。
  * @param {string[]} repoPaths
  * @returns {string[]}
  */

@@ -6,10 +6,6 @@ import { parseActions } from "@/lib/aiChat/aiChatActions";
 import { useAIChatStore } from "@/stores/aiChatStore";
 import { patchMessageInTree } from "@/lib/messageTree";
 
-/**
- * Builds the `messages` array for the AI API from the active path and optional user tail.
- * アクティブパスと任意のユーザーメッセージ末尾から API 用 `messages` を組み立てる。
- */
 export function buildApiPayload(
   basePath: ChatMessage[],
   userMessage: ChatMessage | null,
@@ -18,26 +14,15 @@ export function buildApiPayload(
   return [...basePath, ...tail].map((m) => ({ role: m.role, content: m.content }));
 }
 
-/**
- * Deduplicates referenced pages by `id` (stable first occurrence).
- * `id` で参照ページを重複除去（先勝ち）。
- */
+// 同じ `id` は最初の出現を残す。
 export function dedupeReferencedPagesById(refs: ReferencedPage[]): ReferencedPage[] {
   return refs.filter((ref, idx, arr) => arr.findIndex((r) => r.id === ref.id) === idx);
 }
 
-/**
- * Collects `referencedPages` from a list of chat messages and dedupes by page id.
- * メッセージ列から参照ページを集約し、ページ id で重複除去する。
- */
 export function collectReferencedPagesFromMessages(messages: ChatMessage[]): ReferencedPage[] {
   return dedupeReferencedPagesById(messages.flatMap((m) => m.referencedPages ?? []));
 }
 
-/**
- * Resolves provider/model from the global store overlaying persisted settings.
- * 永続設定にストア選択モデルを上書きして実効のプロバイダ／モデルを決める。
- */
 export function resolveEffectiveAIModel(settings: AISettings): {
   effectiveSettings: AISettings;
   modelDisplayName: string;
@@ -58,10 +43,6 @@ export function resolveEffectiveAIModel(settings: AISettings): {
   };
 }
 
-/**
- * Patches an assistant node when settings cannot be loaded before streaming starts.
- * ストリーミング前に設定が読めないとき、アシスタントノードへエラーを付与する。
- */
 export function patchAssistantSettingsLoadFailure(
   setTree: Dispatch<SetStateAction<ChatTreeState>>,
   assistantMessageId: string,
@@ -81,10 +62,6 @@ export function patchAssistantSettingsLoadFailure(
   setError(errorMessage);
 }
 
-/**
- * Dependencies for {@link streamAssistantCompletion} (tree + UI refs).
- * {@link streamAssistantCompletion} に渡す依存（ツリーと UI ref）。
- */
 export type StreamAssistantCompletionDeps = {
   assistantMessageId: string;
   modelDisplayName: string;
@@ -94,10 +71,6 @@ export type StreamAssistantCompletionDeps = {
   setError: (value: string | null) => void;
 };
 
-/**
- * Calls the AI service with streaming callbacks that update the assistant message in the tree.
- * ストリーミングコールバックでツリー上のアシスタントを更新しながら AI を呼ぶ。
- */
 export async function streamAssistantCompletion(
   effectiveSettings: AISettings,
   request: AIServiceRequest,

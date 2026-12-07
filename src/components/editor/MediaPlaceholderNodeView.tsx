@@ -15,13 +15,6 @@ import {
 const IMAGE_MIME_ACCEPT = [...ALLOWED_IMAGE_MIME].join(",");
 const VIDEO_MIME_ACCEPT = [...ALLOWED_VIDEO_MIME].join(",");
 
-/**
- * ファイル名から代替テキストを自動生成する（拡張子を外し、記号を空白に変換して
- * trim する）。`shot_2024_01-01.png` → `shot 2024 01 01`。
- *
- * Derives a plain-text alt from a file name (strip extension, replace
- * underscores/hyphens/dots with spaces, trim).
- */
 function deriveAltFromFileName(fileName: string): string {
   const base = fileName.replace(/\.[^./\\]+$/u, "");
   return base
@@ -30,14 +23,6 @@ function deriveAltFromFileName(fileName: string): string {
     .trim();
 }
 
-/**
- * `node.attrs.mode` の実行時値を安全に正規化する。想定外の値が入ってきた場合は
- * デフォルトで `"image"` に寄せる（UI は画像フローのまま、サーバー側の
- * 許可 MIME もそれに対応）。
- *
- * Runtime normalization of `node.attrs.mode`. Unknown values coerce to
- * `"image"` so the UI, MIME guard, and resulting node type stay aligned.
- */
 function normalizeMode(raw: unknown): MediaPlaceholderMode {
   return raw === "video" ? "video" : "image";
 }
@@ -47,15 +32,6 @@ type UploadState =
   | { kind: "uploading"; progress: number }
   | { kind: "error"; message: string };
 
-/**
- * MediaPlaceholder の NodeView。File 選択 / URL 入力 / ドラッグ＆ドロップを
- * 1 つのカードで提供し、確定すると対応する `image` または `video` ノードに
- * 自身を置き換える。
- *
- * Unified NodeView for the media placeholder: exposes file picker, URL
- * input, and a drop zone in one card; on completion replaces itself with
- * either an `image` or `video` node.
- */
 export function MediaPlaceholderNodeView({ node, editor, getPos, deleteNode }: NodeViewProps) {
   const { t } = useTranslation();
   const mode = normalizeMode(node.attrs.mode);
@@ -76,22 +52,11 @@ export function MediaPlaceholderNodeView({ node, editor, getPos, deleteNode }: N
   const acceptAttr = mode === "video" ? VIDEO_MIME_ACCEPT : IMAGE_MIME_ACCEPT;
   const apiBaseUrl = useMemo(() => resolveApiBaseUrl(), []);
 
-  /**
-   * 削除ボタンのハンドラ。先にフラグを立ててから deleteNode() を呼び、
-   * 進行中の handleFileUpload が復帰後に置換処理を続行しないようにする。
-   *
-   * Delete handler: set the flag before calling deleteNode() so any
-   * in-flight upload exits its async chain without replacing the node.
-   */
   const handleRemoveClick = useCallback(() => {
     removedRef.current = true;
     deleteNode();
   }, [deleteNode]);
 
-  /**
-   * プレースホルダーを指定属性の最終ノードで置き換える。
-   * Replace this placeholder with the final media node.
-   */
   const replaceWithMediaNode = useCallback(
     (attrs: { src: string; alt: string; poster?: string | null }) => {
       const pos = getPos();
@@ -107,16 +72,6 @@ export function MediaPlaceholderNodeView({ node, editor, getPos, deleteNode }: N
     [editor, getPos, node.nodeSize, targetNodeType],
   );
 
-  /**
-   * /api/media/upload → PUT → /api/media/confirm の 2 段アップロードを行い、
-   * 完了したら自分を最終ノードに置き換える。confirm が失敗した場合は壊れた
-   * メディアノードを残さず、エラー表示に留める。
-   *
-   * Presigned upload flow: POST /api/media/upload → PUT to S3 → POST
-   * /api/media/confirm → replace placeholder with the final media node.
-   * A failed confirm aborts before any replacement so the user does not end
-   * up with a broken media node pointing at a non-existent DB row.
-   */
   const handleFileUpload = useCallback(
     async (file: File) => {
       setUploadState({ kind: "uploading", progress: 0 });

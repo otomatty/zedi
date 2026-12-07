@@ -1,24 +1,17 @@
-/** Response of `GET /api/me`. */
 export interface Me {
   user: { id: string; email: string; name: string };
   defaultNoteId: string;
 }
 
-/** Client-side view of the auth session. */
 export type SessionState =
   | { status: "loading" }
   | { status: "signedOut" }
-  /** Signed in with Google, but the second factor is still to be registered or entered. */
+  // Google 済みで、2 段階目が未登録または未入力。
   | { status: "secondFactor" }
   | { status: "signedIn"; me: Me }
-  /** `/api/me` could not be reached and nothing was cached (offline before the first visit). */
+  // `/api/me` に届かず、キャッシュもない(初回訪問前のオフライン)。
   | { status: "unavailable" };
 
-/**
- * Tiny observable session store; `fetchMe` resolves null when there is no session and
- * `"secondFactor"` when the session has not passed the second factor yet.
- * 小さなセッションストア。`fetchMe` はセッションがなければ null、2 段階目の前なら `"secondFactor"`。
- */
 export function createSessionStore(fetchMe: () => Promise<Me | null | "secondFactor">): {
   get: () => SessionState;
   subscribe(listener: () => void): () => boolean;

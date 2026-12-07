@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseExcerpt } from "./excerpt";
 
-/** Segments of stored previews. / 保存済みプレビューのセグメント。 */
 describe("parseExcerpt", () => {
   it("preserves plain text and whitespace around wiki titles and tags", () => {
     expect(parseExcerpt("次は [[設計メモ]] と #タグ-2\nを参照")).toEqual([

@@ -4,25 +4,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useTranslation } from "react-i18next";
 import { LOCALE_OPTIONS, type UILocale } from "@/types/generalSettings";
 
-/**
- * Shared language/locale select field.
- * Used by Onboarding Step 2 and General settings language card.
- * 言語選択フィールド。オンボーディングと一般設定で共有。
- */
 export interface LanguageSelectFieldProps {
   value: UILocale;
   onChange: (value: UILocale) => void;
-  /** Optional id for the select trigger (e.g. "onboarding-locale"). / SelectTrigger の任意 id。 */
   id?: string;
-  /** Optional id for the label (for aria-labelledby). / ラベルの任意 id（aria-labelledby 用）。 */
   labelId?: string;
   disabled?: boolean;
 }
 
-/**
- * Language/locale select field component.
- * 言語・ロケール選択フィールドコンポーネント。
- */
 export const LanguageSelectField: React.FC<LanguageSelectFieldProps> = ({
   value,
   onChange,

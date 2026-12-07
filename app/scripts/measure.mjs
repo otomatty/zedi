@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-/**
- * Measurements against a local `wrangler dev` with a fresh D1 seeded with 10,000 pages:
- * API latency and D1 cost (rows read, SQL time) from Node, then runtime metrics in headless
- * Chromium as a signed-in user. Requires Playwright with Chromium (`CHROMIUM_PATH` to reuse one).
- * Run `bun run build` first; this script starts `wrangler dev` itself on port 8788.
- *
- * 1 万ページを投入した D1 に対し、API の遅延と D1 コスト、ブラウザでの実行時性能を計測する。
- */
+// `bun run build` を先に実行する。`wrangler dev` はこのスクリプトがポート 8788 で起動する。
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { addSessionCookies, launchBrowser, signInViaApi, startWorker } from "./lib/harness.mjs";
@@ -60,7 +53,6 @@ async function newPage(browser, cpuRate) {
   return page;
 }
 
-/** keydown → next frame, the usual approximation of input-to-paint latency. */
 const installLatencyProbe = (page) =>
   page.evaluate(() => {
     window.__lat = [];
@@ -283,10 +275,7 @@ async function measureApi() {
   };
 }
 
-/**
- * Browser scenarios per CPU rate. `ONLY=aiMd,typing` runs a subset (prefix match);
- * `ONLY=largeDoc CPU_RATES=4 OUTPUT=results/large-documents.json` runs the large-document analyses.
- */
+// `ONLY=aiMd,typing` のように前方一致で一部だけ実行できる。
 const browserScenarios = {
   notes: (b, rate) => measureNotes(b, rate),
   typingSmallDoc: (b, rate) => measureTyping(b, rate, { paragraphs: 0 }),

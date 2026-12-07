@@ -1,7 +1,3 @@
-/**
- * React Query hooks for the invitation acceptance flow.
- * 招待受諾フローの React Query フック。
- */
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { createApiClient } from "@/lib/api";
 import type {
@@ -10,16 +6,11 @@ import type {
   SendInvitationEmailLinkResponse,
 } from "@/lib/api/types";
 
-/** Query key factory for invitation queries. */
 export const invitationKeys = {
   all: ["invitation"] as const,
   detail: (token: string) => [...invitationKeys.all, token] as const,
 };
 
-/**
- * Fetch invitation info by token (no auth required).
- * トークンで招待情報を取得する（認証不要）。
- */
 export function useInvitation(token: string) {
   const api = createApiClient();
 
@@ -32,10 +23,6 @@ export function useInvitation(token: string) {
   });
 }
 
-/**
- * Accept an invitation (auth required).
- * 招待を承認する（認証必須）。
- */
 export function useAcceptInvitation() {
   const api = createApiClient();
 
@@ -44,13 +31,6 @@ export function useAcceptInvitation() {
   });
 }
 
-/**
- * Request a rescue magic link sent to the invited email address.
- * 招待先メール宛にマジックリンクを送るよう依頼する。
- *
- * Used by the email-mismatch branch of the invitation page when the signed-in
- * account differs from the invited address.
- */
 export function useSendInvitationEmailLink() {
   const api = createApiClient();
 

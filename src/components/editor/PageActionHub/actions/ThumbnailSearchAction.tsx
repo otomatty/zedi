@@ -8,14 +8,6 @@ import { useThumbnailImageSearch } from "@/components/editor/TiptapEditor/useThu
 import type { ThumbnailCandidate } from "@/components/editor/TiptapEditor/thumbnailTypes";
 import type { PageActionComponentProps } from "../types";
 
-/**
- * 「画像を検索」アクションの詳細ビュー。マウント時にタイトルで自動検索し、
- * 候補クリックで `ctx.insertThumbnail` を呼んでハブを閉じる。
- *
- * Detail view for the "thumbnail.search" action. Auto-fires a search on
- * mount, and on candidate click forwards to `ctx.insertThumbnail` then closes
- * the hub.
- */
 export const ThumbnailSearchAction: React.FC<PageActionComponentProps> = ({ ctx, onClose }) => {
   const { t } = useTranslation();
   const trimmedTitle = ctx.pageTitle.trim();

@@ -25,10 +25,6 @@ interface AISettingsFormUserKeySectionProps {
   embedded: boolean;
 }
 
-/**
- * API key and model selection section for user-key mode.
- * ユーザーキーモード用の API キー・モデル選択セクション。
- */
 export const AISettingsFormUserKeySection: React.FC<AISettingsFormUserKeySectionProps> = ({
   apiKey,
   model,

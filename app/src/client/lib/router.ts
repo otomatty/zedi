@@ -1,20 +1,14 @@
-/**
- * Route definition: `:name` segments capture one path segment.
- * ルート定義。`:name` は 1 セグメントを取り出す。
- */
 export interface RouteDef<T> {
   path: string;
   value: T;
 }
 
-/** Result of matching a pathname against the route table. */
 export interface RouteMatch<T> {
   value: T;
   params: Record<string, string>;
   path: string;
 }
 
-/** The subset of `window.history` the router needs (lets tests use a memory history). */
 export interface HistoryLike {
   location: { pathname: string };
   pushState(data: unknown, unused: string, url: string): void;
@@ -27,7 +21,7 @@ function splitPath(path: string): string[] {
   return path.split("/").filter((segment) => segment.length > 0);
 }
 
-/** Decodes a path segment; null for malformed percent-encoding (e.g. `%E0%A4%A`). */
+// 不正なパーセントエンコード(例: `%E0%A4%A`)は null。
 function decodeSegment(value: string): string | null {
   try {
     return decodeURIComponent(value);
@@ -36,10 +30,6 @@ function decodeSegment(value: string): string | null {
   }
 }
 
-/**
- * Finds the first route whose segments match `pathname`.
- * `pathname` に一致する最初のルートを返す。
- */
 export function matchRoute<T>(
   routes: readonly RouteDef<T>[],
   pathname: string,
@@ -64,7 +54,6 @@ export function matchRoute<T>(
   return null;
 }
 
-/** Minimal client-side router over the History API. */
 export interface Router<T> {
   current(): RouteMatch<T> | null;
   navigate(to: string, options?: { replace?: boolean }): void;
@@ -72,10 +61,6 @@ export interface Router<T> {
   dispose(): void;
 }
 
-/**
- * Creates a router bound to `history`; subscribers fire on navigate and popstate.
- * `history` に結び付いたルーターを作る。navigate と popstate で購読者に通知する。
- */
 export function createRouter<T>(routes: readonly RouteDef<T>[], history: HistoryLike): Router<T> {
   const listeners = new Set<() => void>();
   let current = matchRoute(routes, history.location.pathname);
@@ -103,10 +88,7 @@ export function createRouter<T>(routes: readonly RouteDef<T>[], history: History
   };
 }
 
-/**
- * Whether a link click should be handled by the router instead of the browser.
- * リンクのクリックをルーターで処理すべきか（修飾キーや別タブ指定はブラウザに任せる）。
- */
+// 修飾キーや別タブ指定はブラウザに任せる。
 export function shouldInterceptClick(
   event: {
     button: number;

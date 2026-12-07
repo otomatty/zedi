@@ -7,21 +7,12 @@ import type { ImageUploadOptions } from "./extensions/ImageUploadExtension";
 
 const clampProgress = (value: number) => Math.max(0, Math.min(100, value));
 
-/**
- *
- */
-export /**
- *
- */
-const ImageUploadNodeView: React.FC<NodeViewProps> = ({
+export const ImageUploadNodeView: React.FC<NodeViewProps> = ({
   node,
   selected,
   extension,
   deleteNode,
 }) => {
-  /**
-   *
-   */
   const {
     uploadId,
     status = "uploading",
@@ -40,31 +31,16 @@ const ImageUploadNodeView: React.FC<NodeViewProps> = ({
     providerId?: string | null;
   };
 
-  /**
-   *
-   */
   const options = extension.options as ImageUploadOptions;
-  /**
-   *
-   */
   const providerLabel = options.getProviderLabel?.(providerId);
-  /**
-   *
-   */
   const normalizedProgress = clampProgress(Number(progress) || 0);
 
-  /**
-   *
-   */
   const handleRetry = () => {
     if (uploadId) {
       options.onRetry?.(uploadId);
     }
   };
 
-  /**
-   *
-   */
   const handleRemove = () => {
     if (uploadId && options.onRemove) {
       options.onRemove(uploadId);

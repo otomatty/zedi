@@ -6,7 +6,6 @@ import { generateConversationTitleFromTree } from "@/lib/aiChat/aiChatConversati
 const LOCAL_STORAGE_KEY = "zedi-ai-conversations";
 const MAX_CONVERSATIONS = 50;
 
-/** ローカルストレージから会話一覧を取得 */
 function loadConversationsFromStorage(): Conversation[] {
   try {
     const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -18,7 +17,6 @@ function loadConversationsFromStorage(): Conversation[] {
   }
 }
 
-/** ローカルストレージに会話一覧を保存 */
 function saveConversationsToStorage(conversations: Conversation[]) {
   try {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(conversations));
@@ -27,34 +25,18 @@ function saveConversationsToStorage(conversations: Conversation[]) {
   }
 }
 
-/**
- * Message tree fields passed to {@link AIChatConversationsContextValue.updateConversation}.
- * {@link AIChatConversationsContextValue.updateConversation} に渡すメッセージツリー更新。
- */
 export type ConversationTreeUpdate = Pick<
   Conversation,
   "messageMap" | "rootMessageId" | "activeLeafId"
 >;
 
-/**
- * Context API for shared AI conversations (localStorage-backed).
- * AI 会話の共有コンテキスト API（localStorage 同期）。
- */
 export type AIChatConversationsContextValue = {
-  /** All stored conversations (newest first). / 保存済み会話（新しい順） */
+  // 新しい順。
   conversations: Conversation[];
-  /** Creates a conversation and appends it to the list. / 会話を作成して一覧に追加 */
   createConversation: (pageContext?: PageContextSnapshot) => Conversation;
-  /** Replaces tree state for a conversation by id. / ID 指定でツリー状態を更新 */
   updateConversation: (id: string, tree: ConversationTreeUpdate) => void;
-  /** Removes a conversation by id. / ID 指定で会話を削除 */
   deleteConversation: (id: string) => void;
-  /** Returns one conversation by id, if present. / ID で会話を取得（なければ undefined） */
   getConversation: (id: string) => Conversation | undefined;
-  /**
-   * Lists conversations scoped by page id and/or context type (see implementation).
-   * ページ ID やコンテキスト種別で絞り込んだ会話一覧（詳細は実装参照）。
-   */
   getConversationsForPage: (pageId: string | undefined, contextType?: string) => Conversation[];
 };
 
@@ -148,10 +130,6 @@ function useAIChatConversationsState(): AIChatConversationsContextValue {
   };
 }
 
-/**
- * Provides a single shared AI conversation list (localStorage-backed) for the app tree.
- * アプリ全体で共有する AI 会話一覧（localStorage 同期）を提供する。
- */
 export function AIChatConversationsProvider({ children }: { children: ReactNode }) {
   const value = useAIChatConversationsState();
   return (
@@ -161,10 +139,6 @@ export function AIChatConversationsProvider({ children }: { children: ReactNode 
   );
 }
 
-/**
- * Access shared AI chat conversations (create/update/delete, page-scoped lists).
- * AI 会話の共有状態にアクセスする（作成・更新・削除、ページ別一覧）。
- */
 export function useAIChatConversations(): AIChatConversationsContextValue {
   const ctx = useContext(AIChatConversationsContext);
   if (!ctx) {

@@ -28,10 +28,6 @@ interface MermaidGeneratorDialogProps {
   onInsert: (code: string) => void;
 }
 
-/**
- * Mermaid ダイアグラム生成ダイアログ。
- * / Dialog for generating Mermaid diagrams from selected text.
- */
 export const MermaidGeneratorDialog: React.FC<MermaidGeneratorDialogProps> = ({
   open,
   onOpenChange,

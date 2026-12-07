@@ -28,10 +28,6 @@ interface AISettingsFormProps {
   embedded?: boolean;
 }
 
-/**
- * AI settings form with a mode segment control (Default / API Key).
- * モード切り替え（既定 / API キー）付きの AI 設定フォーム。
- */
 export const AISettingsForm: React.FC<AISettingsFormProps> = ({ embedded = false }) => {
   const { t } = useTranslation();
   const {
@@ -169,10 +165,6 @@ export const AISettingsForm: React.FC<AISettingsFormProps> = ({ embedded = false
   );
 };
 
-/**
- * モードのセグメントコントロール（RadioGroup ベース）。
- * Mode segment control using RadioGroup for proper a11y semantics.
- */
 function ModeSelector({
   value,
   onChange,

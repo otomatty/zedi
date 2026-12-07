@@ -13,10 +13,6 @@ import {
   streamAssistantCompletion,
 } from "@/hooks/aiChat/useAIChatExecuteHelpers";
 
-/**
- * Parameters for {@link executeRegenerateAssistant}.
- * {@link executeRegenerateAssistant} に渡す引数。
- */
 export interface ExecuteRegenerateAssistantParams {
   assistantMessageId: string;
   pageContext: PageContext | null;
@@ -30,10 +26,6 @@ export interface ExecuteRegenerateAssistantParams {
   setTree: Dispatch<SetStateAction<ChatTreeState>>;
 }
 
-/**
- * Adds a sibling assistant under the same user message and streams the new reply.
- * 同一ユーザーメッセージの下にアシスタントの兄弟を追加して再生成する。
- */
 export async function executeRegenerateAssistant(
   params: ExecuteRegenerateAssistantParams,
 ): Promise<void> {

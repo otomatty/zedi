@@ -6,9 +6,6 @@ import { Label } from "@zedi/ui";
 import { Alert, AlertDescription, AlertTitle } from "@zedi/ui";
 import { useTranslation } from "react-i18next";
 
-/**
- *
- */
 export interface GoogleDriveSettingsProps {
   clientId: string;
   clientSecret: string;
@@ -21,13 +18,7 @@ export interface GoogleDriveSettingsProps {
   disabled: boolean;
 }
 
-/**
- *
- */
-export /**
- *
- */
-const GoogleDriveSettings: React.FC<GoogleDriveSettingsProps> = ({
+export const GoogleDriveSettings: React.FC<GoogleDriveSettingsProps> = ({
   clientId,
   clientSecret,
   accessToken,
@@ -38,9 +29,6 @@ const GoogleDriveSettings: React.FC<GoogleDriveSettingsProps> = ({
   setShowSecrets,
   disabled,
 }) => {
-  /**
-   *
-   */
   const { t } = useTranslation();
   return (
     <div className="space-y-4">

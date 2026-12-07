@@ -1,10 +1,6 @@
 import type { PageListItem } from "../../shared/types";
 
-/**
- * Offline fallback for search: matches the pages already loaded on this device by title and
- * preview (the server's full-text index is not available offline).
- * 検索のオフライン代替。端末に読み込み済みのページをタイトルとプレビューで照合する。
- */
+// オフライン時の検索の代替。サーバーの全文索引は使えない。
 export function searchLoadedPages(
   pages: readonly PageListItem[],
   query: string,

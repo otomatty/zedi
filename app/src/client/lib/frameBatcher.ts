@@ -1,8 +1,3 @@
-/**
- * Coalesces many small text pushes (e.g. streamed tokens) into one flush per animation frame,
- * so streaming output touches the DOM at most once per frame.
- * ストリーミングの細かい追記をフレームごとに 1 回へまとめ、DOM 更新を最小にする。
- */
 export function createFrameBatcher(
   flush: (text: string) => void,
   schedule: (callback: () => void) => number = requestAnimationFrame,

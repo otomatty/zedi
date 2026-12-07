@@ -2,34 +2,17 @@ import { useState, useCallback, useRef } from "react";
 import type { UserAdmin, UserRole, UserImpact } from "@/api/admin";
 import { getUserImpact } from "@/api/admin";
 
-/**
- * ロール変更の確認ダイアログ用ターゲット型。
- * Target type for role change confirmation dialog.
- */
 export interface RoleChangeTarget {
   user: UserAdmin;
   newRole: UserRole;
 }
 
-/**
- * 削除確認ダイアログ用ターゲット型。
- * Target type for delete confirmation dialog.
- */
 export interface DeleteTarget {
   user: UserAdmin;
   impact: UserImpact | null;
   loadingImpact: boolean;
 }
 
-/**
- * ロール変更・サスペンド解除・削除の確認ダイアログ状態を管理するフック。
- * Hook that manages confirmation dialog state for role change, unsuspend, and delete actions.
- *
- * @param onRoleChange - ロール変更実行コールバック / Role change callback
- * @param onUnsuspend - サスペンド解除実行コールバック / Unsuspend callback
- * @param onDelete - 削除実行コールバック / Delete callback
- * @returns ダイアログ状態とハンドラ / Dialog state and handlers
- */
 export function useConfirmDialogs(
   onRoleChange: (user: UserAdmin, role: UserRole) => void,
   onUnsuspend: (user: UserAdmin) => void,

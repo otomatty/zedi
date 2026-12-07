@@ -13,13 +13,8 @@ import {
   useSyncExternalStore,
 } from "hono/jsx/dom";
 
-/**
- * Provides the shared `QueryClient` to `useQuery`.
- * `useQuery` に共有の `QueryClient` を渡すコンテキスト。
- */
 export const QueryClientContext = createContext<QueryClient | null>(null);
 
-/** Options accepted by `useQuery` (a subset of TanStack Query's observer options). */
 export interface UseQueryOptions<T> {
   queryKey: QueryKey;
   queryFn: () => Promise<T>;
@@ -27,11 +22,6 @@ export interface UseQueryOptions<T> {
   enabled?: boolean;
 }
 
-/**
- * Thin hono/jsx/dom binding for `@tanstack/query-core` (caching, dedupe, refetch),
- * built on `useSyncExternalStore` like the official React adapter.
- * `@tanstack/query-core` を hono/jsx/dom から使う薄いアダプタ。
- */
 export function useQuery<T>(options: UseQueryOptions<T>): QueryObserverResult<T> {
   const client = useContext(QueryClientContext);
   if (!client) throw new Error("useQuery requires QueryClientContext.Provider");

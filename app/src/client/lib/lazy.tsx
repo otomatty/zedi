@@ -1,12 +1,6 @@
 import { useEffect, useState, type FC } from "hono/jsx/dom";
 
-/**
- * Route-level code splitting: loads a page module on first render and caches it. If the import
- * fails (a stale chunk after a deploy, a network error), the page shows an error with a retry
- * and the next attempt imports again.
- * ルート単位のコード分割。初回描画時にページモジュールを読み込み、以後はキャッシュする。
- * 読み込みに失敗したらエラーと再試行を表示し、再試行で読み込み直す。
- */
+// 読み込みに失敗したら(デプロイ後の古いチャンク、ネットワークエラー)再試行で読み込み直す。
 export function lazyPage<P extends object>(loader: () => Promise<{ default: FC<P> }>): FC<P> {
   let loaded: FC<P> | null = null;
   let pending: Promise<FC<P>> | null = null;

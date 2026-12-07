@@ -4,27 +4,14 @@ import { formatTimeAgo } from "@/lib/dateUtils";
 import { getContentPreview } from "@/lib/contentUtils";
 import type { Page } from "@/types/page";
 
-/**
- * WikiLink ホバーカードに表示するプレビューコンテンツ。
- * Preview content displayed in WikiLink hover cards.
- */
 export interface WikiLinkPreviewContentProps {
-  /** WikiLink のタイトル / WikiLink title */
   title: string;
-  /** 解決されたページ（存在しない場合は undefined） / Resolved page (undefined if not found) */
   page: Page | undefined;
-  /** ページが存在するか / Whether the page exists */
   exists: boolean;
-  /** 他のページから参照されているか / Referenced from other pages */
   referenced: boolean;
-  /** カードクリック時のコールバック / Callback when the card is clicked */
   onClick?: () => void;
 }
 
-/**
- * WikiLink ホバーカードの共有コンテンツコンポーネント。
- * Shared content component for WikiLink hover card preview.
- */
 export function WikiLinkPreviewContent({
   title,
   page,

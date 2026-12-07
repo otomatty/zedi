@@ -6,11 +6,9 @@ function colorIndex(id: string): number {
   return (hash >>> 0) % colors.length;
 }
 
-/** Resolves the stable colour token for a note or person. / ノートや人に対応する色トークンを返す。 */
 export const colorToken = (id: string): string => `var(--person-${colorIndex(id) + 1})`;
 
-/** Resolves the same palette for networked carets, which take CSS colour values. / 共有カーソル用に色の値を返す。 */
+// 共有カーソル用。CSS の色の値が必要。
 export const personColor = (id: string): string => colors[colorIndex(id)] ?? colors[0];
 
-/** Builds a note's canonical sharing URL path. / ノートの共有 URL のパスを組み立てる。 */
 export const noteHome = (id: string): string => `/n/${encodeURIComponent(id)}`;
