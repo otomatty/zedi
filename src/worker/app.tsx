@@ -8,7 +8,8 @@ import { Landing } from "./landing";
 import { createSseStream, mockMarkdownTokens, mockTokens } from "./mockStream";
 import { secondFactorRoutes } from "./secondFactor/routes";
 import { currentSession } from "./secondFactor/session";
-import { canEdit, getNoteAccess, getPageAccess } from "./services/access";
+import { canEdit, getImageAccess, getNoteAccess, getPageAccess } from "./services/access";
+import { IMAGE_MAX_BYTES, readBodyWithin, sniffImageType } from "./services/images";
 import {
   changeMember,
   createNote,
@@ -283,6 +284,50 @@ export function createApp({
     withCost(c, cost);
     if ("conflict" in result) return c.json({ error: "id already in use" }, 409);
     return c.json({ id: result.id }, result.created ? 201 : 200);
+  });
+
+  api.post("/notes/:noteId/images", async (c) => {
+    const userId = c.get("user").id;
+    const access = await getNoteAccess(c.env.DB, userId, c.req.param("noteId"));
+    if (!access) return c.notFound();
+    if (!canEdit(access.role)) return c.json({ error: "forbidden" }, 403);
+    const declared = Number(c.req.header("content-length"));
+    if (declared > IMAGE_MAX_BYTES) return c.json({ error: "image too large" }, 413);
+    const bytes = await readBodyWithin(c.req.raw.body, IMAGE_MAX_BYTES);
+    if (bytes === null) return c.json({ error: "image too large" }, 413);
+    if (bytes.byteLength === 0) return c.json({ error: "empty body" }, 400);
+    const type = sniffImageType(bytes);
+    const claimed = c.req.header("content-type")?.split(";")[0]?.trim().toLowerCase();
+    if (type === null || type !== claimed) return c.json({ error: "unsupported image" }, 415);
+    const id = crypto.randomUUID();
+    await c.env.IMAGES.put(`images/${id}`, bytes, { httpMetadata: { contentType: type } });
+    try {
+      await c.env.DB.prepare(
+        "INSERT INTO images (id, note_id, uploaded_by, content_type, size, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+      )
+        .bind(id, access.noteId, userId, type, bytes.byteLength, Date.now())
+        .run();
+    } catch (error) {
+      // 行の無い R2 の物を残さない。
+      await c.env.IMAGES.delete(`images/${id}`);
+      throw error;
+    }
+    return c.json({ id, src: `/api/images/${id}` }, 201);
+  });
+
+  api.get("/images/:id", async (c) => {
+    const id = c.req.param("id");
+    const image = await getImageAccess(c.env.DB, c.get("user").id, id);
+    const object = image ? await c.env.IMAGES.get(`images/${id}`) : null;
+    if (!image || !object) return c.notFound();
+    return new Response(object.body, {
+      headers: {
+        "content-type": image.contentType,
+        "x-content-type-options": "nosniff",
+        "cache-control": "private",
+        "content-security-policy": "default-src 'none'; sandbox",
+      },
+    });
   });
 
   api.post("/notes/:noteId/members", async (c) => {

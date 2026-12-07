@@ -59,7 +59,7 @@ A Google sign-in only opens the second step: every user needs a passkey or an au
 ### D1 schema (`migrations/`)
 
 - **Better Auth tables**: `user` / `session` / `account` / `verification` (`session.second_factor_at` is the app's own column)
-- **App tables**: `notes` (the sharing boundary, with `visibility` defaulting to `private` and an optional `color` 1-4; NULL uses the color derived from the id), `note_members`, `pages`
+- **App tables**: `notes` (the sharing boundary, with `visibility` defaulting to `private` and an optional `color` 1-4; NULL uses the color derived from the id), `note_members`, `pages`, `images` (one row per uploaded image; the bytes are in R2)
 - **Second factor**: `passkeys` (credential ID, public key, signature counter), `webauthn_challenges` (one per session and purpose), `totp_factors` (one encrypted secret per user and its last used step), `recovery_codes` (hashes), `second_factor_attempts`
 - **Listing**: keyset pagination on the `pages_note_recent (note_id, updated_at DESC, id DESC)` index; no `OFFSET`
 - **Counts**: `notes.page_count` is maintained by triggers, so no `COUNT(*)` scans
@@ -69,6 +69,15 @@ A Google sign-in only opens the second step: every user needs a passkey or an au
 
 The Drizzle schema (`src/worker/db/schema.ts`) is kept paired with the SQL; FTS5 and the triggers exist only in SQL.
 In CI, `schema.worker.test.ts` (`src/worker/db/`) checks this pairing in the `app-test` job, excluding the FTS5 virtual table and triggers.
+
+### Images (R2)
+
+- **Binding**: `IMAGES` (R2) in every environment: `zedi-images-local` (local), `zedi-images-staging`, `zedi-images` (production). The table `images` (`id`, `note_id`, `uploaded_by`, `content_type`, `size`, `created_at`) records each upload; the bytes live in R2 under `images/<id>`.
+- **`POST /api/notes/:noteId/images`**: the body is the raw image and `Content-Type` its format. Only people who can edit the note's pages may upload (the same check as creating a page): a note the caller cannot see is 404, a viewer 403. The format is decided by the leading bytes (PNG, JPEG, GIF, WebP); anything else, SVG included, or a `Content-Type` that disagrees is 415. Over 10 MB (checked on `Content-Length` and on the bytes actually read) is 413, an empty body 400. The id is a server-generated UUID. R2 is written first and then D1; if D1 fails the R2 object is deleted. 201 `{ id, src: "/api/images/<id>" }`.
+- **`GET /api/images/:id`**: only people who can read the note get the image, by the same rules as `access.ts` (owner, member, or a `public` / `unlisted` note); everyone else, unknown ids and objects missing from R2 get 404, so existence is not leaked. The Worker checks access on every request. Headers: the stored `Content-Type`, `X-Content-Type-Options: nosniff`, `Cache-Control: private` (no long-lived cache, so permission changes apply) and `Content-Security-Policy: default-src 'none'; sandbox`. The Service Worker never stores `/api/images/`.
+- **Thumbnail**: the first `image` node of a page becomes `pages.thumbnail_url`; `/api/images/<id>` is a same-origin path, so it passes the existing check (https URL or same-origin path only).
+- **Deleting a note** removes its `images` rows (cascade), so the images answer 404, but the R2 objects are not cleaned up yet (not handled, the same as [#1241](https://github.com/otomatty/zedi/issues/1241)).
+- **Create the buckets before deploying** to a new environment: `bunx wrangler r2 bucket create zedi-images-staging` and `bunx wrangler r2 bucket create zedi-images`. `wrangler deploy` fails while the bucket is missing. The local bucket is created by Wrangler itself.
 
 ### Client
 

@@ -1,7 +1,11 @@
+import type { IconName } from "../ui/Icon";
+
 export interface SlashItem {
-  id: "heading1" | "heading2" | "bulletList" | "codeBlock" | "blockquote" | "divider";
+  id: "heading1" | "heading2" | "bulletList" | "codeBlock" | "blockquote" | "divider" | "image";
   title: string;
   keywords: string[];
+  icon?: IconName;
+  hint?: string;
 }
 
 export const SLASH_ITEMS: readonly SlashItem[] = [
@@ -11,6 +15,13 @@ export const SLASH_ITEMS: readonly SlashItem[] = [
   { id: "codeBlock", title: "コードブロック", keywords: ["code", "pre"] },
   { id: "blockquote", title: "引用", keywords: ["quote", "blockquote"] },
   { id: "divider", title: "区切り線", keywords: ["hr", "divider"] },
+  {
+    id: "image",
+    title: "画像",
+    keywords: ["image", "img", "picture", "photo"],
+    icon: "image",
+    hint: "ファイル・URL",
+  },
 ];
 
 // タイトルは部分一致、キーワードは前方一致(大文字小文字を区別しない)。

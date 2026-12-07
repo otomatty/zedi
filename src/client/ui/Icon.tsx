@@ -164,6 +164,14 @@ const glyphs = {
   ),
   indent: () => <path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3" />,
   outdent: () => <path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3" />,
+  upload: () => <path d="M12 15V4M7 8l5-5 5 5M5 20h14" />,
+  swap: () => <path d="M5 8h13M14 4l4 4-4 4M19 16H6M10 12l-4 4 4 4" />,
+  altText: () => (
+    <>
+      <rect x="3" y="6" width="18" height="12" rx="2.5" />
+      <path d="M7 15l1.8-6 1.8 6M7.6 13h2.4M13 9v6h2.5M17 9h3M18.5 9v6" />
+    </>
+  ),
   image: () => (
     <>
       <rect x="4" y="5" width="16" height="14" rx="2" />

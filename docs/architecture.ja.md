@@ -59,7 +59,7 @@ Google のサインインで通るのは 1 段階目だけです。すべての�
 ### D1 のスキーマ（`migrations/`）
 
 - **Better Auth の表**: `user` / `session` / `account` / `verification`（`session.second_factor_at` はアプリが足した列）
-- **アプリの表**: `notes`（共有の単位。公開範囲を示す `visibility` の既定値は `private`、任意の色 `color` は 1〜4 で NULL なら id から決める色）、`note_members`、`pages`
+- **アプリの表**: `notes`（共有の単位。公開範囲を示す `visibility` の既定値は `private`、任意の色 `color` は 1〜4 で NULL なら id から決める色）、`note_members`、`pages`、`images`（アップロードした画像 1 枚ごとに 1 行。本体は R2）
 - **2 段階認証**: `passkeys`（クレデンシャル ID、公開鍵、署名のカウンター）、`webauthn_challenges`（セッションと用途ごとに 1 つ）、`totp_factors`（利用者ごとに暗号化した秘密鍵 1 つと、最後に使ったステップ）、`recovery_codes`（ハッシュ）、`second_factor_attempts`
 - **一覧**: `pages_note_recent (note_id, updated_at DESC, id DESC)` 索引を使うキーセット方式で、`OFFSET` は使いません
 - **件数**: `notes.page_count` をトリガーで更新し、`COUNT(*)` で全件を数えません
@@ -69,6 +69,15 @@ Google のサインインで通るのは 1 段階目だけです。すべての�
 
 Drizzle のスキーマ（`src/worker/db/schema.ts`）は SQL と対にしています。FTS5 とトリガーは SQL にだけあります。
 CI の `app-test` で `src/worker/db/schema.worker.test.ts` が照合し、FTS5 の仮想表とトリガーは比較対象から外します。
+
+### 画像（R2）
+
+- **バインディング**: どの環境にも `IMAGES`（R2）がある。ローカルは `zedi-images-local`、staging は `zedi-images-staging`、本番は `zedi-images`。表 `images`（`id`・`note_id`・`uploaded_by`・`content_type`・`size`・`created_at`）にアップロードを記録し、本体は R2 の `images/<id>` に置く。
+- **`POST /api/notes/:noteId/images`**: 本文は画像のバイト列そのもので、`Content-Type` はその形式。ノートのページを編集できる人だけが使える（ページ作成と同じ確認）。見えないノートは 404、閲覧者は 403。形式は先頭のバイト（PNG・JPEG・GIF・WebP）で決め、それ以外（SVG を含む）や `Content-Type` と食い違うものは 415。10 MB を超えるもの（`Content-Length` と、実際に読んだ長さの両方で確認）は 413、空の本文は 400。id はサーバーが作る UUID。R2 へ書いてから D1 に行を足し、D1 で失敗したら R2 の物を消す。成功は 201 `{ id, src: "/api/images/<id>" }`。
+- **`GET /api/images/:id`**: 画像の行のノートを読める人だけに返す。考え方は `access.ts` と同じ（オーナー、メンバー、`public` / `unlisted` のノート）。読めない人・行がない・R2 にない場合は 404 で、存在を漏らさない。Worker が毎回権限を確かめる。ヘッダーは、保存した `Content-Type`、`X-Content-Type-Options: nosniff`、`Cache-Control: private`（権限の変化を反映させるため長期キャッシュしない）、`Content-Security-Policy: default-src 'none'; sandbox`。Service Worker は `/api/images/` を保存しない。
+- **サムネイル**: ページの最初の `image` ノードが `pages.thumbnail_url` になる。`/api/images/<id>` は同一オリジンのパスなので、既存の制約（https か同一オリジンのパスだけ）をそのまま通る。
+- **ノートを消したとき**: `images` の行は cascade で消え、画像は 404 になる。ただし R2 の物の掃除は未対応（[#1241](https://github.com/otomatty/zedi/issues/1241) と同じ扱い）。
+- **新しい環境へデプロイする前にバケットを作る**: `bunx wrangler r2 bucket create zedi-images-staging` と `bunx wrangler r2 bucket create zedi-images`。バケットがないと `wrangler deploy` は失敗する。ローカルのバケットは Wrangler が作る。
 
 ### クライアント
 

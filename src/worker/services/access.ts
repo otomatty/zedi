@@ -80,3 +80,18 @@ export async function getPageRoles(
 }
 
 export const canEdit = (role: NoteRole): boolean => role === "owner" || role === "editor";
+
+export function getImageAccess(
+  db: D1Database,
+  userId: string,
+  imageId: string,
+): Promise<{ contentType: string } | null> {
+  return db
+    .prepare(
+      `SELECT i.content_type AS contentType
+       FROM images i JOIN notes n ON n.id = i.note_id ${singleUser.join}
+       WHERE i.id = ?2 AND ${singleUser.where}`,
+    )
+    .bind(userId, imageId)
+    .first<{ contentType: string }>();
+}

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
+import zlib from "node:zlib";
 import {
   addSessionCookies,
   launchBrowser,
@@ -15,6 +16,7 @@ const PORT = 8789;
 const BASE = `http://127.0.0.1:${PORT}`;
 const OWNER = `owner-${Date.now()}@test.zedi-note.app`;
 const GUEST = `guest-${Date.now()}@test.zedi-note.app`;
+const STRANGER = `stranger-${Date.now()}@test.zedi-note.app`;
 const PASSKEY_USER = `passkey-${Date.now()}@test.zedi-note.app`;
 // WebAuthn does not accept an IP address as the relying party, so passkeys run on localhost.
 const LOCALHOST = `http://localhost:${PORT}`;
@@ -177,6 +179,76 @@ try {
     assert.equal(await page.locator(".prose h1").first().textContent(), "見出し");
   });
 
+  // 1x1 の PNG をバイト列から作る(CRC と zlib は node:zlib で計算する)。
+  const tinyPng = () => {
+    const chunk = (type, data) => {
+      const body = Buffer.concat([Buffer.from(type), data]);
+      const out = Buffer.alloc(body.length + 8);
+      out.writeUInt32BE(data.length, 0);
+      body.copy(out, 4);
+      out.writeUInt32BE(zlib.crc32(body), body.length + 4);
+      return out;
+    };
+    const header = Buffer.alloc(13);
+    header.writeUInt32BE(1, 0);
+    header.writeUInt32BE(1, 4);
+    header.set([8, 2, 0, 0, 0], 8);
+    return Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      chunk("IHDR", header),
+      chunk("IDAT", zlib.deflateSync(Buffer.from([0, 200, 80, 40]))),
+      chunk("IEND", Buffer.alloc(0)),
+    ]);
+  };
+  let imageSrc = "";
+
+  await check("an image inserted with / becomes the card thumbnail and stays private", async () => {
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/image");
+    await page.waitForSelector(".suggestion-popup .suggestion-option");
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "画像を挿入" });
+    await dialog.waitFor();
+    await dialog.locator('input[aria-label="画像ファイル"]').setInputFiles({
+      name: "smoke.png",
+      mimeType: "image/png",
+      buffer: tinyPng(),
+    });
+    await dialog.getByRole("button", { name: "挿入", exact: true }).click();
+    const image = page.locator('.prose img[src^="/api/images/"]');
+    await image.waitFor({ timeout: 10_000 });
+    imageSrc = await image.getAttribute("src");
+
+    // The page projection to D1 is debounced, so poll the list for the thumbnail.
+    let thumbnail = null;
+    for (let waited = 0; waited < 15_000 && !thumbnail; waited += 1000) {
+      await page.waitForTimeout(1000);
+      const { body } = await apiFrom(page, "/api/me");
+      const list = await apiFrom(page, `/api/notes/${body.defaultNoteId}/pages?limit=5`);
+      thumbnail = list.body.items.find((item) => item.thumbnailUrl)?.thumbnailUrl ?? null;
+    }
+    assert.equal(thumbnail, imageSrc);
+    await page.goto(`${BASE}/notes`);
+    await page.waitForSelector(`.z-card-thumbnail[src="${imageSrc}"]`);
+    await page.goto(pageUrl);
+    await page.waitForSelector("[data-status=synced]", { timeout: 10_000 });
+
+    const strangerContext = await browser.newContext();
+    try {
+      await addSessionCookies(strangerContext, BASE, await signInViaApi(BASE, STRANGER));
+      assert.equal((await strangerContext.request.get(`${BASE}${imageSrc}`)).status(), 404);
+    } finally {
+      await strangerContext.close();
+    }
+    const anonymousContext = await browser.newContext();
+    try {
+      assert.equal((await anonymousContext.request.get(`${BASE}${imageSrc}`)).status(), 401);
+    } finally {
+      await anonymousContext.close();
+    }
+    assert.equal((await page.request.get(`${BASE}${imageSrc}`)).status(), 200);
+  });
+
   await check("another tab of the same page sees the remote caret (shared carets)", async () => {
     const other = await ownerContext.newPage();
     await other.goto(pageUrl);
@@ -313,6 +385,7 @@ try {
       await phone.waitForSelector(".ProseMirror");
       const editorWidth = await phone.locator(".ProseMirror").evaluate((el) => el.clientWidth);
       assert.ok(editorWidth >= 280, `editor is ${editorWidth}px wide at 390px`);
+      await phone.locator('.prose img[src^="/api/images/"]').waitFor();
       await assertFits();
 
       await phone.getByRole("button", { name: "共有", exact: true }).click();

@@ -1,0 +1,192 @@
+.editor-image {
+  position: relative;
+  width: fit-content;
+  min-width: min(100%, 300px);
+  max-width: 100%;
+  margin: 18px 0;
+}
+.editor-image > img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: min(70vh, 720px);
+  border-radius: var(--r-md);
+  object-fit: contain;
+}
+.editor-image[data-selected] > img {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.editor-image[data-uploading] > img {
+  opacity: 0.5;
+  filter: saturate(0.6);
+}
+.image-toolbar-anchor {
+  display: contents;
+}
+.image-toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--sheet);
+  box-shadow: var(--menu-shadow);
+}
+.image-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.image-toolbar button:hover {
+  background: var(--tile-hover);
+}
+.image-toolbar .sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 2px;
+  background: var(--rule);
+}
+.image-toolbar .danger {
+  color: var(--danger);
+}
+.alt-pop {
+  position: absolute;
+  top: 56px;
+  right: 10px;
+  width: 300px;
+  padding: 12px;
+  border-radius: var(--r-lg);
+  background: var(--sheet);
+  box-shadow: var(--menu-shadow);
+  font-size: 12.5px;
+}
+.alt-pop .field-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.alt-pop input {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  padding: 8px 10px;
+  font-size: 13.5px;
+}
+.alt-pop input:focus {
+  border-color: var(--accent);
+  outline: 3px solid var(--accent-soft);
+}
+.alt-pop .field-help {
+  margin-top: 6px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.upload-bar {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 10px;
+  background: var(--sheet);
+  box-shadow: var(--menu-shadow);
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.upload-track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--rule);
+}
+.upload-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.upload-track[data-indeterminate] > span {
+  width: 35%;
+  animation: upload-slide 1.2s ease-in-out infinite;
+}
+@keyframes upload-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .upload-track[data-indeterminate] > span {
+    width: 100%;
+    animation: none;
+    opacity: 0.5;
+  }
+}
+.upload-bar .z-icon-button {
+  width: 26px;
+  height: 26px;
+}
+.editor-sheet.dragging {
+  position: relative;
+}
+.drop-overlay {
+  position: absolute;
+  inset: 10px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  border: 2px dashed var(--accent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--accent-soft) 88%, transparent);
+  color: var(--accent);
+  text-align: center;
+  pointer-events: none;
+}
+.drop-overlay strong {
+  font-size: 18px;
+}
+.drop-overlay span {
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.drop-overlay .drop-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--sheet);
+  box-shadow: var(--card-shadow);
+  color: var(--accent);
+}
+@media (max-width: 640px) {
+  .image-toolbar button .lbl {
+    display: none;
+  }
+  .alt-pop {
+    right: 10px;
+    left: 10px;
+    width: auto;
+  }
+}

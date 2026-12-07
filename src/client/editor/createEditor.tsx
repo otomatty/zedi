@@ -14,6 +14,13 @@ import StarterKit from "@tiptap/starter-kit";
 import Suggestion from "@tiptap/suggestion";
 import { createRoot } from "hono/jsx/dom/client";
 import type * as Y from "yjs";
+import { ImageNode } from "./imageNode";
+import {
+  createImageUpload,
+  type ImageHost,
+  type ImageInput,
+  type ImageTarget,
+} from "./imageUpload";
 import { SLASH_ITEMS, filterSlashItems, type SlashItem } from "./slashItems";
 import type { Awareness } from "y-protocols/awareness";
 import { SharedCarets } from "./sharedCarets";
@@ -134,11 +141,36 @@ function applySlash(chain: ChainedCommands, id: SlashItem["id"]): ChainedCommand
       return chain.toggleBlockquote();
     case "divider":
       return chain.setHorizontalRule();
+    case "image":
+      return chain;
   }
 }
 
-const SlashCommand = Extension.create({
+const ImageUpload = Extension.create<
+  { host: ImageHost | null },
+  { insert: (inputs: readonly ImageInput[], target?: ImageTarget) => void }
+>({
+  name: "imageUpload",
+  addOptions() {
+    return { host: null };
+  },
+  addStorage() {
+    return { insert: () => {} };
+  },
+  addProseMirrorPlugins() {
+    const { host } = this.options;
+    if (!host) return [];
+    const { plugin, insert } = createImageUpload(host);
+    this.storage.insert = (inputs, target) => insert(this.editor.view, inputs, target);
+    return [plugin];
+  },
+});
+
+const SlashCommand = Extension.create<{ openImageDialog: () => void }>({
   name: "slashCommand",
+  addOptions() {
+    return { openImageDialog: () => {} };
+  },
   addProseMirrorPlugins() {
     return [
       Suggestion<SlashItem, SlashItem>({
@@ -146,13 +178,35 @@ const SlashCommand = Extension.create({
         char: "/",
         pluginKey: new PluginKey("slashCommand"),
         items: ({ query }) => (query ? filterSlashItems(query) : [...SLASH_ITEMS]),
-        command: ({ editor, range, props }) =>
-          applySlash(editor.chain().focus().deleteRange(range), props.id).run(),
-        render: createSuggestionRenderer<SlashItem>((i) => i.title, "コマンドがありません"),
+        command: ({ editor, range, props }) => {
+          const chain = editor.chain().focus().deleteRange(range);
+          if (props.id === "image") {
+            chain.run();
+            this.options.openImageDialog();
+            return;
+          }
+          applySlash(chain, props.id).run();
+        },
+        render: createSuggestionRenderer<SlashItem>(
+          (i) => i.title,
+          "コマンドがありません",
+          (i) => ({ icon: i.icon, hint: i.hint }),
+        ),
       }),
     ];
   },
 });
+
+export function insertImages(
+  editor: Editor,
+  inputs: readonly ImageInput[],
+  target?: ImageTarget,
+): void {
+  const storage = editor.storage as unknown as {
+    imageUpload?: { insert: (inputs: readonly ImageInput[], target?: ImageTarget) => void };
+  };
+  storage.imageUpload?.insert(inputs, target);
+}
 
 export function createEditor(options: {
   element: HTMLElement;
@@ -164,6 +218,7 @@ export function createEditor(options: {
     carets?: "shared" | "tiptap" | "off";
   };
   searchTargets: (query: string) => Promise<LinkTarget[]>;
+  images?: ImageHost;
 }): Editor {
   const collab = options.collaboration;
   return new Editor({
@@ -187,7 +242,11 @@ export function createEditor(options: {
         : [StarterKit]),
       WikiLink.configure({ searchTargets: options.searchTargets }),
       Tag,
-      SlashCommand,
+      ImageNode.configure({
+        requestReplace: (pos) => options.images?.openInsertDialog(pos),
+      }),
+      ImageUpload.configure({ host: options.images ?? null }),
+      SlashCommand.configure({ openImageDialog: () => options.images?.openInsertDialog() }),
     ],
     editorProps: { attributes: { class: "prose", "aria-label": "本文" } },
   });

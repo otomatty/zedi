@@ -2,10 +2,14 @@ import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 import { createRoot, type Root } from "hono/jsx/dom/client";
 import { moveActive } from "../lib/listbox";
-import { SuggestionList } from "./SuggestionList";
+import { SuggestionList, type SuggestionDetail } from "./SuggestionList";
 
 // キーボード状態はコンポーネントの外に持つ。エディタのフォーカスを保つため。
-export function createSuggestionRenderer<I>(label: (item: I) => string, empty: string) {
+export function createSuggestionRenderer<I>(
+  label: (item: I) => string,
+  empty: string,
+  detail?: (item: I) => SuggestionDetail,
+) {
   return (): {
     onStart(props: SuggestionProps<I, I>): void;
     onUpdate(props: SuggestionProps<I, I>): void;
@@ -26,6 +30,7 @@ export function createSuggestionRenderer<I>(label: (item: I) => string, empty: s
           active={active}
           label={label}
           empty={empty}
+          detail={detail}
           onPick={(index) => {
             const item = props.items[index];
             if (item) props.command(item);
