@@ -97,6 +97,38 @@ describe("ImageToolbar", () => {
     expect(onSaveAlt).not.toHaveBeenCalled();
   });
 
+  it("saves again when the text goes back to the value it had when opened, after a blur saved a change", () => {
+    const root = document.createElement("div");
+    document.body.append(root);
+    const onSaveAlt = vi.fn();
+    function Harness() {
+      const [alt, setAlt] = useState("A");
+      return (
+        <ImageToolbar
+          alt={alt}
+          onSaveAlt={(next) => {
+            onSaveAlt(next);
+            setAlt(next);
+          }}
+          onReplace={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      );
+    }
+    render(<Harness />, root);
+    flushSync(() => fireEvent.click(getByRole(root, "button", { name: "代替テキスト" })));
+    const field = altField(root);
+    field.value = "B";
+    flushSync(() => fireEvent.input(field));
+    flushSync(() => fireEvent.blur(field));
+    expect(onSaveAlt).toHaveBeenLastCalledWith("B");
+    const back = altField(root);
+    back.value = "A";
+    flushSync(() => fireEvent.input(back));
+    flushSync(() => fireEvent.keyDown(back, { key: "Enter" }));
+    expect(onSaveAlt).toHaveBeenLastCalledWith("A");
+  });
+
   it("can clear the alt text", () => {
     const { root, onSaveAlt } = mount("消す");
     flushSync(() => fireEvent.click(getByRole(root, "button", { name: "代替テキスト" })));
