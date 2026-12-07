@@ -148,6 +148,9 @@ bun run db:migrate    # apply migrations to the local D1
 bun run dev:worker    # the app and the test IdP under wrangler dev (http://localhost:8787 for passkeys)
 bun run smoke         # browser check from sign-in to sign-out on a fresh D1 (needs a build)
 bun run bundle:report # bundle sizes -> results/bundle.json
+# rebuild title_key written by migration 0006 with the app's normalization (#1220): run once
+# on an environment that has pages from before 0006; check with --dry-run first, safe to rerun
+node scripts/repairTitleKeys.mjs --remote --env production --dry-run
 # clear the second factor of a user who lost every method (docs/secondFactorRecovery.md)
 node scripts/resetSecondFactor.mjs --email user@example.com --remote --env production --dry-run
 bun run measure       # seed 10,000 pages, measure the API and the browser -> results/measurements.json
