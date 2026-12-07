@@ -9,8 +9,6 @@ const DOC_PAIRS = [
   { en: "README.md", ja: "README.ja.md" },
   { en: "CONTRIBUTING.md", ja: "CONTRIBUTING.ja.md" },
   { en: "SECURITY.md", ja: "SECURITY.ja.md" },
-
-  { en: "admin/README.md", ja: "admin/README.ja.md" },
   { en: "app/README.md", ja: "app/README.ja.md" },
   { en: "app/docs/verification.md", ja: "app/docs/verification.ja.md" },
   { en: "app/docs/tauriRemoval.md", ja: "app/docs/tauriRemoval.ja.md" },

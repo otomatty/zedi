@@ -36,9 +36,6 @@ coverage/
 .stryker-tmp/
 **/reports/mutation/
 
-# Playwright
-playwright-report/
-test-results/
 
 
 # TypeScript build info

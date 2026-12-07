@@ -17,12 +17,9 @@
   "env": { "builtin": true },
   "ignorePatterns": [
     "dist",
-    "dist-ssr",
     "**/dist",
     "node_modules",
     "coverage",
-    "playwright-report",
-    "test-results",
     ".stryker-tmp",
     "**/.stryker-tmp/**",
     ".claude",
@@ -138,8 +135,6 @@
         "typescript/no-non-null-assertion": "error",
         "typescript/prefer-literal-enum-member": "error",
         "typescript/unified-signatures": "error",
-        // 下の override で src のみ有効
-        // Enabled only for src via the override below.
         "no-console": "off",
         // --- 可読性・複雑度 ---
         "complexity": ["warn", { "max": 20 }],
@@ -165,32 +160,15 @@
         "react/only-export-components": ["warn", { "allowConstantExport": true }]
       }
     },
-    // アプリ本体ソース: console 制限を適用
-    {
-      "files": ["src/**/*.{ts,tsx}"],
-      "rules": { "no-console": ["warn", { "allow": ["warn", "error"] }] }
-    },
-    {
-      "files": ["src/components/**/*.tsx"],
-      "plugins": ["react"],
-      "rules": { "react/no-multi-comp": "warn" }
-    },
-    // ユーザーメニュー: ドロップダウン／シート／トリガー／コンテンツを 1 ファイルに配置（分割より可読性を優先）
-    // Vitest: multiple mocked child components per file is normal
-    {
-      "files": ["src/components/layout/Header/UnifiedMenu.tsx", "src/components/**/*.test.tsx"],
-      "plugins": ["react"],
-      "rules": { "react/no-multi-comp": "off" }
-    },
     // app/: CONTRIBUTING の「関数には戻り値の型を指定」を Lint で必須にする
     {
       "files": ["app/**/*.{ts,tsx}"],
       "plugins": ["typescript"],
       "rules": { "typescript/explicit-module-boundary-types": "error" }
     },
-    // スクリプト・e2e: console 可、行数制限は緩め
+    // スクリプト: console 可、行数制限は緩め
     {
-      "files": ["scripts/**/*.ts", "e2e/**/*.ts"],
+      "files": ["scripts/**/*.ts"],
       "rules": {
         "no-console": "off",
         "max-lines-per-function": "off",
