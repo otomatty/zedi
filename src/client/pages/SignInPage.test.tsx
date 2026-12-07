@@ -21,7 +21,7 @@ describe("SignInPage", () => {
 
     fireEvent.click(await findByRole(container, "button", { name: "Google で続ける" }));
 
-    await waitFor(() => expect(startSignIn).toHaveBeenCalledWith("google"));
+    await waitFor(() => expect(startSignIn).toHaveBeenCalledWith("google", "/notes"));
     expect(container.textContent).not.toContain("テスト用 IdP");
   });
 
@@ -30,8 +30,30 @@ describe("SignInPage", () => {
 
     fireEvent.click(await findByRole(container, "button", { name: "テスト用 IdP でサインイン" }));
 
-    await waitFor(() => expect(startSignIn).toHaveBeenCalledWith("test-idp"));
+    await waitFor(() => expect(startSignIn).toHaveBeenCalledWith("test-idp", "/notes"));
     expect(container.querySelector("[data-testid=sign-in-google]")).toBeNull();
+  });
+
+  it("returns to the URL being viewed after sign-in", async () => {
+    window.history.replaceState(null, "", "/notes/abc?x=1");
+    try {
+      const { container, startSignIn } = mount({ google: true, testIdp: false });
+      fireEvent.click(await findByRole(container, "button", { name: "Google で続ける" }));
+      await waitFor(() => expect(startSignIn).toHaveBeenCalledWith("google", "/notes/abc?x=1"));
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
+  it("never returns to a path outside the app", async () => {
+    window.history.replaceState(null, "", "/unknown/page");
+    try {
+      const { container, startSignIn } = mount({ google: true, testIdp: false });
+      fireEvent.click(await findByRole(container, "button", { name: "Google で続ける" }));
+      await waitFor(() => expect(startSignIn).toHaveBeenCalledWith("google", "/notes"));
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("no longer asks for an e-mail address", async () => {

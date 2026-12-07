@@ -460,11 +460,16 @@ try {
   });
 
   await check("signing in again asks for the authenticator app's code", async () => {
+    // 共有リンクのように、サインインしないまま開いた URL がサインイン後にも開く。
+    await page.goto(pageUrl);
+    await page.waitForSelector("[data-testid=sign-in-test-idp]");
     await signInWithTestIdp();
     await page.waitForSelector("[data-testid=totp-code]");
     assert.equal(await page.locator("[data-testid=totp-secret]").count(), 0);
     await page.fill("[data-testid=totp-code]", await nextTotpCode(OWNER));
     await page.click("[data-testid=totp-code-submit]");
+    await page.waitForSelector("[data-status=synced]", { timeout: 10_000 });
+    assert.equal(page.url(), pageUrl);
     await openAccount(page);
     await page.waitForSelector("[data-testid=account-email]");
     assert.equal(await page.locator("[data-testid=account-email]").textContent(), OWNER);

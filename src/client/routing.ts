@@ -1,7 +1,8 @@
 import { useCallback, useSyncExternalStore } from "hono/jsx/dom";
+import { routes, type PageId } from "./routes";
 import { createRouter, type HistoryLike, type RouteMatch } from "./lib/router";
 
-export type PageId = "notes" | "editor" | "new" | "ai" | "security";
+export type { PageId };
 
 const browserHistory: HistoryLike = {
   get location() {
@@ -13,19 +14,7 @@ const browserHistory: HistoryLike = {
   removeEventListener: (type, listener) => window.removeEventListener(type, listener),
 };
 
-export const router = createRouter<PageId>(
-  [
-    // `/` is the Worker's SSR landing page online; offline the cached app shell lands here.
-    { path: "/", value: "notes" },
-    { path: "/notes", value: "notes" },
-    { path: "/notes/:id", value: "editor" },
-    { path: "/n/:noteId", value: "notes" },
-    { path: "/new", value: "new" },
-    { path: "/ai", value: "ai" },
-    { path: "/settings/security", value: "security" },
-  ],
-  browserHistory,
-);
+export const router = createRouter<PageId>(routes, browserHistory);
 
 export function useRoute(): RouteMatch<PageId> | null {
   const subscribe = useCallback((notify: () => void) => router.subscribe(notify), []);
