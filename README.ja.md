@@ -178,7 +178,7 @@ bun run dev
 | **Deploy**        | GitHub Actions の手動ワークフローで `app/` の Worker をデプロイ（`staging` / `production`）              |
 | **CI/CD**         | GitHub Actions（lint / typecheck / test / mutation）                                                     |
 | **Testing**       | Vitest 4 + Testing Library / Playwright / Stryker（Mutation Testing）                                    |
-| **Tooling**       | ESLint 9 / Prettier / Husky + lint-staged / commitlint / Knip                                            |
+| **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint / Knip                                                 |
 
 ---
 

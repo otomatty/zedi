@@ -52,7 +52,7 @@
 
 - **Lint**: N errors / M warnings（ReadLints）
 - **型チェック**: Pass / N errors（tsc --noEmit, 変更ファイルのみ）
-- **Prettier**: Pass / N files unformatted
+- **Oxfmt**: Pass / N files unformatted
 
 ## 統計
 
@@ -82,7 +82,7 @@
 
 （指摘なしの場合: ✅ 指摘なし）
 
-**静的解析**: Lint ✅ / tsc ✅ / Prettier ✅
+**静的解析**: Lint ✅ / tsc ✅ / Oxfmt ✅
 **統計**: Critical: 0 / Warning: N / Info: N
 ```
 

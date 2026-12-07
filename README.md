@@ -178,7 +178,7 @@ The old backend (`server/api`, `server/hocuspocus`, `server/mcp`) has been remov
 | **Deploy**        | Manual GitHub Actions workflow for the `app/` Worker (`staging` / `production`)                      |
 | **CI/CD**         | GitHub Actions (lint / typecheck / test / mutation)                                                  |
 | **Testing**       | Vitest 4 + Testing Library / Playwright / Stryker (mutation testing)                                 |
-| **Tooling**       | ESLint 9 / Prettier / Husky + lint-staged / commitlint / Knip                                        |
+| **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint / Knip                                             |
 
 ---
 

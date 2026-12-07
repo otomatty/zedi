@@ -74,7 +74,7 @@ _Overlay: `.agents/skills/spec-test/references/overlays/zedi.md`._
 - **管理画面**: `admin/`
 - **共有パッケージ**: `packages/ui`（`@zedi/ui`）、`packages/shared`（`@zedi/shared`）
 - **対応プラットフォーム**: Web アプリ（PWA）のみ。Tauri のデスクトップ版は廃止済み
-- **Lint / Format**: ESLint, Prettier
+- **Lint / Format**: Oxlint, Oxfmt
 - **テスト**: Vitest, Playwright, Stryker
 - **インフラ（方針）**: **Cloudflare へ完全移行予定**（Workers / Static Assets / R2 / D1・KV 等。Issue [#1088](https://github.com/otomatty/zedi/issues/1088)）。構成の正本は `app/wrangler.jsonc`。**Railway・Terraform は使用しない**（どちらも削除済み）。品質ゲートは GitHub Actions、デプロイは `wrangler deploy` へ寄せる。詳細は [`.agents/skills/cloudflare-zedi/SKILL.md`](.agents/skills/cloudflare-zedi/SKILL.md)。
 
