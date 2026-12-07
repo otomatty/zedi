@@ -71,7 +71,7 @@
   margin-inline: 0;
   padding-inline-start: 16px;
   border-inline-start: 3px solid var(--ink);
-  font-family: var(--font-display);
+  font-family: var(--font-quote);
 }
 
 .editor-host .wiki-chip {

@@ -71,7 +71,7 @@ In CI, `schema.worker.test.ts` (`src/worker/db/`) checks this pairing in the `ap
 
 ### Client
 
-The design tokens in `src/client/styles.css` define the palette, typography, radii and card spacing. Shippori Mincho B1, IBM Plex Sans JP and IBM Plex Mono load from Google Fonts, with system fallbacks available offline. The components in `src/client/ui/` provide the shared header, buttons, fields and surfaces. The home page and the editor's connections use the same `CardGrid`. On larger screens it fits up to seven columns with a 150px minimum card width. At 640px and below it uses two equal columns.
+The design tokens in `src/client/styles.css` define the palette, typography, radii and card spacing. IBM Plex Sans JP (used for headings too), IBM Plex Mono and Shippori Mincho B1 (used only for blockquotes in the editor body) load from Google Fonts, with system fallbacks available offline. The components in `src/client/ui/` provide the shared header, buttons, fields and surfaces. The home page and the editor's connections use the same `CardGrid`. On larger screens it fits up to seven columns with a 150px minimum card width. At 640px and below it uses two equal columns.
 
 Every library the client uses is framework-agnostic:
 
