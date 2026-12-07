@@ -50,7 +50,7 @@ function mount({
     return (
       <NotesPage
         noteId="n1"
-        note={{ id: "n1", title: "調査ノート", visibility: "unlisted", role }}
+        note={{ id: "n1", title: "調査ノート", visibility: "unlisted", color: null, role }}
         tag={tag}
         onShare={onShare}
         onCreate={onCreate}

@@ -337,8 +337,86 @@ try {
       await phone.goto(`${BASE}/ai?strategy=md-blocks`);
       await phone.getByRole("heading", { name: "AI と書く", exact: true }).waitFor();
       await assertFits();
+
+      await phone.goto(`${BASE}/n`);
+      await phone.getByRole("heading", { name: "ノート", exact: true }).waitFor();
+      await assertFits();
+      await phone.getByRole("button", { name: /^新しいノート/ }).click();
+      const created = phone.getByRole("dialog", { name: "新しいノート" });
+      await created.waitFor();
+      assert.ok((await created.boundingBox()).width <= 390);
+      await assertFits();
     } finally {
       await phone.close();
+    }
+  });
+
+  await check("the note cards stay inside the page body at a 320px viewport", async () => {
+    const narrow = await ownerContext.newPage();
+    try {
+      await narrow.setViewportSize({ width: 320, height: 800 });
+      await narrow.goto(`${BASE}/n`);
+      await narrow.getByRole("heading", { name: "ノート", exact: true }).waitFor();
+      const grid = narrow.getByRole("list", { name: "自分のノート" });
+      await grid.waitFor();
+      const body = await grid.boundingBox();
+      const cards = await grid
+        .locator(".note-card")
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().right));
+      assert.ok(cards.length > 0, "expected at least one note card");
+      for (const right of cards) {
+        assert.ok(
+          right <= body.x + body.width + 0.5,
+          `a card ends at ${right}px, past the list edge ${body.x + body.width}px`,
+        );
+      }
+      const overflow = await narrow.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      );
+      assert.ok(overflow <= 0, `the page overflows by ${overflow}px at 320px`);
+    } finally {
+      await narrow.close();
+    }
+  });
+
+  await check("a note is created, renamed and deleted from the menu and the list", async () => {
+    const notesPage = await ownerContext.newPage();
+    try {
+      await notesPage.goto(`${BASE}/notes`);
+      await notesPage.getByRole("button", { name: "移動先のメニュー" }).click();
+      await notesPage.getByRole("button", { name: "新しいノート" }).click();
+      const create = notesPage.getByRole("dialog", { name: "新しいノート" });
+      await create.getByRole("textbox", { name: "ノート名" }).fill("スモークノート");
+      await create.getByRole("button", { name: "作成して開く" }).click();
+      await notesPage.waitForURL(/\/n\/[0-9a-f-]{36}$/);
+      await notesPage.locator(".header-note", { hasText: "スモークノート" }).waitFor();
+
+      await notesPage.getByRole("button", { name: "移動先のメニュー" }).click();
+      await notesPage.getByRole("link", { name: "すべてのノートを見る" }).click();
+      await notesPage.waitForURL(`${BASE}/n`);
+      await notesPage.getByRole("link", { name: /スモークノート/ }).waitFor();
+
+      await notesPage.getByRole("button", { name: "スモークノートの操作" }).click();
+      await notesPage.getByRole("menuitem", { name: "名前と色を変更" }).click();
+      const rename = notesPage.getByRole("dialog", { name: "ノートの名前と色" });
+      await rename.getByRole("textbox", { name: "ノート名" }).fill("スモーク改");
+      await rename.getByRole("button", { name: "保存" }).click();
+      await notesPage.getByRole("link", { name: /スモーク改/ }).waitFor();
+
+      await notesPage.getByRole("button", { name: "スモーク改の操作" }).click();
+      await notesPage.getByRole("menuitem", { name: /ノートを削除/ }).click();
+      const confirm = notesPage.getByRole("dialog", { name: /を削除しますか/ });
+      const remove = confirm.getByRole("button", { name: "削除する" });
+      assert.equal(await remove.isDisabled(), true);
+      await confirm.getByRole("textbox").fill("スモーク改");
+      await remove.click();
+      await notesPage.waitForURL(`${BASE}/notes`);
+      await notesPage.goto(`${BASE}/n`);
+      await notesPage.getByRole("heading", { name: "ノート", exact: true }).waitFor();
+      await notesPage.getByRole("link", { name: /マイノート/ }).waitFor();
+      assert.equal(await notesPage.getByRole("link", { name: /スモーク/ }).count(), 0);
+    } finally {
+      await notesPage.close();
     }
   });
 

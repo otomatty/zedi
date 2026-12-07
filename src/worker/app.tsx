@@ -11,11 +11,14 @@ import { currentSession } from "./secondFactor/session";
 import { canEdit, getNoteAccess, getPageAccess } from "./services/access";
 import {
   changeMember,
+  createNote,
+  deleteNote,
   getDefaultNoteId,
   getNote,
   listMembers,
   listNotes,
-  setNoteVisibility,
+  updateNote,
+  type NoteChanges,
   upsertMember,
 } from "./services/notes";
 import {
@@ -63,6 +66,40 @@ async function readJsonObject(c: Context): Promise<Record<string, unknown>> {
   return typeof body === "object" && body !== null && !Array.isArray(body)
     ? (body as Record<string, unknown>)
     : {};
+}
+
+const NOTE_TITLE_MAX = 80;
+
+/** 前後の空白を除いた 1〜80 文字。 */
+function parseNoteTitle(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const title = value.trim();
+  return title.length >= 1 && [...title].length <= NOTE_TITLE_MAX ? title : null;
+}
+
+const isNoteColor = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 4;
+
+/** 渡された項目だけ検査する。不正な項目があるか、1 つも無ければ null。 */
+function parseNoteChanges(body: Record<string, unknown>): NoteChanges | null {
+  const changes: NoteChanges = {};
+  if (body.title !== undefined) {
+    const title = parseNoteTitle(body.title);
+    if (title === null) return null;
+    changes.title = title;
+  }
+  if (body.color !== undefined) {
+    if (body.color !== null && !isNoteColor(body.color)) return null;
+    changes.color = body.color;
+  }
+  if (body.visibility !== undefined) {
+    const { visibility } = body;
+    if (visibility !== "private" && visibility !== "unlisted" && visibility !== "public") {
+      return null;
+    }
+    changes.visibility = visibility;
+  }
+  return Object.keys(changes).length > 0 ? changes : null;
 }
 
 function withCost(c: Context, cost: D1Cost) {
@@ -126,6 +163,17 @@ export function createApp({
     return c.json({ user, defaultNoteId });
   });
 
+  api.post("/notes", async (c) => {
+    const body = await readJsonObject(c);
+    const title = parseNoteTitle(body.title);
+    const color = body.color ?? null;
+    if (title === null || (color !== null && !isNoteColor(color))) {
+      return c.json({ error: "invalid note" }, 400);
+    }
+    const id = await createNote(c.env.DB, c.get("user").id, title, color);
+    return c.json({ id }, 201);
+  });
+
   api.get("/notes", async (c) => {
     const cost = newCost();
     const notes = await listNotes(c.env.DB, c.get("user").id, cost);
@@ -143,12 +191,20 @@ export function createApp({
     const access = await getNoteAccess(c.env.DB, userId, c.req.param("noteId"));
     if (!access) return c.notFound();
     if (access.role !== "owner") return c.json({ error: "forbidden" }, 403);
-    const { visibility } = await readJsonObject(c);
-    if (visibility !== "private" && visibility !== "unlisted" && visibility !== "public") {
-      return c.json({ error: "invalid visibility" }, 400);
-    }
-    const updated = await setNoteVisibility(c.env.DB, userId, access.noteId, visibility);
+    const changes = parseNoteChanges(await readJsonObject(c));
+    if (!changes) return c.json({ error: "invalid note" }, 400);
+    const updated = await updateNote(c.env.DB, userId, access.noteId, changes);
     return updated ? c.body(null, 204) : c.notFound();
+  });
+
+  api.delete("/notes/:noteId", async (c) => {
+    const userId = c.get("user").id;
+    const access = await getNoteAccess(c.env.DB, userId, c.req.param("noteId"));
+    if (!access) return c.notFound();
+    if (access.role !== "owner") return c.json({ error: "forbidden" }, 403);
+    const result = await deleteNote(c.env.DB, userId, access.noteId);
+    if (result === "default") return c.json({ error: "default note cannot be deleted" }, 409);
+    return result === "deleted" ? c.body(null, 204) : c.notFound();
   });
 
   api.get("/notes/:noteId/pages", async (c) => {
@@ -246,9 +302,13 @@ export function createApp({
     const cost = newCost();
     const access = await getNoteAccess(c.env.DB, userId, c.req.param("noteId"), cost);
     if (!access) return c.notFound();
-    if (access.role !== "owner") return c.json({ error: "forbidden" }, 403);
     const memberId = c.req.param("userId");
-    if (memberId === userId) return c.json({ error: "owner cannot be changed" }, 400);
+    // 自分のメンバー行を消すのは「抜ける」。オーナーは抜けられない。
+    const leaving = c.req.method === "DELETE" && memberId === userId && access.role !== "owner";
+    if (access.role !== "owner" && !leaving) return c.json({ error: "forbidden" }, 403);
+    if (memberId === userId && !leaving) {
+      return c.json({ error: "owner cannot be changed" }, 400);
+    }
     let role: "editor" | "viewer" | null = null;
     if (c.req.method === "PATCH") {
       const body = await readJsonObject(c);

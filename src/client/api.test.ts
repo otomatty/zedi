@@ -14,6 +14,9 @@ import {
   updateMember,
   removeMember,
   setPagePinned,
+  createNote,
+  updateNote,
+  deleteNote,
 } from "./api";
 
 const me = {
@@ -101,6 +104,44 @@ describe("note and page APIs", () => {
     expect(init?.method).toBe(method);
     expect(init?.body).toBe(body && JSON.stringify(body));
     if (body) expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
+  });
+
+  it("creates a note with its title and color and returns the new id", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ id: "n9" }), { status: 201 })),
+    );
+    expect(await createNote("研究", 3)).toEqual({ id: "n9" });
+    const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+    expect(url).toBe("/api/notes");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ title: "研究", color: 3 });
+    expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
+  });
+
+  it("keeps the HTTP status when creating a note fails", async () => {
+    respond(400, { error: "invalid note" });
+    await expect(createNote("", null)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it.each([
+    [
+      () => updateNote("a/b", { title: "t", color: null }),
+      "/api/notes/a%2Fb",
+      "PATCH",
+      { title: "t", color: null },
+    ],
+    [() => deleteNote("a/b"), "/api/notes/a%2Fb", "DELETE", undefined],
+  ] as const)("writes with %s", async (call, url, method, body) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 204 })),
+    );
+    await expect(call()).resolves.toBeUndefined();
+    const [actualUrl, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+    expect(actualUrl).toBe(url);
+    expect(init?.method).toBe(method);
+    expect(init?.body).toBe(body && JSON.stringify(body));
   });
 
   it("keeps the invitation's HTTP error status", async () => {

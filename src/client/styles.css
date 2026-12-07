@@ -1387,6 +1387,13 @@ h1 {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
+button.z-app-menu-tile {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
 .z-app-menu-tile:hover,
 .z-app-menu-tile[aria-current="page"] {
   background: var(--tile-hover);

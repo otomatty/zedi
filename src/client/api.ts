@@ -56,7 +56,7 @@ export async function fetchMe(): Promise<Me | null | "secondFactor"> {
   return (await res.json()) as Me;
 }
 
-export type NoteDetail = Pick<NoteSummary, "id" | "title" | "role" | "visibility">;
+export type NoteDetail = Pick<NoteSummary, "id" | "title" | "role" | "visibility" | "color">;
 
 type MemberRole = "editor" | "viewer";
 
@@ -68,6 +68,20 @@ const pageUrl = (id: string) => `/api/pages/${encodeURIComponent(id)}`;
 export const fetchNotes = (): Promise<NoteListResponse> => request<NoteListResponse>("/api/notes");
 
 export const fetchNote = (id: string): Promise<NoteDetail> => request<NoteDetail>(noteUrl(id));
+
+export const createNote = (title: string, color: number | null): Promise<{ id: string }> =>
+  request<{ id: string }>("/api/notes", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ title, color }),
+  });
+
+export const updateNote = (
+  id: string,
+  changes: { title?: string; color?: number | null },
+): Promise<void> => write(noteUrl(id), "PATCH", changes);
+
+export const deleteNote = (id: string): Promise<void> => write(noteUrl(id), "DELETE");
 
 export const setNoteVisibility = (id: string, visibility: NoteVisibility): Promise<void> =>
   write(noteUrl(id), "PATCH", { visibility });

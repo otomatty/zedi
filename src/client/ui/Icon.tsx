@@ -155,6 +155,13 @@ const glyphs = {
       )}
     </g>
   ),
+  edit: () => <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
+  info: () => (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v6M12 7.5v.5" />
+    </>
+  ),
   indent: () => <path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3" />,
   outdent: () => <path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3" />,
   image: () => (
