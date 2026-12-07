@@ -1,7 +1,3 @@
-/**
- * Edit permission UI: warning banner when any_logged_in is selected.
- * 編集権限 UI: any_logged_in 選択時に警告を出す。
- */
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, type RenderResult } from "@testing-library/react";

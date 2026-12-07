@@ -4,28 +4,13 @@ import type { Locale } from "date-fns/locale";
 import i18n from "@/i18n";
 import type { Page, DateGroup } from "@/types/page";
 
-/**
- * Returns the active date-fns locale matching the current i18n language.
- * Falls back to en-US for any non-`ja` language so adding new locales later
- * does not silently render Japanese.
- *
- * 現在の i18n 言語に対応する date-fns ロケールを返す。
- * 日本語以外は en-US にフォールバック（将来言語追加時の保守性のため）。
- */
+/** 日本語以外は en-US にフォールバックする(言語追加時に日本語表記が混ざらないようにするため)。 */
 export function getActiveLocale(): Locale {
   const lang = i18n.language?.split("-")[0];
   if (lang === "ja") return ja;
   return enUS;
 }
 
-/**
- * Human-readable label for a calendar date. Today / Yesterday are prefixed;
- * otherwise a short month-day-weekday form. Both the prefix template and the
- * underlying date-fns pattern come from the locale file.
- *
- * カレンダー日を表示用ラベルに整形する。今日 / 昨日は前置し、それ以外は短縮形式。
- * 接頭辞テンプレートと date-fns パターンの双方を locale ファイルから取得する。
- */
 export function formatDateLabel(date: Date): string {
   const locale = getActiveLocale();
   if (isToday(date)) {
@@ -39,23 +24,11 @@ export function formatDateLabel(date: Date): string {
   return format(date, i18n.t("common.date.format.labelOther"), { locale });
 }
 
-/**
- * Returns the local-time `yyyy-MM-dd` key for a timestamp. Used to group pages
- * by day.
- *
- * タイムスタンプをローカル日付の `yyyy-MM-dd` キーに変換する。ページの日別グルーピングに使用。
- */
+/** UTC ではなくローカル時刻の日付キー。 */
 export function getDateKey(timestamp: number): string {
   return format(new Date(timestamp), "yyyy-MM-dd");
 }
 
-/**
- * Groups pages by `updatedAt` date (descending), dropping soft-deleted ones.
- * Each group carries a human-readable label from {@link formatDateLabel}.
- *
- * ページを `updatedAt` の日付で降順グルーピングする。論理削除済みは除外し、
- * 各グループに {@link formatDateLabel} で生成した表示ラベルを付ける。
- */
 export function groupPagesByDate(pages: Page[]): DateGroup[] {
   const groups: Map<string, Page[]> = new Map();
 
@@ -91,13 +64,7 @@ export function groupPagesByDate(pages: Page[]): DateGroup[] {
   return result;
 }
 
-/**
- * Compact relative-time label (e.g. "Just now" / "5 min ago" / "2 hr ago" /
- * "3 days ago"). Falls back to an `M/d` date for anything older than a week.
- *
- * 相対時刻ラベル（「たった今」「5分前」「2時間前」「3日前」など）。
- * 1 週間を超える場合は `M/d` 形式の日付表記にフォールバックする。
- */
+/** 1 週間を超えると `M/d` 形式の日付にフォールバックする。 */
 export function formatTimeAgo(timestamp: number): string {
   const seconds = Math.floor((Date.now() - timestamp) / 1000);
 

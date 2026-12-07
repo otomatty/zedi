@@ -1,19 +1,6 @@
 /**
- * ResizableHandle / ResizablePanelGroup の orientation 契約のテスト（issue #1036 で発見）。
- *
- * react-resizable-panels v4 は ARIA window-splitter 規約に従い、separator の
- * `aria-orientation` に「separator 自身の見た目の向き」を設定する:
- * - 左右分割（group orientation="horizontal"）→ separator は `vertical`（細い縦線）
- * - 上下分割（group orientation="vertical"）→ separator は `horizontal`（全幅の横線）
- *
- * 旧実装は `aria-orientation="vertical"` を「上下分割」と逆に解釈して w-full を
- * 当てており、左右分割で separator が全幅化 → 両パネルが幅 0 に潰れて compose
- * 画面が操作不能になっていた。
- *
- * Pins the orientation contract of the resizable separator. react-resizable-panels
- * v4 sets `aria-orientation` to the separator's own visual orientation (vertical
- * line for a left/right split). The old classes interpreted it the other way
- * around, stretching the separator to full width and collapsing both panels.
+ * react-resizable-panels v4 は separator の `aria-orientation` に separator 自身の見た目の向きを設定する
+ * (左右分割なら `vertical` の細い縦線)。旧実装は逆に解釈して全幅化し、両パネルが幅 0 に潰れた(issue #1036)。
  */
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import { render } from "@testing-library/react";
@@ -86,13 +73,6 @@ describe("ResizableHandle orientation contract", () => {
   });
 });
 
-/**
- * separator に「実際に効く」クラスだけを残す。`aria-[orientation=X]:` 付きの
- * バリアントは separator の実属性値と一致するときのみ展開して返す。
- *
- * Expands Tailwind `aria-[orientation=X]:` variants only when they match the
- * element's actual attribute, so assertions reflect what CSS would apply.
- */
 function effectiveClasses(separator: HTMLElement): string[] {
   const actual = separator.getAttribute("aria-orientation");
   const result: string[] = [];

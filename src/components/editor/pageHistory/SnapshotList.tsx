@@ -1,7 +1,3 @@
-/**
- * スナップショット一覧（左パネル）
- * Snapshot list panel (left side of the history modal)
- */
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollArea, Badge } from "@zedi/ui";
@@ -14,16 +10,7 @@ interface SnapshotListProps {
   onSelect: (snapshot: PageSnapshot) => void;
 }
 
-/**
- *
- */
-export /**
- *
- */
-const SnapshotList: React.FC<SnapshotListProps> = ({ snapshots, selectedId, onSelect }) => {
-  /**
-   *
-   */
+export const SnapshotList: React.FC<SnapshotListProps> = ({ snapshots, selectedId, onSelect }) => {
   const { t } = useTranslation();
 
   if (snapshots.length === 0) {
@@ -43,13 +30,7 @@ const SnapshotList: React.FC<SnapshotListProps> = ({ snapshots, selectedId, onSe
     <ScrollArea className="h-full">
       <div className="flex flex-col gap-1 p-2">
         {snapshots.map((snap) => {
-          /**
-           *
-           */
           const isSelected = snap.id === selectedId;
-          /**
-           *
-           */
           const date = new Date(snap.createdAt);
 
           return (

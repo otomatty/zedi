@@ -1,21 +1,12 @@
 import type { Page } from "@/types/page";
 import { extractPlainText } from "./contentUtils";
 
-/**
- * マッチタイプの定義
- */
 export type MatchType = "exact_title" | "title" | "content" | "both";
 
-/**
- * 正規表現の特殊文字をエスケープ
- */
 export function escapeRegExp(string: string): string {
   return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/**
- * 文単位でスマートスニペットを抽出
- */
 export function extractSmartSnippet(
   text: string,
   keywords: string[],
@@ -78,9 +69,6 @@ export function extractSmartSnippet(
   return bestSentence.slice(0, maxLength) + "...";
 }
 
-/**
- * キーワードをハイライト（【keyword】形式）
- */
 export function highlightKeywords(text: string, keywords: string[]): string {
   let result = text;
 
@@ -93,9 +81,6 @@ export function highlightKeywords(text: string, keywords: string[]): string {
   return result;
 }
 
-/**
- * マッチタイプを判定
- */
 export function determineMatchType(
   title: string,
   content: string,
@@ -125,9 +110,6 @@ export function determineMatchType(
   }
 }
 
-/**
- * 強化版スコアリング
- */
 export function calculateEnhancedScore(
   page: Page,
   keywords: string[],
@@ -173,9 +155,6 @@ export function calculateEnhancedScore(
   return score;
 }
 
-/**
- * クエリを複数キーワードに分割
- */
 export function parseSearchQuery(query: string): string[] {
   return query
     .trim()

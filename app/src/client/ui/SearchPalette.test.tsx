@@ -18,7 +18,6 @@ const result = (titles: string[]): SearchResult => ({
   offline: false,
 });
 
-/** The shell's usage: a button opens the palette and closing unmounts it. */
 interface HarnessProps {
   search: (query: string) => Promise<SearchResult>;
   onSelect?: (id: string) => void;

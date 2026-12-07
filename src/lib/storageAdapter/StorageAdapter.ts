@@ -1,19 +1,5 @@
-/**
- * StorageAdapter interface (§6.1 zedi-rearchitecture-spec.md).
- * Platform abstraction for metadata, Y.Doc, links, search, and sync timestamp.
- * Backed by IndexedDBStorageAdapter.
- */
-
 import type { PageMetadata, Link, GhostLink, LinkType, SearchResult } from "./types";
 
-/**
- * ストレージアダプタインターフェース (§6.1 zedi-rearchitecture-spec.md)。
- * メタデータ、Y.Doc、リンク、検索、同期タイムスタンプのプラットフォーム抽象化。
- * 実装は `IndexedDBStorageAdapter`。
- *
- * Platform abstraction for metadata, Y.Doc, links, search, and sync timestamp
- * (§6.1 zedi-rearchitecture-spec.md), backed by `IndexedDBStorageAdapter`.
- */
 export interface StorageAdapter {
   // ── メタデータ ──
   getAllPages(): Promise<PageMetadata[]>;
@@ -21,16 +7,7 @@ export interface StorageAdapter {
   upsertPage(page: PageMetadata): Promise<void>;
   deletePage(pageId: string): Promise<void>;
 
-  /**
-   * 旧クライアント（個人ページ時代）が `noteId: null` で残した行を、指定ノート
-   * （呼び出し元のデフォルトノート）へ付け替える。同期エンジンがサーバから
-   * `default_note_id` を受け取った直後に呼ぶ（Issue #1020）。
-   *
-   * Reassign legacy rows persisted with `noteId: null` (the retired
-   * "personal page" model) to the given note — the caller's default note.
-   * Invoked by the sync engine right after the server reports
-   * `default_note_id` (issue #1020).
-   */
+  /** 同期エンジンがサーバから `default_note_id` を受け取った直後に呼ぶ（Issue #1020）。 */
   reassignNullNotePages(noteId: string): Promise<void>;
 
   // ── Y.Doc ──
@@ -66,9 +43,6 @@ export interface StorageAdapter {
   initialize(userId: string): Promise<void>;
   close(): Promise<void>;
 
-  /**
-   * Delete all local data (IndexedDB) for the current user and reset sync state.
-   * After calling this, initialize() must be called again before any other operation.
-   */
+  /** 呼んだ後は、他の操作の前に initialize() を再度呼ぶ必要がある。 */
   resetDatabase(): Promise<void>;
 }

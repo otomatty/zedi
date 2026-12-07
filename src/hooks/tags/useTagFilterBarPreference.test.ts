@@ -1,4 +1,3 @@
-/** Note filter preferences. / ノートごとのフィルターバー設定を検証する。 */
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useTagFilterBarPreference } from "@/hooks/tags/useTagFilterBarPreference";

@@ -27,16 +27,6 @@ interface ErrorDetailDialogProps {
   onUpdateStatus: (id: string, next: ApiErrorStatus) => Promise<void>;
 }
 
-/**
- * 単一の API エラー詳細ダイアログ。AI 解析結果（要約・推定原因・関連ファイル）を
- * 表示しつつ、`PATCH /api/admin/errors/:id` でステータスを更新できる。
- *
- * Detail dialog for a single API error. Shows AI analysis output (summary,
- * suspected files, root cause) and lets the admin update the workflow status
- * via `PATCH /api/admin/errors/:id`.
- *
- * @see https://github.com/otomatty/zedi/issues/804
- */
 export function ErrorDetailDialog({
   row,
   saving,

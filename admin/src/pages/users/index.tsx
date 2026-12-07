@@ -6,10 +6,6 @@ import { UsersContent } from "./UsersContent";
 const SEARCH_DEBOUNCE_MS = 300;
 const PAGE_SIZE = 50;
 
-/**
- * ユーザー管理ページのコンテナコンポーネント。
- * Container component for the user management page.
- */
 export default function Users(): JSX.Element {
   const [users, setUsers] = useState<UserAdmin[]>([]);
   const [total, setTotal] = useState(0);

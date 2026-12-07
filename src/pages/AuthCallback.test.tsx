@@ -1,7 +1,3 @@
-/**
- * AuthCallback: redirects to returnTo when the target path is on the allowlist.
- * AuthCallback: returnTo が許可リスト上のパスのときのみリダイレクトする。
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -20,10 +16,6 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-/**
- * Replace window.location with a spy-friendly stub for the duration of a test.
- * テスト中のみ window.location を spy 可能なスタブに差し替えるヘルパー。
- */
 function stubLocation(search: string) {
   const originalLocation = window.location;
   const assign = vi.fn();

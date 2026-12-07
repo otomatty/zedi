@@ -1,16 +1,3 @@
-/**
- * NoteMeRedirect: `/notes/me` ランディング（issue #825）。
- * `useMyNote` の状態（読み込み中・解決済み・エラー）に応じて
- * スケルトン / `Navigate` / インラインエラーを描画すること、クエリの引き継ぎ、
- * オンボーディング未完了時の `/onboarding` リダイレクトを検証する。
- *
- * NoteMeRedirect: tests for the `/notes/me` landing page (issue #825).
- * Verifies that the component renders a skeleton while `useMyNote` is
- * loading, issues a `<Navigate replace>` to `/notes/:noteId` once resolved
- * (keeping the query string), shows an inline error rather than redirecting
- * on failure, and redirects to `/onboarding` when the setup wizard is still
- * pending.
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";

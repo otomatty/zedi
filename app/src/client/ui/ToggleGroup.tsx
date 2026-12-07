@@ -8,7 +8,6 @@ interface ToggleGroupProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Lets users switch between labelled, mutually exclusive options. / ラベル付きの選択肢を切り替える。 */
 export function ToggleGroup<T extends string>({
   label,
   value,

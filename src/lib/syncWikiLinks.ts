@@ -1,82 +1,20 @@
 import type { IPageRepository } from "@/lib/pageRepository";
 import type { PageSummary, LinkType } from "@/types/page";
 
-/**
- * `syncLinksWithRepo` が受け取る WikiLink の最小情報。
- * Minimal shape of a WikiLink passed to `syncLinksWithRepo`.
- */
 export interface WikiLinkForSync {
   title: string;
   exists?: boolean;
 }
 
-/**
- * `syncLinksWithRepo` の拡張オプション。WikiLink のスコープ絞り込み
- * （Issue #713 Phase 4）のために `pageNoteId` と、ノートネイティブページ用
- * の外部候補リスト `notePages` を受け取る。
- *
- * Extra options for `syncLinksWithRepo`. Used to scope WikiLink resolution
- * (issues #713 Phase 4 / #1020). `pageNoteId` selects between the local
- * (IndexedDB = default note) page set (`null`) and an explicit note
- * (`string`); `notePages` supplies an external candidate list because the
- * repository only holds the caller's default-note pages locally.
- */
 export interface SyncLinksOptions {
-  /**
-   * リンク元ページの所属ノート ID。`null` ならローカル（IndexedDB＝デフォルト
-   * ノート）スコープで同期し、`repo.getPagesSummary()` の結果を解決候補に
-   * する。文字列値なら `notePages` に渡された候補リストだけを使う。
-   *
-   * Note id that owns the source page. `null` → local (default-note) scope
-   * using the repo's page summaries. A string → note scope; callers must
-   * supply `notePages` with the note's page list.
-   */
+  /** `null` ならローカル（デフォルトノート）スコープで `repo.getPagesSummary()` を解決候補にする。文字列なら `notePages` だけを使う。 */
   pageNoteId?: string | null;
-  /**
-   * `pageNoteId !== null` のときに使われる、ノートネイティブページの候補
-   * リスト。IndexedDB にはノート配下のページが入らない前提のため、API
-   * から取得したリストを呼び出し側が渡す必要がある。渡されない場合は
-   * ノートスコープでの解決候補が空になり、すべてゴーストリンクとして
-   * 扱われる。
-   *
-   * External candidate list used when `pageNoteId` is a string. The
-   * repository does not store note-native pages locally, so callers pass
-   * pages fetched from the API. If omitted, note-scoped resolution has no
-   * candidates and every WikiLink becomes a ghost link.
-   */
+  /** IndexedDB にはノート配下のページが入らないため、呼び出し側が API から取得して渡す。省略すると全 WikiLink がゴーストリンクになる。 */
   notePages?: Array<Pick<PageSummary, "id" | "title">>;
-  /**
-   * 同期対象の `link_type`。既定は `'wiki'`（WikiLink）。`'tag'` を指定すると
-   * タグ記法 (`#name`) のエッジを同期する（issue #725 Phase 1）。指定種別の
-   * バケットだけを読み書きし、別種別のエッジには触れない。
-   *
-   * Which link bucket to sync. Defaults to `'wiki'`; pass `'tag'` to sync
-   * hashtag edges (issue #725 Phase 1). Other link types are never read or
-   * written by this call.
-   */
+  /** 指定種別のバケットだけを読み書きし、他種別のエッジには触れない（issue #725）。 */
   linkType?: LinkType;
 }
 
-/**
- * Sync WikiLinks for a page (delta update).
- * - Removes links/ghost_links that are no longer in content.
- * - Adds links for current content (existing pages → links, others → ghost_links).
- *
- * Extracted for unit testing with a mock repo.
- *
- * Scope (Issues #713 Phase 4 / #1020):
- * - `options.pageNoteId === null`（既定）: ローカル（IndexedDB＝デフォルト
- *   ノート）スコープの同期。解決候補は `repo.getPagesSummary(userId)` の結果。
- * - `options.pageNoteId === string`: ノートスコープの同期。解決候補は
- *   `options.notePages` のみ（呼び出し側が API から取得したノート配下の
- *   ページ一覧を渡す）。
- *
- * - `options.pageNoteId === null` (default): local (default-note) scope.
- *   Candidates come from `repo.getPagesSummary(userId)`.
- * - `options.pageNoteId === string`: note scope. Candidates come from
- *   `options.notePages` only (caller must pre-fetch the note's pages from
- *   the API).
- */
 export async function syncLinksWithRepo(
   repo: IPageRepository,
   userId: string,

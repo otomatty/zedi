@@ -19,13 +19,7 @@ interface AISettingsFormServerSectionProps {
   onServerModelSelect: (modelId: string) => void;
 }
 
-/**
- *
- */
-export /**
- *
- */
-const AISettingsFormServerSection: React.FC<AISettingsFormServerSectionProps> = ({
+export const AISettingsFormServerSection: React.FC<AISettingsFormServerSectionProps> = ({
   serverModels,
   serverModelsError,
   serverModelsLoading,
@@ -34,25 +28,10 @@ const AISettingsFormServerSection: React.FC<AISettingsFormServerSectionProps> = 
   onLoadServerModels,
   onServerModelSelect,
 }) => {
-  /**
-   *
-   */
   const { t } = useTranslation();
-  /**
-   *
-   */
   const availableServerModels = serverModels.filter((m) => m.available);
-  /**
-   *
-   */
   const lockedServerModels = serverModels.filter((m) => !m.available);
-  /**
-   *
-   */
   const sonnetBaseline = getSonnetBaseline(serverModels);
-  /**
-   *
-   */
   const getCostLabel = (model: AIModel) =>
     formatCostMultiplierLabel(model.inputCostUnits, sonnetBaseline);
 
@@ -97,13 +76,7 @@ const AISettingsFormServerSection: React.FC<AISettingsFormServerSectionProps> = 
           <SelectContent>
             {availableServerModels.length > 0 &&
               availableServerModels.map((model) => {
-                /**
-                 *
-                 */
                 const costLabel = getCostLabel(model);
-                /**
-                 *
-                 */
                 const isCheaperOrBaseline = model.inputCostUnits <= sonnetBaseline;
                 return (
                   <SelectItem key={model.id} value={model.id}>
@@ -124,9 +97,6 @@ const AISettingsFormServerSection: React.FC<AISettingsFormServerSectionProps> = 
               })}
             {lockedServerModels.length > 0 &&
               lockedServerModels.map((model) => {
-                /**
-                 *
-                 */
                 const costLabel = getCostLabel(model);
                 return (
                   <SelectItem key={model.id} value={model.id} disabled>

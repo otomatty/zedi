@@ -2,10 +2,6 @@ import { describe, it, expect } from "vitest";
 import type { TFunction } from "i18next";
 import { buildSeedTutorialPages } from "./seedTutorialPages";
 
-/**
- * シードページ生成がロケールキーを解決し、3 件・JSON 可能な Tiptap doc になること。
- * Seed pages resolve locale keys and form three valid Tiptap JSON docs.
- */
 function jaT(key: string): string {
   const table: Record<string, string> = {
     "seedData.welcome.title": "T_W",
@@ -52,7 +48,7 @@ describe("buildSeedTutorialPages", () => {
       content: Array<{ type: string; content?: unknown[] }>;
     };
     const heading = doc.content.find((n) => n.type === "heading");
-    const text = (heading?.content as Array<{ text: string }>)[0]?.text;
+    const text = (heading?.content as Array<{ text: string }> | undefined)?.[0]?.text;
     expect(text).toBe("H");
   });
 });

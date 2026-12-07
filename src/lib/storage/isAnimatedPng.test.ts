@@ -3,12 +3,10 @@ import { isAnimatedPng } from "./isAnimatedPng";
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-/** 4 バイトのビッグエンディアン長表現 */
 function uint32be(n: number): number[] {
   return [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff];
 }
 
-/** PNG チャンク（length + type + data + CRC プレースホルダ）を組み立てる */
 function chunk(type: string, data: number[] = []): number[] {
   return [
     ...uint32be(data.length),
@@ -21,7 +19,6 @@ function chunk(type: string, data: number[] = []): number[] {
   ];
 }
 
-/** シグネチャ + 任意のチャンク列から PNG ファイルを作る */
 function buildPng(chunks: number[][]): File {
   const bytes = new Uint8Array([...PNG_SIGNATURE, ...chunks.flat()]);
   return new File([bytes], "test.png", { type: "image/png" });

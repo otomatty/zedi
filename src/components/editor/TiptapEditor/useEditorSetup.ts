@@ -21,15 +21,8 @@ import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import i18n from "@/i18n";
 
 /**
- * `onChange` を発火するまでの待機時間（ms）。連続入力中の document 全体の
- * `JSON.stringify` と親コンポーネントの再レンダリングを 1 タイプごとから
- * 入力が落ち着いたタイミングへ間引く。本文の永続化は協調編集 (Yjs) 経由で
- * 別途行われるため、この遅延は派生用途（AI 文脈・エクスポート）にのみ影響する。
- *
- * Debounce window (ms) before emitting `onChange`. Collapses the per-keystroke
- * full-document `JSON.stringify` + parent re-render into one fire after typing
- * settles. Content persistence happens separately via Yjs collaboration, so
- * this delay only affects derived consumers (AI context, export).
+ * `onChange` を発火するまでの待機時間（ms）。連続入力中の document 全体の `JSON.stringify` と親の再レンダリングを間引く。
+ * 本文の永続化は Yjs 経由で別途行うため、AI 文脈・エクスポートなど派生用途にだけ影響する。
  */
 const CONTENT_CHANGE_DEBOUNCE_MS = 300;
 
@@ -60,21 +53,10 @@ interface UseEditorSetupOptions {
   suggestionRef: RefObject<WikiLinkSuggestionHandle | null>;
   slashRef: RefObject<SlashSuggestionHandle | null>;
   tagSuggestionRef: RefObject<TagSuggestionHandle | null>;
-  /**
-   * インライン・ゴースト補完（issue #930）に渡す候補一覧の getter。ref ベースで
-   * 最新値を返すことで、候補が更新されても `useEditor` を再実行せずに済む。
-   *
-   * Getter returning the latest candidate list for inline ghost completion
-   * (issue #930). Ref-based so `useEditor` does not need to re-run when the
-   * candidate snapshot changes.
-   */
+  /** ref ベースで最新値を返し、候補が更新されても `useEditor` を再実行させない（issue #930）。 */
   getGhostCompletionCandidates: () => ReadonlyArray<WikiLinkGhostCompletionCandidate>;
 }
 
-/**
- * Tiptap `useEditor` wiring: extensions, collaboration, note `@file:` root (Issue #461).
- * Tiptap の `useEditor` 拡張・コラボレーション・ノート連動 `@file:` ルート（Issue #461）。
- */
 export function useEditorSetup(options: UseEditorSetupOptions) {
   const {
     content,
@@ -155,7 +137,6 @@ export function useEditorSetup(options: UseEditorSetupOptions) {
 
   const editor = useEditor(
     {
-      /* eslint-disable react-hooks/refs -- createEditorExtensions runs at render but refs are only read in ProseMirror/Tiptap handlers (not during render) */
       extensions: createEditorExtensions({
         placeholder,
         onLinkClick: handleLinkClick,
@@ -195,7 +176,6 @@ export function useEditorSetup(options: UseEditorSetupOptions) {
             : undefined,
         getGhostCompletionCandidates,
       }),
-      /* eslint-enable react-hooks/refs */
       content: useCollaborationMode ? undefined : initialParsedContent,
       autofocus: autoFocus ? "end" : false,
       editable: !isReadOnly,
@@ -243,7 +223,6 @@ export function useEditorSetup(options: UseEditorSetupOptions) {
     editorRef.current = editor;
   }, [editor, editorRef]);
 
-  /** Inserts a Mermaid diagram at the current selection. / 現在の選択位置に Mermaid を挿入する。 */
   const handleInsertMermaid = useCallback(
     (code: string) => {
       if (!editor) return;

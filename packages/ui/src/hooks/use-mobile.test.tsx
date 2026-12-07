@@ -1,10 +1,3 @@
-/**
- * useIsMobile のテスト。
- * - matchMedia の subscribe / snapshot を介して値が更新されること
- * - breakpoint 定数の妥当性
- *
- * Tests for useIsMobile.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { MOBILE_BREAKPOINT, useIsMobile } from "./use-mobile";

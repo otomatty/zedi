@@ -1,11 +1,3 @@
-/**
- * Save flow chains the default-note warning (issue #830) with the existing
- * `public + any_logged_in` warning. Title-only edits (and saves that stay
- * private) skip both dialogs.
- *
- * 保存フローは既定ノート公開警告（#830）と既存の `public + any_logged_in` 警告を
- * 直列に表示する。タイトル変更だけ・private のままの保存はどちらも出さない。
- */
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Note } from "@/types/note";

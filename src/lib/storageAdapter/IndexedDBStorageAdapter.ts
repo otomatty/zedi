@@ -1,8 +1,3 @@
-/**
- * IndexedDB-backed StorageAdapter for Web (§6.2 zedi-rearchitecture-spec.md).
- * C3-2: my_pages, y-indexeddb (zedi-doc-pageId), my_links, my_ghost_links, search_index, meta.
- */
-
 import * as Y from "yjs";
 import { IndexeddbPersistence } from "y-indexeddb";
 import type { StorageAdapter } from "./StorageAdapter";
@@ -27,21 +22,10 @@ const DB_NAME_PREFIX = "zedi-storage-";
 const DB_VERSION = 3;
 const YDOC_NAME_PREFIX = "zedi-doc-";
 
-/** Stored page row (camelCase for consistency with PageMetadata). */
 interface StoredPage {
   id: string;
   ownerId: string;
-  /**
-   * 所属ノート ID。新規行は常に非 null（呼び出し元のデフォルトノート）。
-   * 旧「個人ページ」時代に永続化された行は `null` のまま残っているため、
-   * 同期時に `reassignNullNotePages` でデフォルトノートへ付け替えるまでは
-   * `null` があり得る（Issue #1020）。
-   *
-   * Owning note ID. New rows are always non-null (the caller's default
-   * note). Rows persisted under the retired "personal page" model may still
-   * carry `null` until `reassignNullNotePages` adopts them during sync
-   * (issue #1020).
-   */
+  /** 新規行は常に非 null。旧個人ページ時代の行は `null` のまま残り得る（Issue #1020）。 */
   noteId: string | null;
   sourcePageId: string | null;
   title: string | null;
@@ -53,7 +37,6 @@ interface StoredPage {
   isDeleted: boolean;
 }
 
-/** Stored link row. `linkType` added in v3 (issue #725 Phase 1). */
 interface StoredLink {
   sourceId: string;
   targetId: string;
@@ -61,7 +44,6 @@ interface StoredLink {
   createdAt: number;
 }
 
-/** Stored ghost link row. `linkType` added in v3 (issue #725 Phase 1). */
 interface StoredGhostLink {
   linkText: string;
   sourcePageId: string;
@@ -71,7 +53,6 @@ interface StoredGhostLink {
   originalNoteId?: string | null;
 }
 
-/** Meta row for lastSyncTime. */
 interface MetaRow {
   key: string;
   value: number;
@@ -93,15 +74,7 @@ function pageToStored(p: PageMetadata): StoredPage {
   };
 }
 
-/**
- * `noteId` が確定している行かを判定する型ガード。旧個人ページ時代の `null` /
- * 未設定行は `reassignNullNotePages` による移行が済むまで読み出し対象から外す
- * （Issue #1020）。
- *
- * Type guard for rows whose `noteId` is materialized. Legacy `null` /
- * missing rows are excluded from reads until `reassignNullNotePages`
- * migrates them (issue #1020).
- */
+/** `noteId` が `null` / 未設定の旧行は、`reassignNullNotePages` で移行するまで読み出し対象から外す（Issue #1020）。 */
 function hasNoteId(s: StoredPage): s is StoredPage & { noteId: string } {
   return typeof s.noteId === "string";
 }
@@ -217,15 +190,7 @@ interface V3StoreSpec<TRow> {
   value: TRow;
 }
 
-/**
- * Read all rows from `storeName`, drop the store, recreate it with the wider
- * v3 key path and backfill-derived rows. Runs inside `onupgradeneeded`'s
- * version change transaction so the entire recreation is atomic.
- *
- * `storeName` の全行を読み出し、ストアを作り直して `mapRow` が返す新 keyPath と
- * インデックスで再生成する。version-change transaction 内で完結させることで、
- * 中途半端な状態が残らないようにする。
- */
+/** version-change transaction 内で完結させ、中途半端な状態を残さない。 */
 function migrateLinkStoreToV3<TRow extends Record<string, unknown>>(
   db: IDBDatabase,
   tx: IDBTransaction,
@@ -278,7 +243,7 @@ function migrateLinkStoreToV3<TRow extends Record<string, unknown>>(
   };
 }
 
-/** Load Y.Doc from y-indexeddb, return state, then destroy. Doc name must match CollaborationManager. */
+/** Doc 名は CollaborationManager と一致させる。 */
 function loadYDocState(pageId: string): Promise<Uint8Array | null> {
   return new Promise((resolve, reject) => {
     const doc = new Y.Doc();
@@ -311,7 +276,6 @@ function loadYDocState(pageId: string): Promise<Uint8Array | null> {
   });
 }
 
-/** Save state to y-indexeddb and set version in our store. */
 async function saveYDocStateToIdb(
   pageId: string,
   state: Uint8Array,
@@ -371,31 +335,10 @@ function setYDocVersion(pageId: string, version: number): Promise<void> {
 let adapterDb: IDBDatabase | null = null;
 let adapterUserId: string | null = null;
 
-/**
- * Thrown when {@link IndexedDBStorageAdapter.resetDatabase} cannot enumerate
- * the per-page Y.Doc databases before the main DB is deleted. Callers should
- * surface this distinctly so the user understands that no data was deleted
- * and they may retry safely.
- *
- * `resetDatabase` 実行時に Y.Doc DB 一覧の取得に失敗した場合に投げられる。
- * UI は専用メッセージで通知し、ユーザーが安全に再試行できるようにする。
- */
+/** 投げられた時点では何も削除されておらず、安全に再試行できる。 */
 export class ResetDatabasePageIdsReadError extends Error {
   override readonly name = "ResetDatabasePageIdsReadError";
-  /**
-   * Underlying cause of the failure, normalized to an `Error` for diagnostics.
-   * 失敗の原因となった元の例外。診断のため `Error` に正規化される。
-   */
   readonly originalError: Error | undefined;
-  /**
-   * Construct the error with a normalized {@link originalError}.
-   * `originalError` を正規化した形で保持する。
-   * @param cause - The underlying error or value that prevented reading page IDs.
-   *                Non-`Error` values (e.g. `DOMException` in some runtimes,
-   *                strings) are wrapped in `new Error(String(cause))`.
-   *                pageIds の読み取りを妨げた元のエラー / 値。
-   *                `Error` でない場合は `new Error(String(cause))` でラップする。
-   */
   constructor(cause: unknown) {
     super(
       "IndexedDBStorageAdapter.resetDatabase: failed to read page IDs; aborting reset to avoid orphaned Y.Doc databases.",
@@ -409,22 +352,9 @@ export class ResetDatabasePageIdsReadError extends Error {
   }
 }
 
-/**
- * IndexedDB-backed implementation of {@link StorageAdapter} for the web platform.
- * Maintains one main DB per user (`zedi-storage-{userId}`) plus one Y.Doc DB
- * per page (`zedi-doc-{pageId}`) via `y-indexeddb`.
- *
- * Web 向けの IndexedDB ベース StorageAdapter 実装。ユーザーごとの主 DB と、
- * `y-indexeddb` がページごとに作成する Y.Doc DB を管理する。
- */
+/** ユーザーごとの主 DB（`zedi-storage-{userId}`）と、`y-indexeddb` がページごとに作る Y.Doc DB（`zedi-doc-{pageId}`）を管理する。 */
 export class IndexedDBStorageAdapter implements StorageAdapter {
-  /**
-   * Open (or reopen for a new user) the user's main IndexedDB.
-   * Must be called before any other method.
-   *
-   * 指定ユーザーの主 IndexedDB を開く（ユーザーが変わった場合は開き直す）。
-   * 他のメソッドを呼び出す前に必ず実行する。
-   */
+  /** 他のメソッドより前に必ず呼ぶ。 */
   async initialize(userId: string): Promise<void> {
     if (adapterDb && adapterUserId === userId) return;
     if (adapterDb) {
@@ -436,10 +366,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     adapterUserId = userId;
   }
 
-  /**
-   * Close the main DB connection if open. Per-page Y.Doc DBs are not affected.
-   * 主 DB が開いていれば閉じる。ページごとの Y.Doc DB には影響しない。
-   */
   async close(): Promise<void> {
     if (adapterDb) {
       adapterDb.close();
@@ -448,17 +374,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     }
   }
 
-  /**
-   * Delete the user's main DB and every per-page Y.Doc DB.
-   *
-   * If the page-IDs read fails the method aborts without touching any DB and
-   * throws {@link ResetDatabasePageIdsReadError}, so the caller can retry
-   * without leaving orphaned Y.Doc databases (#608).
-   *
-   * 主 DB と全ページの Y.Doc DB を削除する。
-   * pageIds 取得に失敗した場合は何も削除せず {@link ResetDatabasePageIdsReadError}
-   * を throw し、Y.Doc DB の孤児を残さず再試行できるようにする (#608)。
-   */
+  /** pageIds の取得に失敗したら何も削除せず {@link ResetDatabasePageIdsReadError} を投げる。孤児の Y.Doc DB を残さず再試行できるようにするため（#608）。 */
   async resetDatabase(): Promise<void> {
     const userId = adapterUserId;
     if (!userId) throw new Error("IndexedDBStorageAdapter: not initialized.");
@@ -521,17 +437,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
 
   // ── メタデータ / Page metadata ──
 
-  /**
-   * 削除されていないページを `updatedAt` 降順で返す。IndexedDB が保持するのは
-   * 呼び出し元のデフォルトノート配下のページのみ（Issue #823 / #1020）。
-   * 旧個人ページ時代の `noteId: null` 行は `reassignNullNotePages` による
-   * 移行が済むまで除外する。
-   *
-   * Return all non-deleted pages sorted by `updatedAt` descending. IndexedDB
-   * only holds pages under the caller's default note (issues #823 / #1020).
-   * Legacy `noteId: null` rows are excluded until `reassignNullNotePages`
-   * migrates them.
-   */
+  /** IndexedDB が保持するのはデフォルトノート配下のページのみ（Issue #823 / #1020）。`noteId: null` の旧行は移行まで除外する。 */
   async getAllPages(): Promise<PageMetadata[]> {
     const db = await ensureDb();
     return new Promise((resolve, reject) => {
@@ -549,24 +455,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     });
   }
 
-  /**
-   * 旧個人ページ時代に `noteId: null` / 未設定で永続化された行を、指定ノート
-   * （呼び出し元のデフォルトノート）へ付け替える（Issue #1020）。冪等。
-   *
-   * 高速パス: `by_note` index は noteId が null / 欠落の行を含まない
-   * （IndexedDB 仕様: index キーが有効値でない行はインデックスから除外される）
-   * ため、`store.count()` と `index.count()` が一致すればレガシー行は存在せず、
-   * 全行カーソル走査をスキップできる。毎同期で呼ばれてもコストは count 2 回。
-   *
-   * Adopt legacy rows persisted with `noteId: null` / missing into the given
-   * note — the caller's default note (issue #1020). Idempotent.
-   *
-   * Fast path: the `by_note` index omits rows whose noteId is null / missing
-   * (per the IndexedDB spec, records without a valid index key are excluded),
-   * so equal `store.count()` / `index.count()` proves there are no legacy
-   * rows and the full cursor scan is skipped. Calling this on every sync
-   * costs just two O(log n) counts.
-   */
+  /** 冪等。`by_note` index は noteId が null / 欠落の行を含まない（IndexedDB 仕様）ため、`store.count()` と `index.count()` が一致すれば旧行は無く、全行カーソル走査を省ける（Issue #1020）。 */
   async reassignNullNotePages(noteId: string): Promise<void> {
     const db = await ensureDb();
     return new Promise((resolve, reject) => {
@@ -610,10 +499,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     });
   }
 
-  /**
-   * Return a single page by id, or `null` when missing or soft-deleted.
-   * 指定 id のページを返す。存在しないか論理削除済みなら `null`。
-   */
   async getPage(pageId: string): Promise<PageMetadata | null> {
     const db = await ensureDb();
     return new Promise((resolve, reject) => {
@@ -627,10 +512,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     });
   }
 
-  /**
-   * Insert or replace a page row keyed by `id`.
-   * `id` をキーにページ行を upsert する。
-   */
   async upsertPage(page: PageMetadata): Promise<void> {
     const db = await ensureDb();
     return new Promise((resolve, reject) => {
@@ -641,10 +522,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     });
   }
 
-  /**
-   * Soft-delete the page (sets `isDeleted = true`); no-op if missing.
-   * ページを論理削除する（存在しない場合は何もしない）。
-   */
   async deletePage(pageId: string): Promise<void> {
     const page = await this.getPage(pageId);
     if (!page) return;
@@ -653,38 +530,20 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
 
   // ── Y.Doc ──
 
-  /**
-   * Load the Y.Doc binary state for a page, or `null` if empty / absent.
-   * 指定ページの Y.Doc バイナリ状態を返す。空 / 未保存なら `null`。
-   */
   async getYDocState(pageId: string): Promise<Uint8Array | null> {
     return loadYDocState(pageId);
   }
 
-  /**
-   * Persist the Y.Doc binary state and record its monotonic version.
-   * Y.Doc バイナリ状態を保存し、単調増加のバージョンを記録する。
-   */
   async saveYDocState(pageId: string, state: Uint8Array, version: number): Promise<void> {
     await saveYDocStateToIdb(pageId, state, version);
   }
 
-  /**
-   * Return the stored Y.Doc version for a page (defaults to 1).
-   * 指定ページの Y.Doc バージョンを返す（既定は 1）。
-   */
   async getYDocVersion(pageId: string): Promise<number> {
     return getYDocVersionFromStore(pageId);
   }
 
   // ── リンク / Links ──
 
-  /**
-   * Return forward links emanating from the given page.
-   * When `linkType` is provided, scope to that type only (issue #725 Phase 1).
-   *
-   * 指定ページから出ているリンクを返す。`linkType` 指定時はその種別のみ返す。
-   */
   async getLinks(pageId: string, linkType?: LinkType): Promise<Link[]> {
     const db = await ensureDb();
     return new Promise((resolve, reject) => {
@@ -708,10 +567,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     });
   }
 
-  /**
-   * Return backlinks pointing at the given page.
-   * 指定ページに入ってくる被リンク（バックリンク）を返す。`linkType` 指定で絞る。
-   */
   async getBacklinks(pageId: string, linkType?: LinkType): Promise<Link[]> {
     const db = await ensureDb();
     return new Promise((resolve, reject) => {
@@ -735,14 +590,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     });
   }
 
-  /**
-   * Replace all forward links of a single `linkType` for a source page
-   * (delete existing of that type, then insert). Rows of other link types are
-   * left untouched so that e.g. tag sync cannot wipe wiki edges.
-   *
-   * 指定ソースページの forward links を `linkType` スコープで全置換する。
-   * 他種別のエッジには触れない（issue #725 Phase 1）。
-   */
+  /** 他種別のエッジには触れない（タグ同期が wiki のエッジを消さないように。issue #725）。 */
   async saveLinks(sourcePageId: string, links: Link[], linkType: LinkType): Promise<void> {
     const db = await ensureDb();
     return new Promise((resolve, reject) => {
@@ -769,10 +617,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     });
   }
 
-  /**
-   * Return ghost links (unresolved wiki link / tag targets) for a source page.
-   * 指定ソースページの ghost link を返す。`linkType` 指定で種別ごとに絞る。
-   */
   async getGhostLinks(pageId: string, linkType?: LinkType): Promise<GhostLink[]> {
     const db = await ensureDb();
     return new Promise((resolve, reject) => {
@@ -798,13 +642,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     });
   }
 
-  /**
-   * Replace all ghost links of a single `linkType` for a source page. Rows of
-   * other link types are preserved so tag-ghost and wiki-ghost can coexist.
-   *
-   * 指定ソースページの ghost link を `linkType` スコープで全置換する。他種別の
-   * ゴーストは残る（issue #725 Phase 1）。
-   */
+  /** 他種別のゴーストは残す（tag と wiki のゴーストが共存できるように。issue #725）。 */
   async saveGhostLinks(
     sourcePageId: string,
     ghostLinks: GhostLink[],
@@ -839,12 +677,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
 
   // ── 検索 / Search ──
 
-  /**
-   * Substring search over the local search index. Returns up to one result per
-   * matching page with a 200-char snippet.
-   * ローカル検索インデックスに対する部分一致検索。1 ページにつき最大 1 件、
-   * 200 文字までのスニペットを返す。
-   */
+  /** 1 ページにつき最大 1 件、200 文字までのスニペットを返す。 */
   async searchPages(query: string): Promise<SearchResult[]> {
     const q = query.trim().toLowerCase();
     if (!q) return [];
@@ -885,10 +718,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     });
   }
 
-  /**
-   * Upsert the search-index entry (`pageId` → `text`) used by `searchPages`.
-   * `searchPages` が参照する検索インデックス (`pageId` → `text`) を upsert する。
-   */
   async updateSearchIndex(pageId: string, text: string): Promise<void> {
     const db = await ensureDb();
     return new Promise((resolve, reject) => {
@@ -901,10 +730,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
 
   // ── 同期メタデータ / Sync metadata ──
 
-  /**
-   * Return the persisted `lastSyncTime` epoch ms (0 if never synced).
-   * 永続化された `lastSyncTime` を epoch ms で返す（未同期なら 0）。
-   */
+  /** epoch ms。未同期なら 0。 */
   async getLastSyncTime(): Promise<number> {
     const db = await ensureDb();
     return new Promise((resolve, reject) => {
@@ -915,10 +741,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     });
   }
 
-  /**
-   * Persist the `lastSyncTime` epoch ms used by the sync engine.
-   * 同期エンジンが利用する `lastSyncTime` (epoch ms) を保存する。
-   */
   async setLastSyncTime(time: number): Promise<void> {
     const db = await ensureDb();
     return new Promise((resolve, reject) => {

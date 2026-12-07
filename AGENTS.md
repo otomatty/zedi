@@ -10,6 +10,11 @@ Zedi は **TDD を徹底**する。実装を先に書いてテストを後付け
 2. **Green** — そのテストを通す最小実装だけを書く。
 3. **Refactor** — テストを緑のまま整理する。振る舞い変更はテストを先に直す。
 
+### 仕様とコメント / Specs and comments
+
+- 仕様は**コードそのもの（名前・型）とテスト**で示す。文書コメント（JSDoc / TSDoc）は基本書かない。
+- コメントは、コードやテストから読み取れないこと（理由、制約・不変条件、落とし穴、回避策とその Issue 番号）だけを、短く日本語で書く。
+
 ### 禁止事項 / Do not
 
 - 実装を読んで期待値を合わせる「写し絵テスト」（バグを仕様として固定化する）。
@@ -74,7 +79,7 @@ _Overlay: `.agents/skills/spec-test/references/overlays/zedi.md`._
 - **管理画面**: `admin/`
 - **共有パッケージ**: `packages/ui`（`@zedi/ui`）、`packages/shared`（`@zedi/shared`）
 - **対応プラットフォーム**: Web アプリ（PWA）のみ。Tauri のデスクトップ版は廃止済み
-- **Lint / Format**: ESLint, Prettier
+- **Lint / Format**: Oxlint, Oxfmt
 - **テスト**: Vitest, Playwright, Stryker
 - **インフラ（方針）**: **Cloudflare へ完全移行予定**（Workers / Static Assets / R2 / D1・KV 等。Issue [#1088](https://github.com/otomatty/zedi/issues/1088)）。構成の正本は `app/wrangler.jsonc`。**Railway・Terraform は使用しない**（どちらも削除済み）。品質ゲートは GitHub Actions、デプロイは `wrangler deploy` へ寄せる。詳細は [`.agents/skills/cloudflare-zedi/SKILL.md`](.agents/skills/cloudflare-zedi/SKILL.md)。
 

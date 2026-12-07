@@ -1,7 +1,3 @@
-/**
- * Y.Doc → TipTap JSON 変換ロジックのテスト
- * Tests for Y.Doc to TipTap JSON conversion logic
- */
 import { describe, it, expect } from "vitest";
 import * as Y from "yjs";
 import {

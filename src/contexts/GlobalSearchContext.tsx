@@ -8,27 +8,10 @@ interface GlobalSearchContextValue {
   setQuery: (value: string) => void;
   searchResults: GlobalSearchResultItem[];
   hasQuery: boolean;
-  /**
-   * 検索結果アイテムを選択したときの遷移ロジック。
-   * Navigation handler for a selected search result item.
-   *
-   * Issue #864 / #889 Phase 3:
-   * - `kind="page"`: 常に `/notes/:noteId/:pageId` へ遷移する
-   *   （Issue #889 Phase 3 で `/pages/:pageId` を廃止）。
-   * - `kind="pdf_highlight"`: 派生 Zedi ページがあればそちらへ、なければ
-   *   `/sources/:sourceId/pdf#page=N` の PDF ビューアへ。
-   *
-   * - `kind="page"`: always routes to `/notes/:noteId/:pageId` since
-   *   Issue #889 Phase 3 retired `/pages/:pageId`.
-   * - `kind="pdf_highlight"`: prefers the derived Zedi page when one exists,
-   *   otherwise deep-links to the PDF viewer at `/sources/:sourceId/pdf#page=N`.
-   */
+  // `pdf_highlight` は派生 Zedi ページがあればそちら、なければ `/sources/:sourceId/pdf#page=N` へ遷移する。
   handleSelect: (item: GlobalSearchResultItem) => void;
-  /** Enterキーで検索結果ページへ遷移 */
   handleSearchSubmit: () => void;
-  /** ⌘K でヘッダー検索バーにフォーカス */
   focusSearchInput: () => void;
-  /** グローバル検索ダイアログの開閉状態（GlobalSearch CommandDialog 用） */
   isOpen: boolean;
   open: () => void;
   close: () => void;
@@ -36,17 +19,10 @@ interface GlobalSearchContextValue {
 
 const GlobalSearchContext = createContext<GlobalSearchContextValue | null>(null);
 
-/**
- * Builds the navigation URL for a search result item.
- * 検索結果アイテムから遷移先 URL を組み立てる純関数。
- */
 export function resolveSearchResultUrl(item: GlobalSearchResultItem): string {
   return `/notes/${item.noteId}/${item.pageId}`;
 }
 
-/**
- *
- */
 export function GlobalSearchProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { query, setQuery, searchResults, hasQuery } = useGlobalSearch();
@@ -109,9 +85,6 @@ export function GlobalSearchProvider({ children }: { children: ReactNode }) {
   return <GlobalSearchContext.Provider value={value}>{children}</GlobalSearchContext.Provider>;
 }
 
-/**
- *
- */
 export function useGlobalSearchContext(): GlobalSearchContextValue {
   const ctx = useContext(GlobalSearchContext);
   if (!ctx) {
@@ -120,9 +93,6 @@ export function useGlobalSearchContext(): GlobalSearchContextValue {
   return ctx;
 }
 
-/**
- *
- */
 export function useGlobalSearchContextOptional(): GlobalSearchContextValue | null {
   return useContext(GlobalSearchContext);
 }

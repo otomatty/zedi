@@ -21,7 +21,7 @@ argument-hint: "イシュー番号または .github/issues/ のファイル名"
 
 3. **修正の実装**
    - 最小限の変更で修正する
-   - 既存のコーディングスタイルに従う（TypeScript strict, ESLint ルール準拠）
+   - 既存のコーディングスタイルに従う（TypeScript strict, Oxlint ルール準拠）
    - 必要に応じてテストを追加・修正
 
 4. **検証**

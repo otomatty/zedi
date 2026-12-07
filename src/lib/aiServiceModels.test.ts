@@ -1,8 +1,3 @@
-/**
- * Tests for AI service model listing & usage helpers.
- * AI サービスのモデル一覧／使用量取得のテスト。
- */
-
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { FetchServerModelsError, fetchServerModels, fetchUsage } from "./aiServiceModels";
 import type { AIModel, AIUsage, UserTier } from "@/types/ai";
@@ -10,10 +5,6 @@ import type { AIModel, AIUsage, UserTier } from "@/types/ai";
 const SERVER_MODELS_CACHE_KEY = "zedi-ai-server-models";
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 
-/**
- * Build a fully-populated AIModel for cache fixtures.
- * キャッシュ用のテストモデルを生成する。
- */
 function buildModel(overrides: Partial<AIModel> = {}): AIModel {
   return {
     id: "openai:gpt-5",

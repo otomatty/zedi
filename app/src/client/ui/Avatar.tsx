@@ -12,7 +12,6 @@ function personColor(name: string): string {
   return `var(--person-${((hash >>> 0) % 4) + 1})`;
 }
 
-/** Shows a person's initial and exposes their full name. / 頭文字を表示し、読み上げには名前全体を使う。 */
 export function Avatar({
   name,
   color,
@@ -31,7 +30,6 @@ export function Avatar({
   );
 }
 
-/** Shows overlapping avatars with a count for additional people. / アバターを重ね、表示上限を超えた人数を示す。 */
 export function AvatarStack({
   people,
   max = 3,

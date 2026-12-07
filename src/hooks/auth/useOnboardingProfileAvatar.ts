@@ -1,20 +1,13 @@
 import React, { useRef, useCallback, useEffect } from "react";
 
-/** Update function for profile (avatar URL). / プロフィール（アバターURL）更新用関数。 */
 export type UpdateProfileFn = (updates: { avatarUrl?: string }) => void;
 
-/** Return type of useOnboardingProfileAvatar. / useOnboardingProfileAvatar の戻り値の型。 */
 export interface UseOnboardingProfileAvatarReturn {
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   handleAvatarFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleAvatarRemove: () => void;
 }
 
-/**
- * Avatar file input and blob URL handling for onboarding profile step.
- * Manages file input ref, object URL lifecycle, and updateProfile calls.
- * オンボーディングのプロフィールステップ用アバター入力・blob URL 管理。
- */
 export function useOnboardingProfileAvatar(
   profileAvatarUrl: string | undefined,
   updateProfile: UpdateProfileFn,

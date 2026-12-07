@@ -11,7 +11,6 @@ interface ButtonAppearance {
 type ButtonProps = PropsWithChildren<ButtonAppearance & JSX.IntrinsicElements["button"]>;
 type LinkButtonProps = PropsWithChildren<ButtonAppearance & { href: string }>;
 
-/** Renders a native action button with an optional leading icon. / 先頭にアイコンを添えられる操作ボタン。 */
 export function Button({
   variant = "secondary",
   size = "md",
@@ -33,7 +32,6 @@ export function Button({
   );
 }
 
-/** Renders a navigation link with the same styling as a button. / ボタンと同じ見た目のナビゲーションリンク。 */
 export function LinkButton({
   href,
   variant = "secondary",

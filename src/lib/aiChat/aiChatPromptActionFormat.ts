@@ -1,8 +1,4 @@
-/**
- * AI チャット用「アクション提案のフォーマット」節。モデル解釈の一貫性のため
- * 日本語・英語の全文を定数で保持する。
- * The action-proposal block for AI chat, kept in full strings per locale for model consistency.
- */
+/** モデルの解釈を揃えるため、言語ごとに全文を定数で持つ。 */
 export const AI_CHAT_ACTION_FORMAT_JA = `## アクション提案のフォーマット（必須）
 提案するときは、応答本文の末尾に以下のいずれかのブロックを必ず1行のJSONで含めてください。コメントのタグは正確に書いてください。
 JSON文字列の値に改行・ダブルクォート・バックスラッシュを含める場合は、必ず "\\n"、バックスラッシュ + ダブルクォート、"\\\\" にエスケープしてください。
@@ -80,10 +76,7 @@ When to propose:
 - When keywords related to existing pages appear → suggest-wiki-links
 `;
 
-/**
- * 日本語以外は英語ブロックにフォールバック。将来の言語拡張はここで拡える。
- * Non-Japanese locales fall back to the English block for now.
- */
+/** 日本語以外は英語ブロックにフォールバックする。 */
 export function getAiChatActionFormatBlock(lng: string): string {
   if (lng === "ja" || lng.startsWith("ja")) {
     return AI_CHAT_ACTION_FORMAT_JA;

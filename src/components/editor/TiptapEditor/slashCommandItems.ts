@@ -1,23 +1,14 @@
 import type { Editor } from "@tiptap/core";
 import i18n from "@/i18n";
 
-/**
- * Check if the current device is a mobile device (phone or tablet).
- * モバイルデバイス（スマートフォン・タブレット）かどうかを判定する。
- */
 function isMobileDevice(): boolean {
   if (typeof navigator === "undefined") return false;
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || "ontouchend" in document;
 }
 
-/**
- * One slash-menu entry (paragraph, heading, code block, etc.).
- * スラッシュメニューの 1 項目（段落、見出し、コードブロックなど）。
- */
 export interface SlashCommandItem {
   id: string;
   icon: string; // Lucide icon name
-  /** Return true if the extension required by this item is available */
   isAvailable?: (editor: Editor) => boolean;
   action: (editor: Editor, range: { from: number; to: number }) => void;
 }
@@ -25,9 +16,8 @@ export interface SlashCommandItem {
 type TFunction = (key: string) => string;
 
 /**
- * All slash command items.
- * Title, description, and aliases come from i18n (editor.slash.<id>).
- * Items with `isAvailable` will only show when their extension is registered.
+ * title / description / aliases は i18n（editor.slash.<id>）から取る。
+ * `isAvailable` を持つ項目は、対応する拡張が登録されているときだけ表示する。
  */
 export const slashCommandItems: SlashCommandItem[] = [
   {
@@ -199,10 +189,6 @@ export const slashCommandItems: SlashCommandItem[] = [
   },
 ];
 
-/**
- * Filter slash command items by query text.
- * Matches against translated title and aliases (case-insensitive).
- */
 export function filterSlashCommandItems(
   items: SlashCommandItem[],
   query: string,

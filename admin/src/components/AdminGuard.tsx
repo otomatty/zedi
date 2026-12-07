@@ -5,9 +5,6 @@ import { getAdminMe } from "@/api/admin";
 
 type Props = { children: ReactNode };
 
-/**
- * 管理者ログイン済みか確認し、未認証なら /login へリダイレクトする。
- */
 export function AdminGuard({ children }: Props) {
   const [status, setStatus] = useState<"loading" | "ok" | "unauthorized">("loading");
   const location = useLocation();

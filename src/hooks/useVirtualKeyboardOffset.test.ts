@@ -2,13 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useVirtualKeyboardOffset } from "./useVirtualKeyboardOffset";
 
-/**
- * `window.visualViewport` のモック。jsdom には未実装のため、テストの中で
- * 手動でリスナーを発火させてキーボード表示・非表示の遷移を再現する。
- *
- * Mock helper for `window.visualViewport` because jsdom does not implement
- * the API. Tests use `setMetrics` + `fire` to simulate keyboard show/hide.
- */
 interface MockVisualViewport {
   height: number;
   offsetTop: number;

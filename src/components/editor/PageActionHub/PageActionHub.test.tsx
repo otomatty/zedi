@@ -49,10 +49,6 @@ const makeCtx = (overrides: Partial<PageActionContext> = {}): PageActionContext 
   ...overrides,
 });
 
-/**
- * テストハーネス: `hubRef` を生やしてレンダー直後に `open()` できるようにする。
- * Test harness: assigns hubRef and exposes `open()` for tests via a button.
- */
 const Harness: React.FC<{
   ctx: PageActionContext;
   onMount?: (handle: PageActionHubHandle) => void;

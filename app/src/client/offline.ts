@@ -5,12 +5,11 @@ import { ApiError, createPage } from "./api";
 import { createPageOutbox, type FlushResult, type PendingPage } from "./lib/outbox";
 
 /**
- * Prefix of the service worker's API cache (`API_CACHE` in sw/strategy.ts). Not imported from
- * there: a module shared with the app would become a chunk the classic service worker cannot load.
+ * sw/strategy.ts の API_CACHE の接頭辞。import しない: アプリと共有するモジュールにすると、
+ * クラシック Service Worker が読み込めないチャンクになる。
  */
 export const API_CACHE_PREFIX = "zedi-api-";
 
-/** IndexedDB name of a page's local Y.js copy (y-indexeddb). */
 export const pageDocName = (pageId: string): string => `zedi:page:${pageId}`;
 
 const OUTBOX_KEY = "zedi:outbox:pages";
@@ -26,17 +25,12 @@ function deviceStorage(): Pick<Storage, "getItem" | "setItem"> {
   }
 }
 
-/** Statuses a retry cannot fix; anything else (401 after the session expired offline, 408, 425, 429, 5xx, network) keeps the page queued. */
+/** 再試行で直らない status。401（オフライン中のセッション切れ）・408・425・429・5xx・通信失敗はキューに残す。 */
 const PERMANENT_STATUSES = new Set([400, 403, 404, 409, 410, 413, 422]);
 
-/**
- * Whether the server refused a page creation for good, so it should leave the queue.
- * ページ作成をサーバーが恒久的に拒否したか（キューから外すべきか）。
- */
 export const isPermanentRefusal = (error: unknown): boolean =>
   error instanceof ApiError && PERMANENT_STATUSES.has(error.status);
 
-/** Pages created on this device and not yet confirmed by the server. */
 export const pageOutbox = createPageOutbox(deviceStorage(), {
   key: OUTBOX_KEY,
   isPermanent: isPermanentRefusal,
@@ -48,10 +42,6 @@ if (typeof window !== "undefined") {
   });
 }
 
-/**
- * Sends queued page creations and refreshes the lists, pages and search results they affect.
- * 未送信のページ作成を送り、影響する一覧・ページ・検索結果を再取得させる。
- */
 export async function syncPendingPages(client: QueryClient): Promise<FlushResult> {
   const result = await pageOutbox.flush(async (page) => {
     await createPage(page.noteId, page.title, page.id);
@@ -65,7 +55,6 @@ export async function syncPendingPages(client: QueryClient): Promise<FlushResult
   return result;
 }
 
-/** How a page created offline is shown before the server knows it. */
 export const pendingPageDetail = (page: PendingPage): PageDetail => ({
   id: page.id,
   noteId: page.noteId,
@@ -75,13 +64,11 @@ export const pendingPageDetail = (page: PendingPage): PageDetail => ({
   role: "editor",
 });
 
-/** Subscribes a component to the pending page creations. */
 export function usePendingPages(): readonly PendingPage[] {
   const subscribe = useCallback((notify: () => void) => pageOutbox.subscribe(notify), []);
   return useSyncExternalStore(subscribe, pageOutbox.all);
 }
 
-/** Subscribes a component to the browser's online state. */
 export function useOnline(): boolean {
   const subscribe = useCallback((notify: () => void) => {
     window.addEventListener("online", notify);
@@ -94,13 +81,7 @@ export function useOnline(): boolean {
   return useSyncExternalStore(subscribe, () => navigator.onLine);
 }
 
-/**
- * Removes what this device keeps for offline use: cached API responses, local page copies and
- * the queue of unsent pages. Called on sign-out so the next user of the browser cannot read them
- * (sign-out is blocked while offline, so the queue is normally empty by then).
- * オフライン用に端末へ保存したもの（API 応答のキャッシュ、ページのローカル複製、未送信の
- * ページ）を消す。
- */
+/** サインアウト時に呼び、次の利用者が読めないようにする（オフライン中はサインアウトできないので、通常キューは空）。 */
 export async function clearOfflineData(): Promise<void> {
   pageOutbox.clear();
   if ("caches" in window) {

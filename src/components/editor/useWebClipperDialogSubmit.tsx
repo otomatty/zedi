@@ -1,7 +1,3 @@
-/**
- * Web Clipper ダイアログの submit・開閉・initialUrl 反映ロジックを集約する hook。
- * Encapsulates submit, open/close, and initialUrl prefill logic for the Web Clipper dialog.
- */
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -23,17 +19,7 @@ function isQuotaExceededError(err: unknown): err is QuotaExceededError {
   return err instanceof QuotaExceededError;
 }
 
-/**
- * Web Clipper ダイアログの送信フック (`useWebClipperDialogSubmit`) のオプション。
- * 各メンバーの意味は下記コメントの通り：`onClipped` は Promise を返してよく、
- * フックは解決を await してからダイアログを閉じる（失敗時は開いたままにして
- * ユーザーにリトライを許す）。
- *
- * Options for the Web Clipper dialog submit hook. `onClipped` may return a
- * promise — the hook awaits it before closing the dialog so a rejected
- * promise (e.g. a transient page-create failure) keeps the dialog open and
- * lets the user retry.
- */
+/** `onClipped` は Promise を返してよく、解決を await してからダイアログを閉じる。reject 時は開いたままにしてリトライさせる。 */
 export interface UseWebClipperDialogSubmitOptions {
   open: boolean;
   initialUrl?: string;
@@ -56,15 +42,6 @@ export interface UseWebClipperDialogSubmitOptions {
   status: string;
 }
 
-/**
- * Web Clipper 送信フック (`useWebClipperDialogSubmit`) の戻り値。
- * `isBusy` は「クリップ抽出中（fetching/extracting）」と「送信中（submitting）」
- * を合算した busy フラグで、ダイアログのボタンや入力の disabled 制御に使う。
- *
- * Return shape of the Web Clipper dialog submit hook. `isBusy` is the union of
- * "clip extracting" and "submitting" so callers can disable inputs/buttons
- * with a single flag.
- */
 export interface UseWebClipperDialogSubmitReturn {
   handleDialogOpenChange: (nextOpen: boolean) => void;
   handleClip: () => Promise<void>;
@@ -73,10 +50,6 @@ export interface UseWebClipperDialogSubmitReturn {
   isBusy: boolean;
 }
 
-/**
- * Web Clipper ダイアログの確定処理・サムネイル commit・開閉制御を行う。
- * Performs clip submit, thumbnail commit, and dialog open/close control.
- */
 export function useWebClipperDialogSubmit(
   options: UseWebClipperDialogSubmitOptions,
 ): UseWebClipperDialogSubmitReturn {

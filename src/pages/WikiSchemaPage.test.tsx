@@ -1,4 +1,3 @@
-/** Wiki Schema の編集と切り替え / Wiki Schema editing and page changes. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";

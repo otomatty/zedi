@@ -3,7 +3,6 @@ const MIN_PITCH = 3.2;
 const MAX_SITES = 90_000;
 const TILE = 32;
 
-/** パネル中央を原点とする格子と点ごとの値。 / The centered lattice and its per-site values. */
 export interface Lattice {
   width: number;
   height: number;
@@ -20,14 +19,12 @@ export interface Lattice {
   accentRoll: Float32Array;
 }
 
-/** 座標から決定的な乱数を得る。 / Hash two coordinates into a repeatable unit value. */
 export function hash2(a: number, b: number, seed = 0): number {
   let hash = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + seed) | 0;
   hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
   return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
 }
 
-/** Rank the least crowded sites first, including across the tile seams. */
 export function blueNoiseRanks(size: number): Uint32Array {
   const count = size * size;
   const height = size * ROW_RATIO;
@@ -72,14 +69,12 @@ export function blueNoiseRanks(size: number): Uint32Array {
   return rank;
 }
 
-/** 全景での点の間隔を決める。 / Choose the site spacing at full view. */
 export function choosePitch(width: number, height: number): number {
   return Math.max(MIN_PITCH, Math.sqrt((width * height) / (ROW_RATIO * MAX_SITES)));
 }
 
 let tileRanks: Uint32Array | undefined;
 
-/** パネルの外周まで格子を作る。 / Build the lattice with a margin beyond the panel. */
 export function buildLattice(width: number, height: number, pitch: number): Lattice {
   const ranks = (tileRanks ??= blueNoiseRanks(TILE));
   const rowHeight = pitch * ROW_RATIO;
@@ -120,12 +115,11 @@ export function buildLattice(width: number, height: number, pitch: number): Latt
   };
 }
 
-/** Directions 0, 1 and 2 are right, down-left and down-right. */
+/** 右・左下・右下が方向 0, 1, 2。 */
 export function neighborIndex(site: number, cols: number, row: number, direction: number): number {
   return direction === 0 ? site + 1 : site + cols + (row & 1) - 2 + direction;
 }
 
-/** 隣接点を結ぶか乱数で決める。 / Select an edge using a repeatable roll. */
 export function shouldLink(site: number, direction: number): boolean {
   return hash2(site, direction) <= 0.56;
 }

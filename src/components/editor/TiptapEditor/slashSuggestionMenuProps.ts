@@ -1,10 +1,5 @@
-/**
- * Props for {@link SlashSuggestionMenu}. / {@link SlashSuggestionMenu} の props
- */
-
 import type { Editor } from "@tiptap/core";
 
-/** Props for {@link SlashSuggestionMenu}. / {@link SlashSuggestionMenu} の props */
 export interface SlashSuggestionMenuProps {
   editor: Editor;
   query: string;

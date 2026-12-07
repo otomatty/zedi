@@ -1,29 +1,9 @@
-/**
- * Prompt and parser for extracting wiki-worthy entities from a chat conversation.
- * 会話から Wiki に残す価値のあるエンティティを抽出するプロンプトとパーサー。
- */
-
-/**
- * A single entity extracted from a conversation.
- * 会話から抽出された 1 エンティティ。
- */
 export interface ExtractedEntity {
-  /** Proposed page title. / 提案ページタイトル */
   title: string;
-  /** One-line summary of what was discussed. / 議論内容の 1 行要約 */
   summary: string;
-  /** True if no existing page covers this entity. / 既存ページがない場合 true */
   isNew: boolean;
 }
 
-/**
- * Builds the user prompt for entity extraction.
- * エンティティ抽出用ユーザープロンプトを組み立てる。
- *
- * @param conversationText - Serialized chat transcript. / シリアライズ済み会話ログ。
- * @param existingTitles - Known page titles for `isNew` determination. / 既存ページタイトル一覧。
- * @returns Prompt string for the LLM.
- */
 export function buildExtractEntitiesPrompt(
   conversationText: string,
   existingTitles: string[],
@@ -56,14 +36,6 @@ ${titlesBlock}
 - title は百科事典の見出しとして適切な短い名詞句にする。`;
 }
 
-/**
- * Parses the LLM response for entity extraction.
- * LLM レスポンスからエンティティ配列をパースする。
- *
- * @param raw - Raw LLM response string. / LLM の生レスポンス文字列。
- * @returns Parsed entity array. / パース済みエンティティ配列。
- * @throws Error if parsing fails.
- */
 export function parseExtractedEntities(raw: string): ExtractedEntity[] {
   // Strip optional markdown fences
   const cleaned = raw

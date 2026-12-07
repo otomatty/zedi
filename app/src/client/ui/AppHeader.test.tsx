@@ -12,7 +12,6 @@ import { render } from "hono/jsx/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppHeader, Breadcrumb } from "./AppHeader";
 
-/** Header slots, callbacks, and location navigation. / ヘッダーのスロット、操作、現在地ナビゲーション。 */
 describe("AppHeader and Breadcrumb", () => {
   const viewport = (window as unknown as HappyWindow).happyDOM;
   const defaultWidth = window.innerWidth;

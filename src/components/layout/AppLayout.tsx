@@ -8,16 +8,6 @@ interface AppLayoutProps {
   children: React.ReactNode;
 }
 
-/**
- * Shared layout: sticky header on top, main content, and a mobile-only
- * bottom navigation. The left sidebar has been removed; functional
- * navigation lives in the header on desktop and in the bottom nav on
- * mobile.
- *
- * 共通レイアウト。上部の固定ヘッダー、メインコンテンツ、モバイル用のボトムナビで構成。
- * 左サイドバーは廃止し、機能ナビゲーションはデスクトップではヘッダー、モバイルでは
- * ボトムナビに集約した。
- */
 export function AppLayout({ children }: AppLayoutProps) {
   const isMobile = useIsMobile();
   return (

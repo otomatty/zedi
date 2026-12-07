@@ -1,17 +1,8 @@
-/**
- * Anthropic unified provider implementation (Issue #457).
- * Anthropic 統一プロバイダー実装（Issue #457）。
- */
-
 import Anthropic from "@anthropic-ai/sdk";
 import { getProviderById } from "@/types/ai";
 import { mergeAbortSignals } from "@/lib/mergeAbortSignals";
 import type { AIRequest, AIStreamChunk, UnifiedAIProvider } from "./types";
 
-/**
- * Anthropic API プロバイダーを生成する。
- * Creates an Anthropic API provider instance.
- */
 export function createAnthropicProvider(apiKey: string): UnifiedAIProvider {
   const meta = getProviderById("anthropic");
   if (!meta) throw new Error("Anthropic provider metadata not found");

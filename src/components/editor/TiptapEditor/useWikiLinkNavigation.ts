@@ -5,28 +5,13 @@ import { useNoteTitleIndex } from "@/hooks/notes/useNoteQueries";
 
 interface UseWikiLinkNavigationOptions {
   /**
-   * 編集中ページの noteId。`null` はノートコンテキスト外（AI チャット等）からの
-   * 呼び出しを表し、ローカル（IndexedDB＝デフォルトノート）のページ集合で解決
-   * する。遷移は常に解決された `foundPage.noteId` を使って
-   * `/notes/:noteId/:pageId` に着地する（Issue #889 Phase 3 / #1020）。
-   *
-   * Owning note ID of the page being edited. `null` means the caller has no
-   * note context (e.g. AI chat) and resolution runs against the local
-   * IndexedDB set (the default note). Navigation always lands on
-   * `/notes/:noteId/:pageId` via the resolved `foundPage.noteId`
-   * (issues #889 Phase 3 / #1020).
+   * `null` はノートコンテキスト外（AI チャット等）で、ローカル（IndexedDB＝デフォルトノート）のページ集合で解決する。
+   * 非 null ならそのノート内のページだけを検索する。遷移は解決ページの `foundPage.noteId` で `/notes/:noteId/:pageId` に着地する（Issue #889 Phase 3 / #1020）。
    */
   pageNoteId: string | null;
 }
 
-/**
- * クリック時の追加オプション。`newTab` が `true` のときは `window.open` で
- * 新タブを開き、現在のタブの URL は変更しない（Issue #931）。
- *
- * Click options. When `newTab` is `true`, navigation opens the destination
- * in a new tab via `window.open` and the current tab is left untouched
- * (Issue #931).
- */
+/** `newTab` が `true` のとき `window.open` で新タブに遷移し、現在のタブは変えない（Issue #931）。 */
 interface WikiLinkNavigationOptions {
   newTab?: boolean;
 }
@@ -39,19 +24,6 @@ interface UseWikiLinkNavigationReturn {
   handleCancelCreate: () => void;
 }
 
-/**
- * Hook to handle WikiLink navigation
- * When a WikiLink is clicked, it checks if the page exists and either navigates to it
- * or shows a dialog to create a new page.
- *
- * WikiLink クリック時、`pageNoteId` に応じて候補スコープを切り替える。
- * - `pageNoteId === null` → ローカル（IndexedDB＝デフォルトノート）の
- *   ページ集合を検索し、解決ページの noteId で `/notes/:noteId/:id` に遷移。
- * - `pageNoteId !== null` → そのノート内のページのみを検索し、
- *   canonical ルート `/notes/:pageNoteId/:id` に遷移。
- *
- * Issue #713 Phase 4 / #1020。
- */
 export function useWikiLinkNavigation(
   options: UseWikiLinkNavigationOptions = { pageNoteId: null },
 ): UseWikiLinkNavigationReturn {
@@ -205,13 +177,7 @@ export function useWikiLinkNavigation(
     setLinkTitleToFind(title);
   }, []);
 
-  /**
-   * 確保した about:blank タブに最終 URL を設定する。`null` の場合（ブロック
-   * 済み）は何もしない。
-   *
-   * Assign the final URL to the previously opened `about:blank` tab.
-   * No-op when popup was blocked (`null`).
-   */
+  /** ポップアップがブロックされて `null` のときは何もしない。 */
   const navigateNewTab = useCallback((targetUrl: string) => {
     const w = pendingNewTabWindowRef.current;
     pendingNewTabWindowRef.current = null;
@@ -220,12 +186,6 @@ export function useWikiLinkNavigation(
     }
   }, []);
 
-  /**
-   * 確保した about:blank タブを閉じる（キャンセル / 失敗 / note-scope no-op 用）。
-   *
-   * Close the reserved `about:blank` tab. Used by cancel, failed
-   * mutations, and the note-scope no-op confirmation path.
-   */
   const closePendingNewTabWindow = useCallback(() => {
     const w = pendingNewTabWindowRef.current;
     pendingNewTabWindowRef.current = null;

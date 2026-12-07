@@ -166,10 +166,8 @@ const glyphs = {
   ),
 };
 
-/** Names of the available decorative icons. */
 export type IconName = keyof typeof glyphs;
 
-/** Draws a decorative icon in the surrounding text color. / 周囲の文字色で装飾アイコンを描画する。 */
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }): JSX.Element {
   return (
     <svg
@@ -189,7 +187,6 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }): JS
   );
 }
 
-/** Renders the decorative Zedi bracket mark. / Zedi の装飾用ブラケットマークを表示する。 */
 export function BrandMark(): JSX.Element {
   return (
     <svg class="z-brand-mark" width="30" height="30" viewBox="0 0 28 28" aria-hidden="true">

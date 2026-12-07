@@ -52,10 +52,6 @@ const SUPPORTED_MARK_TYPES = new Set([
   "textStyle",
 ]);
 
-/**
- * Result of sanitizing Tiptap JSON (unsupported nodes/marks removed).
- * Tiptap JSON のサニタイズ結果（未対応ノード/マーク除去後）。
- */
 export interface SanitizeResult {
   content: string;
   hadErrors: boolean;
@@ -63,10 +59,6 @@ export interface SanitizeResult {
   removedMarkTypes: string[];
 }
 
-/**
- * Sanitize Tiptap JSON content by removing unsupported node and mark types.
- * This prevents errors when loading content with unknown types.
- */
 export function sanitizeTiptapContent(content: string): SanitizeResult {
   if (!content) {
     return {
@@ -105,11 +97,6 @@ export function sanitizeTiptapContent(content: string): SanitizeResult {
   }
 }
 
-/**
- * Split a text node's text by [[...]] patterns and produce an array of text nodes,
- * applying wikiLink marks to the matched segments.
- * Existing marks on the original node are preserved on all resulting segments.
- */
 function splitTextNodeByWikiLinks(textNode: Record<string, unknown>): Record<string, unknown>[] {
   const text = textNode.text as string;
   if (!text) return [textNode];
@@ -174,10 +161,6 @@ function splitTextNodeByWikiLinks(textNode: Record<string, unknown>): Record<str
   return result;
 }
 
-/**
- * Recursively promote plain-text [[...]] patterns to wikiLink marks.
- * Returns a new node tree (does not mutate in place).
- */
 const SKIP_WIKILINK_PROMOTION_NODES = new Set(["codeBlock", "code_block"]);
 
 function promoteWikiLinksInNode(node: Record<string, unknown>): Record<string, unknown> {
@@ -203,9 +186,6 @@ function promoteWikiLinksInNode(node: Record<string, unknown>): Record<string, u
   return result;
 }
 
-/**
- * Recursively sanitize a node and its children
- */
 function sanitizeNode(
   node: Record<string, unknown>,
   removedNodeTypes: Set<string>,
@@ -288,9 +268,6 @@ function sanitizeNode(
   return sanitizedNode;
 }
 
-/**
- * Extract text from an unsupported node for preservation
- */
 function extractTextFromUnsupportedNode(node: Record<string, unknown>): string {
   if (node.text && typeof node.text === "string") {
     return node.text;
@@ -306,9 +283,6 @@ function extractTextFromUnsupportedNode(node: Record<string, unknown>): string {
   return "";
 }
 
-/**
- * Validate if Tiptap content is valid (can be parsed without errors)
- */
 export function validateTiptapContent(content: string): {
   isValid: boolean;
   errors: string[];
@@ -329,9 +303,6 @@ export function validateTiptapContent(content: string): {
   }
 }
 
-/**
- * Recursively validate a node
- */
 function validateNode(node: Record<string, unknown>, errors: string[]): void {
   if (!node || typeof node !== "object") return;
 
@@ -357,10 +328,6 @@ function validateNode(node: Record<string, unknown>, errors: string[]): void {
   }
 }
 
-/**
- * Extract plain text from Tiptap JSON content.
- * Tiptap JSON からプレーンテキストを抽出する。
- */
 export function extractPlainText(content: string): string {
   if (!content) return "";
 
@@ -393,16 +360,8 @@ function extractTextFromNode(node: unknown): string {
   return "";
 }
 
-/**
- * Max length for page list preview text.
- * ページ一覧プレビュー文字列の最大長。
- */
 export const PAGE_LIST_PREVIEW_LENGTH = 120;
 
-/**
- * Get a preview snippet of the content (whitespace collapsed, optional truncation).
- * コンテンツのプレビュー断片を返す（空白を畳み、必要なら省略）。
- */
 export function getContentPreview(content: string, maxLength: number = 100): string {
   const plainText = extractPlainText(content);
   const trimmed = plainText.trim().replace(/\s+/g, " ");
@@ -412,18 +371,10 @@ export function getContentPreview(content: string, maxLength: number = 100): str
   return trimmed.slice(0, maxLength).trim() + "...";
 }
 
-/**
- * Standard preview for page list UI.
- * ページ一覧 UI 用の標準プレビュー。
- */
 export function getPageListPreview(content: string): string {
   return getContentPreview(content, PAGE_LIST_PREVIEW_LENGTH);
 }
 
-/**
- * Extract first image URL from Tiptap JSON or plain text.
- * Tiptap JSON またはプレーンテキストから先頭の画像 URL を取得する。
- */
 export function extractFirstImage(content: string): string | null {
   if (!content) return null;
 
@@ -460,10 +411,6 @@ function findFirstImage(node: unknown): string | null {
   return null;
 }
 
-/**
- * Extract wiki links `[[Link Text]]` from content.
- * コンテンツから `[[リンク文字]]` 形式の wiki リンクを抽出する。
- */
 export function extractWikiLinks(content: string): string[] {
   const plainText = extractPlainText(content);
   const matches = plainText.match(/\[\[([^\]]+)\]\]/g);
@@ -473,10 +420,6 @@ export function extractWikiLinks(content: string): string[] {
   return matches.map((match) => match.slice(2, -2).trim());
 }
 
-/**
- * Generate an auto title from the first line of plain text.
- * プレーンテキストの先頭行から自動タイトルを生成する。
- */
 export function generateAutoTitle(content: string): string {
   const plainText = extractPlainText(content);
   const firstLine = plainText.split("\n")[0]?.trim() || "";
@@ -489,9 +432,6 @@ export function generateAutoTitle(content: string): string {
   return firstLine.slice(0, 40).trim() + "...";
 }
 
-/**
- * Build error message from sanitize result
- */
 export function buildContentErrorMessage(result: SanitizeResult): string {
   const parts: string[] = [];
 
@@ -515,10 +455,6 @@ export function buildContentErrorMessage(result: SanitizeResult): string {
   });
 }
 
-/**
- * Check if Tiptap JSON content is not empty
- * Returns true if content has real text or non-paragraph nodes
- */
 export function isContentNotEmpty(contentJson: string): boolean {
   if (!contentJson) return false;
   try {

@@ -1,8 +1,3 @@
-/**
- * ConnectionIndicator
- * リアルタイムコラボレーションの接続状態を表示するコンポーネント
- */
-
 import { RefreshCw, Cloud, CloudOff, WifiOff } from "lucide-react";
 import { Button } from "@zedi/ui";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@zedi/ui";
@@ -10,19 +5,12 @@ import type { ConnectionStatus } from "@/lib/collaboration/types";
 import { cn } from "@zedi/ui";
 
 interface ConnectionIndicatorProps {
-  /** 接続状態 */
   status: ConnectionStatus;
-  /** サーバーと同期済みか */
   isSynced: boolean;
-  /** 再接続ハンドラ */
   onReconnect: () => void;
-  /** クラス名 */
   className?: string;
 }
 
-/**
- * 接続状態に応じた設定を返す
- */
 function getStatusConfig(status: ConnectionStatus, isSynced: boolean) {
   switch (status) {
     case "connected":

@@ -1,13 +1,5 @@
-/**
- * Zedi (S3) ストレージプロバイダー
- * ログイン済みユーザーが画像を Zedi の S3 にアップロード。API: POST /api/media/upload → PUT → POST /api/media/confirm
- */
-
 import { StorageProviderInterface, UploadOptions, ConnectionTestResult } from "../types";
 
-/**
- *
- */
 export interface S3ProviderContext {
   getToken: () => Promise<string | null>;
   baseUrl?: string;
@@ -17,9 +9,7 @@ function getDefaultBaseUrl(): string {
   return (import.meta.env.VITE_API_BASE_URL as string) ?? "";
 }
 
-/**
- * 画像 URL を返す（GET /api/media/:id にすると 302 で署名付き S3 URL へリダイレクト）
- */
+/** GET /api/media/:id は 302 で署名付き S3 URL へリダイレクトする。 */
 function buildImageUrl(baseUrl: string, mediaId: string): string {
   const base =
     baseUrl.replace(/\/$/, "") || (typeof window !== "undefined" ? window.location.origin : "");
@@ -32,16 +22,10 @@ function throwIfAborted(signal?: AbortSignal): void {
   }
 }
 
-/**
- *
- */
 export class S3Provider implements StorageProviderInterface {
   readonly name = "デフォルトストレージ";
   private readonly baseUrl: string;
 
-  /**
-   *
-   */
   constructor(_config: Record<string, unknown>, context: S3ProviderContext) {
     if (!context.getToken) {
       throw new Error("S3Provider requires getToken in context");
@@ -49,14 +33,8 @@ export class S3Provider implements StorageProviderInterface {
     this.baseUrl = context.baseUrl ?? getDefaultBaseUrl();
   }
 
-  /**
-   *
-   */
   async uploadImage(file: File, options?: UploadOptions): Promise<string> {
     throwIfAborted(options?.signal);
-    /**
-     *
-     */
     const { uploadUrl, mediaId, s3Key } = await this.requestUploadUrl(file, options?.signal);
     await this.putToS3(uploadUrl, file, options?.signal);
     if (options?.onProgress) {
@@ -70,15 +48,9 @@ export class S3Provider implements StorageProviderInterface {
     file: File,
     signal?: AbortSignal,
   ): Promise<{ uploadUrl: string; mediaId: string; s3Key: string }> {
-    /**
-     *
-     */
     const base =
       this.baseUrl.replace(/\/$/, "") ||
       (typeof window !== "undefined" ? window.location.origin : "");
-    /**
-     *
-     */
     const uploadRes = await fetch(`${base}/api/media/upload`, {
       method: "POST",
       headers: {
@@ -97,9 +69,6 @@ export class S3Provider implements StorageProviderInterface {
       );
     }
     if (!uploadRes.ok) {
-      /**
-       *
-       */
       const err = await uploadRes.text().catch(() => "");
       throw new Error(
         uploadRes.status === 503
@@ -107,21 +76,12 @@ export class S3Provider implements StorageProviderInterface {
           : `アップロード準備に失敗しました: ${err || uploadRes.status}`,
       );
     }
-    /**
-     *
-     */
     interface UploadPayload {
       upload_url: string;
       media_id: string;
       s3_key: string;
     }
-    /**
-     *
-     */
     const raw = (await uploadRes.json()) as { data?: UploadPayload } | UploadPayload;
-    /**
-     *
-     */
     const data: UploadPayload =
       raw && typeof raw === "object" && "data" in raw && raw.data
         ? raw.data
@@ -137,9 +97,6 @@ export class S3Provider implements StorageProviderInterface {
   }
 
   private async putToS3(uploadUrl: string, file: File, signal?: AbortSignal): Promise<void> {
-    /**
-     *
-     */
     const putRes = await fetch(uploadUrl, {
       method: "PUT",
       body: file,
@@ -159,15 +116,9 @@ export class S3Provider implements StorageProviderInterface {
     file: File,
     signal?: AbortSignal,
   ): Promise<void> {
-    /**
-     *
-     */
     const base =
       this.baseUrl.replace(/\/$/, "") ||
       (typeof window !== "undefined" ? window.location.origin : "");
-    /**
-     *
-     */
     const confirmRes = await fetch(`${base}/api/media/confirm`, {
       method: "POST",
       headers: {
@@ -184,23 +135,13 @@ export class S3Provider implements StorageProviderInterface {
       }),
     });
     if (!confirmRes.ok) {
-      /**
-       *
-       */
       const err = await confirmRes.text().catch(() => "");
       throw new Error(`アップロードの登録に失敗しました: ${err || confirmRes.status}`);
     }
   }
 
-  /**
-   * デフォルトストレージ上の画像を削除（/api/media/:id または /api/thumbnail/serve/:id）
-   * 自分の画像のみ削除可能（API側で所有者チェック）
-   * クロスオリジン対策: baseUrl 由来の origin のみ使用
-   */
+  /** 自分の画像のみ削除できる(API 側で所有者チェック)。クロスオリジン対策として baseUrl 由来の origin だけを使う。 */
   async deleteImage(url: string): Promise<void> {
-    /**
-     *
-     */
     const base =
       this.baseUrl.replace(/\/$/, "") ||
       (typeof window !== "undefined" ? window.location.origin : "");
@@ -208,39 +149,21 @@ export class S3Provider implements StorageProviderInterface {
       throw new Error("API base URL is not configured");
     }
 
-    /**
-     *
-     */
     const baseOrigin = new URL(base).origin;
-    /**
-     *
-     */
     const parsed = new URL(url, baseOrigin);
     if (parsed.origin !== baseOrigin) {
       throw new Error("異なるオリジンのURLは削除できません");
     }
 
     // /api/media/:id 形式
-    /**
-     *
-     */
     const mediaMatch = parsed.pathname.match(/^\/api\/media\/([^/?#]+)$/);
     if (mediaMatch) {
-      /**
-       *
-       */
       const mediaId = mediaMatch[1];
-      /**
-       *
-       */
       const res = await fetch(`${baseOrigin}/api/media/${mediaId}`, {
         method: "DELETE",
         credentials: "include",
       });
       if (!res.ok) {
-        /**
-         *
-         */
         const err = await res.json().catch(() => ({ message: res.statusText }));
         throw new Error(
           res.status === 403
@@ -254,26 +177,14 @@ export class S3Provider implements StorageProviderInterface {
     }
 
     // /api/thumbnail/serve/:id 形式
-    /**
-     *
-     */
     const thumbMatch = parsed.pathname.match(/^\/api\/thumbnail\/serve\/([^/?#]+)$/);
     if (thumbMatch) {
-      /**
-       *
-       */
       const objectId = thumbMatch[1];
-      /**
-       *
-       */
       const res = await fetch(`${baseOrigin}/api/thumbnail/serve/${objectId}`, {
         method: "DELETE",
         credentials: "include",
       });
       if (!res.ok) {
-        /**
-         *
-         */
         const err = await res.json().catch(() => ({ message: res.statusText }));
         throw new Error(
           res.status === 404
@@ -289,15 +200,9 @@ export class S3Provider implements StorageProviderInterface {
     );
   }
 
-  /**
-   *
-   */
   async testConnection(): Promise<ConnectionTestResult> {
     try {
       // 最小のテスト画像でアップロードを試行
-      /**
-       *
-       */
       const testImage = this.createTestImage();
       await this.uploadImage(testImage);
       return {
@@ -314,27 +219,11 @@ export class S3Provider implements StorageProviderInterface {
   }
 
   private createTestImage(): File {
-    /**
-     *
-     */
     const base64 =
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-    /**
-     *
-     */
     const binary = atob(base64);
-    /**
-     *
-     */
     const array = new Uint8Array(binary.length);
-    for (
-      /**
-       *
-       */
-      let i = 0;
-      i < binary.length;
-      i++
-    ) {
+    for (let i = 0; i < binary.length; i++) {
       array[i] = binary.charCodeAt(i);
     }
     return new File([array], "test.png", { type: "image/png" });

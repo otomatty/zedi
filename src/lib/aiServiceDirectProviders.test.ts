@@ -1,8 +1,3 @@
-/**
- * Tests for direct-SDK provider calls (OpenAI / Anthropic / Google).
- * 直接 SDK 経由のプロバイダ呼び出しのテスト。
- */
-
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { callOpenAI, callAnthropic, callGoogle } from "./aiServiceDirectProviders";
 import type { AIServiceRequest, AIServiceCallbacks } from "./aiService";

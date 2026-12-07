@@ -1,7 +1,3 @@
-/**
- * activity API クライアントのテスト（adminFetch をモック）。
- * Tests for the activity API client (adminFetch mocked).
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { listActivity } from "./activity";
 

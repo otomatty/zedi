@@ -3,7 +3,6 @@ import { Avatar } from "./Avatar";
 import { Button, LinkButton } from "./Button";
 import { usePopover } from "./usePopover";
 
-/** Account details and actions shown in the header. */
 export interface AccountMenuProps {
   name: string;
   email: string;
@@ -13,7 +12,6 @@ export interface AccountMenuProps {
   onSignOut: () => void;
 }
 
-/** Opens the current user's account actions. / ログイン中のアカウント情報と操作を開く。 */
 export function AccountMenu({
   name,
   email,

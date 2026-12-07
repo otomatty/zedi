@@ -31,38 +31,11 @@ import { useTranslation } from "react-i18next";
 interface PageCardProps {
   page: PageSummary;
   index?: number;
-  /**
-   * ノート文脈での表示時は `noteId` を渡す。削除セマンティクスがノートからの
-   * 取り外し（`useRemovePageFromNote`）に切り替わる。未指定時は通常のページ
-   * 削除（`useDeletePage`）として動作する。遷移先は常に `page.noteId` を使った
-   * `/notes/:noteId/:pageId` (Issue #889 Phase 3 で `/pages/:id` を廃止)。
-   *
-   * Pass `noteId` when rendering inside a note. The delete mutation switches
-   * to the note-scoped removal (`useRemovePageFromNote`). Without it the card
-   * uses the personal page delete. Navigation always targets
-   * `/notes/:noteId/:pageId` using `page.noteId` (Issue #889 Phase 3 retired
-   * the `/pages/:id` route).
-   */
+  /** noteId 指定時、削除はノートからの取り外し(useRemovePageFromNote)になる。遷移先は常に page.noteId を使う。 */
   noteId?: string;
-  /**
-   * 削除メニューを表示するかどうか。ノート文脈ではノートの編集権 (`canEdit`)
-   * を渡す。未指定時は従来通り表示する。
-   *
-   * Whether the delete menu item is shown. In a note context callers pass the
-   * caller's `canEdit` access. When omitted the menu item is shown (legacy
-   * personal-page behavior).
-   */
   canDelete?: boolean;
 }
 
-/**
- * ページカードコンポーネント。デスクトップでは右クリックでコンテキストメニューを表示する。モバイルではメニュー非表示。
- * `noteId` 指定時はノート配下のカードとして遷移先・削除導線を切り替える。
- *
- * Page card component. Shows a context menu on right-click (desktop only).
- * When `noteId` is provided, navigation and delete behavior switch to the
- * note-scoped routes; otherwise it behaves as the legacy personal-page card.
- */
 const PageCard: React.FC<PageCardProps> = ({ page, index = 0, noteId, canDelete = true }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();

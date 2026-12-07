@@ -4,16 +4,6 @@ import { Button, Input, Label, useToast } from "@zedi/ui";
 import { useUpdateNote } from "@/hooks/notes/useNoteQueries";
 import { useNoteSettingsContext } from "../NoteSettingsContext";
 
-/**
- * `/notes/:noteId/settings/general` — タイトル編集のみを扱う最小セクション。
- *
- * 旧 `NoteSettings` ではタイトル・公開範囲・編集権限を 1 ボタンで一括保存
- * していたが、サブルート化に伴い責務を分割した。公開範囲・編集権限は
- * `VisibilitySection` 側で固有の警告ダイアログを通して保存する。
- *
- * Title-only general section. Visibility / edit permission moved to
- * `VisibilitySection` so each subroute owns one cohesive save action.
- */
 const GeneralSection: React.FC = () => {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -26,7 +16,7 @@ const GeneralSection: React.FC = () => {
     // ノートが再取得されたらフォームを同期する（保存後の refetch で title が
     // 変わった場合などに整合させる）。
     // Sync the form when the underlying note refetches (e.g. after a save).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot init from loaded note
+    // oxlint-disable-next-line react/set-state-in-effect -- one-shot init from loaded note
     setTitle(note.title);
   }, [note.title]);
 

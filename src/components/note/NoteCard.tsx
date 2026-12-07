@@ -20,10 +20,6 @@ const ROLE_I18N_KEYS: Record<NoteSummary["role"], string> = {
   none: "common.note.roleUnknown",
 };
 
-/**
- * ノート一覧のカード。
- * / Card used in note lists.
- */
 export const NoteCard: React.FC<NoteCardProps> = ({ note, index = 0 }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();

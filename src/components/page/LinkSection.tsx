@@ -6,18 +6,9 @@ interface LinkSectionProps {
   title?: string;
   icon?: ReactNode;
   pages: PageCard[];
-  /**
-   * 遷移先 URL は `/notes/:noteId/:pageId` のため、呼び出し元には pageId に
-   * 加えて noteId も渡す（Issue #889 Phase 3）。
-   * `/notes/:noteId/:pageId` requires both ids — pass the page's `noteId` to
-   * the parent (Issue #889 Phase 3).
-   */
   onPageClick: (pageId: string, noteId: string) => void;
 }
 
-/**
- *
- */
 export function LinkSection({ title, icon, pages, onPageClick }: LinkSectionProps) {
   if (pages.length === 0) return null;
 

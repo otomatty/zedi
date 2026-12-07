@@ -5,16 +5,9 @@ import { usePageByTitle, useGhostLinkReferenced } from "@/hooks/pages/usePageQue
 import { WikiLinkPreviewContent } from "@/components/wikiLink/WikiLinkPreviewContent";
 import { useWikiLinkHover } from "./useWikiLinkHover";
 
-/**
- * エディタ内 WikiLink ホバーカードレイヤーの Props。
- * Props for the WikiLink hover card layer rendered over the editor.
- */
 interface WikiLinkHoverCardLayerProps {
-  /** Tiptap エディタインスタンス / Tiptap editor instance */
   editor: Editor | null;
-  /** エディタコンテナの ref / Ref to the editor container element */
   editorContainerRef: React.RefObject<HTMLDivElement | null>;
-  /** WikiLink クリック時のコールバック / Callback when a WikiLink is clicked */
   onLinkClick: (title: string) => void;
 }
 
@@ -22,15 +15,7 @@ const CARD_WIDTH = 256;
 const VIEWPORT_PADDING = 8;
 const FLIP_THRESHOLD = 200;
 
-/**
- * エディタ内の WikiLink ホバーカードレイヤー。
- * マウスホバーでページプレビューを表示し、モバイルでは長押しで表示する。
- * 入力中はカードを非表示にする。
- *
- * Renders a hover card preview for WikiLink marks in the editor DOM using
- * event delegation. Supports desktop hover and mobile long-press.
- * Suppressed during active typing.
- */
+/** モバイルでは長押しで表示する。入力中はカードを非表示にする。 */
 export const WikiLinkHoverCardLayer: React.FC<WikiLinkHoverCardLayerProps> = ({
   editor,
   editorContainerRef,

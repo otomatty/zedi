@@ -3,10 +3,6 @@ import type { MarkType, ResolvedPos } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
-/**
- * UI state for the `/` slash menu (query, range, decorations).
- * `/` スラッシュメニュー用 UI 状態（クエリ、範囲、装飾）。
- */
 export interface SlashSuggestionState {
   active: boolean;
   query: string;
@@ -14,48 +10,19 @@ export interface SlashSuggestionState {
   decorations: DecorationSet;
 }
 
-/**
- * ProseMirror plugin key for slash suggestions.
- * スラッシュサジェスト用 ProseMirror プラグインキー。
- */
 export const slashSuggestionPluginKey = new PluginKey<SlashSuggestionState>("slashSuggestion");
 
-/**
- * Options for {@link SlashSuggestionPlugin}.
- * {@link SlashSuggestionPlugin} のオプション。
- */
 export interface SlashSuggestionOptions {
-  /** Called when slash menu state changes. / スラッシュメニュー状態が変わったときに呼ぶ */
   onStateChange?: (state: SlashSuggestionState) => void;
 }
 
-/**
- * Returns true when the caret sits inside an inline `code` mark (Markdown `` ` ``).
- * Mirrors {@link TagSuggestionPlugin}'s helper so slash behaviour stays aligned.
- *
- * インライン `code` マーク（Markdown のバッククォート）内かどうか。
- * `TagSuggestionPlugin` と同じ判定でスラッシュとタグの契約を揃える。
- */
 function isInsideInlineCode($from: ResolvedPos, schemaMarks: Record<string, MarkType>): boolean {
   const codeMark = schemaMarks.code;
   if (!codeMark) return false;
   return Boolean(codeMark.isInSet($from.marks()));
 }
 
-/**
- * Slash suggestion plugin for "/ command" menu.
- * Triggers on:
- *   1. "/" at the start of a line
- *   2. " /" (space followed by slash) in the middle of text
- *
- * The text after "/" is treated as a filter query.
- *
- * Does **not** activate inside an inline `code` mark or a `code_block` node, so
- * literals such as `` `/analyze` `` stay plain text (same rationale as tag suggestions).
- *
- * インライン `code` マーク・`code_block` ノード内では起動しない。
- * `` `/analyze` `` のようにスラッシュをテキストとして書くためのエスケープ口。
- */
+/** インライン `code` マーク・`code_block` 内では起動しない（`/analyze` のようにスラッシュをテキストとして書くための逃げ道）。 */
 export const SlashSuggestionPlugin = Extension.create<SlashSuggestionOptions>({
   name: "slashSuggestion",
 

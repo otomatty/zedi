@@ -6,17 +6,13 @@ import { useProfile } from "@/hooks/auth/useProfile";
 import type { StorageProviderType } from "@/types/storage";
 import type { SettingsSectionId } from "./SettingsSection";
 
-/** Legacy provider id; normalized to s3 for display (no longer in StorageProviderType). */
+/** 旧プロバイダー ID。表示では s3 に正規化する（StorageProviderType には存在しない）。 */
 const LEGACY_CLOUDFLARE_R2 = "cloudflare-r2";
 
 function effectiveStorageProviderId(provider: string): StorageProviderType {
   return provider === LEGACY_CLOUDFLARE_R2 ? "s3" : (provider as StorageProviderType);
 }
 
-/**
- * Builds one-line summaries for each settings section card.
- * 各設定セクションカード向けの 1 行サマリーを生成する。
- */
 export function useSettingsSummaries(): Record<SettingsSectionId, string> {
   const { t } = useTranslation();
   const general = useGeneralSettings();

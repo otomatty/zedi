@@ -6,10 +6,6 @@ import { AiModelsContent } from "./AiModelsContent";
 import { useAiModelActions } from "./useAiModelActions";
 import { useAiModelsDragReorder } from "./useAiModelsDragReorder";
 
-/**
- * AI モデル管理ページのコンテナコンポーネント。
- * Container component for the admin AI models page.
- */
 export default function AiModels(): JSX.Element {
   const { t } = useTranslation();
   const [models, setModels] = useState<AiModelAdmin[]>([]);

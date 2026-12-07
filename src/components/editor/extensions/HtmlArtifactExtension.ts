@@ -2,10 +2,6 @@ import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { HtmlArtifactNodeView } from "../HtmlArtifactNodeView";
 
-/**
- * HTML アーティファクトノードのオプション。
- * Options for the HTML artifact node extension.
- */
 export interface HtmlArtifactOptions {
   HTMLAttributes: Record<string, unknown>;
 }
@@ -13,27 +9,13 @@ export interface HtmlArtifactOptions {
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     htmlArtifact: {
-      /**
-       * HTML アーティファクトを挿入する。
-       * Insert an HTML artifact block.
-       */
       insertHtmlArtifact: (attrs: { content: string; title?: string }) => ReturnType;
-      /**
-       * HTML アーティファクトの属性を更新する。
-       * Update an HTML artifact's attributes.
-       */
       updateHtmlArtifact: (attrs: { content?: string; title?: string }) => ReturnType;
     };
   }
 }
 
-/**
- * Claude 等の AI が出力するインタラクティブ HTML（SVG / Canvas / Script）を
- * sandboxed iframe で安全に埋め込むための TipTap ノード拡張。
- *
- * TipTap node extension that safely embeds interactive HTML (SVG / Canvas / Script)
- * output by Claude or other AIs via a sandboxed iframe.
- */
+/** AI 出力のインタラクティブ HTML（SVG / Canvas / Script）を sandboxed iframe で安全に埋め込む。 */
 export const HtmlArtifact = Node.create<HtmlArtifactOptions>({
   name: "htmlArtifact",
 

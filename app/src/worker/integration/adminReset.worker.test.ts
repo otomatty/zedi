@@ -14,7 +14,6 @@ import {
 } from "./helpers";
 import { SoftAuthenticator } from "./softAuthenticator";
 
-/** Runs the reset as wrangler would run its file: all statements in one transaction. */
 async function reset(email: string) {
   await env.DB.batch(resetStatements(email).map((sql) => env.DB.prepare(sql)));
 }
@@ -33,7 +32,6 @@ async function inspect(email: string): Promise<Inspected | null> {
   return (await env.DB.prepare(inspectSql(email)).first<Inspected>()) ?? null;
 }
 
-/** A user with the app, a passkey and recovery codes, signed in on two sessions. */
 async function userWithEverything(label: string) {
   const email = uniqueEmail(label);
   const jar = await signInFirstFactor(email);
@@ -50,10 +48,7 @@ async function userWithEverything(label: string) {
   return { email, jar, other };
 }
 
-/**
- * The status a session gets once its cookie cache is gone (it lasts five minutes): without the
- * signed copy of the session, Better Auth reads D1, which is where the reset ended it.
- */
+/** cookie キャッシュ(5 分)が切れた後の状態。署名付きコピーがないと Better Auth は D1 を読み、そこではリセットが終わらせている。 */
 const statusWithoutCache = async (jar: CookieJar) => {
   const uncached: CookieJar = new Map([...jar].filter(([name]) => !name.includes("session_data")));
   const res = await postSecondFactor("/totp/verify", uncached, { code: "000000" });

@@ -2,18 +2,10 @@ import i18n from "@/i18n";
 import type { PageContext, ReferencedPage } from "@/types/aiChat";
 import { getAiChatActionFormatBlock } from "./aiChatPromptActionFormat";
 
-/**
- * ページタイトル行（既存ページ一覧）を組み立てる。
- * Builds the bullet list of existing page titles.
- */
 function buildExistingPageList(titles: string[]): string {
   return titles.map((x) => `- ${x}`).join("\n");
 }
 
-/**
- * エディタ等の現在コンテキスト節を `t` で組み立てる。
- * Builds the “current context” section for editor / home / search.
- */
 function buildContextSection(context: PageContext): string {
   const t = i18n.getFixedT(i18n.language);
   let section = `${t("aiPrompt.context.section")}\n`;
@@ -44,9 +36,6 @@ function buildContextSection(context: PageContext): string {
   return section;
 }
 
-/**
- * 参照ページ節（存在時のみ）。Referenced pages block (only when non-empty).
- */
 function buildReferencedPagesSection(referencedPages: ReferencedPage[]): string {
   if (referencedPages.length === 0) return "";
   const t = i18n.getFixedT(i18n.language);
@@ -58,10 +47,6 @@ function buildReferencedPagesSection(referencedPages: ReferencedPage[]): string 
   return section;
 }
 
-/**
- * システム本文（役割・ガイドライン・既存タイトル説明）を `t` で連結。
- * System body: role, guidelines, existing-page list intro/footer.
- */
 function buildSystemCore(existingPageTitles: string[]): string {
   const t = i18n.getFixedT(i18n.language);
   const list = buildExistingPageList(existingPageTitles);
@@ -88,10 +73,6 @@ ${t("aiPrompt.system.existingListFooter")}
 `;
 }
 
-/**
- * 現在のコンテキスト・既存ページ・参照から AI チャット用システムプロンプトを返す。
- * Returns the full AI chat system prompt.
- */
 export function buildSystemPrompt(
   context: PageContext | null,
   existingPageTitles: string[],

@@ -1,12 +1,9 @@
 import type { AIModel } from "@/types/ai";
 
-/** Sonnet モデルがリストにない場合のフォールバック値（input_cost_units） */
+/** リストに Sonnet が無いときの `input_cost_units` のフォールバック。 */
 const SONNET_BASELINE_FALLBACK = 100;
 
-/**
- * モデル一覧から Sonnet の inputCostUnits を基準値として取得する。
- * id または displayName に "sonnet" を含むモデルを探す。
- */
+/** id または displayName に "sonnet" を含むモデルの inputCostUnits を基準値とする。 */
 export function getSonnetBaseline(models: AIModel[]): number {
   const sonnet = models.find(
     (m) =>
@@ -21,10 +18,7 @@ export function getSonnetBaseline(models: AIModel[]): number {
   return Math.min(...positiveCosts);
 }
 
-/**
- * Sonnet を 1x 基準として、モデルのコスト倍率ラベルを返す。
- * Sonnet より安いモデルは小数表記（0.5x, 0.02x 等）、高いモデルは整数表記（5x, 25x 等）。
- */
+/** Sonnet を 1x とする。安いモデルは小数（0.5x, 0.02x）、高いモデルは整数（5x, 25x）で表す。 */
 export function formatCostMultiplierLabel(inputCostUnits: number, baseline: number): string {
   if (inputCostUnits <= 0 || baseline <= 0) return "1x";
   const ratio = inputCostUnits / baseline;

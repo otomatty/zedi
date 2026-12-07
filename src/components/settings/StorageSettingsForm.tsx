@@ -20,14 +20,9 @@ import { useTranslation } from "react-i18next";
 import { StorageSettingsFormContent } from "./StorageSettingsFormContent";
 
 interface StorageSettingsFormProps {
-  /** When true, used inside settings hub; section title/description are provided by parent */
   embedded?: boolean;
 }
 
-/**
- * Storage settings form. Manages image storage provider and credentials.
- * ストレージ設定フォーム。画像ストレージプロバイダーと認証情報を管理する。
- */
 export const StorageSettingsForm: React.FC<StorageSettingsFormProps> = ({ embedded = false }) => {
   const { t } = useTranslation();
   const {

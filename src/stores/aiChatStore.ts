@@ -17,7 +17,6 @@ interface AIChatUIState {
   isStreaming: boolean;
   contextEnabled: boolean;
   showConversationList: boolean;
-  /** チャット欄で選択中のモデル */
   selectedModel: SelectedModel | null;
 
   // Actions
@@ -31,10 +30,6 @@ interface AIChatUIState {
   setSelectedModel: (model: SelectedModel | null) => void;
 }
 
-/**
- * Global Zustand store for AI chat panel UI (open state, model, persisted prefs).
- * AI チャットドックの UI 状態（開閉・モデル選択など）を保持するストア。
- */
 export const useAIChatStore = create<AIChatUIState>()(
   persist(
     (set) => ({

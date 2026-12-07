@@ -1,11 +1,3 @@
-/**
- * InvitePage: email-mismatch rescue flow tests.
- * 招待ページ: メール不一致時の救済フローのテスト。
- *
- * 既存の mismatch 分岐が新しいマジックリンク UI に置き換わったことを検証する。
- * Validates that the mismatch branch now offers a magic-link resend CTA,
- * surfaces rate-limit responses, and preserves the re-sign-in option.
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";

@@ -8,7 +8,6 @@ const app = fileURLToPath(new URL("../../", import.meta.url));
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
 /**
- * Read Git paths without quoting or splitting on whitespace.
  * @param {string[]} args
  * @returns {string[]}
  */

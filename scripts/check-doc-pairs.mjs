@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Verifies English/Japanese documentation pairs and required language banners.
- * Run: bun run docs:check-pairs
- */
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 

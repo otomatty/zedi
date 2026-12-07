@@ -83,7 +83,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Home views and pagination. / ノートの表示とページ送り。 */
 describe("NotesPage", () => {
   it("keeps the loaded rows when a later page fails, and retries that page", async () => {
     vi.mocked(fetchPageList)

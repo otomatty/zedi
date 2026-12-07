@@ -1,17 +1,4 @@
-/**
- * Tests for the `#name` suggestion popover (issue #767 Phase 2).
- * `#name` 用サジェストポップオーバーのテスト（issue #767 Phase 2）。
- *
- * Pins the popup's items-list contract — especially the regression captured
- * in the gemini-code-assist review on PR #778: an exact match must remain
- * selectable even when more than `MAX_VISIBLE` candidates contain the query
- * substring. Without the prioritising sort, the exact match was sliced off
- * the visible list while still suppressing the "create new" fallback.
- *
- * gemini-code-assist の PR #778 レビュー指摘（完全一致候補が `MAX_VISIBLE` を
- * 超えると表示から漏れる一方で「新規作成」項目も追加されず、ユーザが選べない
- * 状態になる）を再発させないテストを置く。
- */
+/** PR #778 の指摘: 完全一致候補が `MAX_VISIBLE` を超えると表示から漏れつつ「新規作成」も出なくなる退行を防ぐ。 */
 
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
@@ -19,15 +6,7 @@ import { createRef, type RefObject } from "react";
 import { TagSuggestion, type TagSuggestionHandle } from "./TagSuggestion";
 import type { TagSuggestionCandidate } from "@/hooks/tags/useTagCandidates";
 
-/**
- * 矢印キーの状態更新後に ref.current を最新の handle に追従させるためのヘルパー。
- * `setSelectedIndex` は再レンダーをスケジュールし、その後に
- * `useImperativeHandle` が ref を差し替える。`act` で同期 flush することで
- * 次の pressKey が新しいクロージャに当たる。
- *
- * Helper that flushes the re-render scheduled by `setSelectedIndex` so the
- * next `ref.current?.onKeyDown` call sees the updated imperative handle.
- */
+/** `setSelectedIndex` の再レンダー後に `useImperativeHandle` が ref を差し替えるため、act で flush して次の押下が新しいクロージャに当たるようにする。 */
 function pressKey(ref: RefObject<TagSuggestionHandle | null>, key: string): boolean | undefined {
   let handled: boolean | undefined;
   act(() => {
@@ -37,14 +16,8 @@ function pressKey(ref: RefObject<TagSuggestionHandle | null>, key: string): bool
 }
 
 /**
- * 初期マウント時に `useEffect` が `queueMicrotask` で予約した
- * `setSelectedIndex(0)` を flush するためのヘルパー。これを呼ばないと最初の
- * 矢印キー押下時に「リセット → 矢印反映」の順で state が更新されて、
- * テストの期待値と矛盾する。
- *
- * Drain the microtask that the component queues during initial mount via
- * `useEffect` (the `setSelectedIndex(0)` reset). Without this, the first
- * arrow-key press races the reset and ends up at index 0.
+ * 初期マウントで `useEffect` が `queueMicrotask` 予約した `setSelectedIndex(0)` を流す。
+ * 流さないと最初の矢印キーがリセットと競合する。
  */
 async function settleInitialMicrotasks(): Promise<void> {
   await act(async () => {

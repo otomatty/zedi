@@ -69,7 +69,6 @@ async function addLink(pageId: string, noteId: string, key: string, title: strin
 type Card = { id: string; pinned: boolean; thumbnailUrl: string | null };
 type PageList = { items: Card[]; nextCursor: string | null; total: number };
 
-/** Lists owned and shared notes and manages membership. / 所有・共有ノートの一覧とメンバー管理。 */
 describe("notes and members", () => {
   it("orders the default note first, then owned notes and shared notes by title", async () => {
     const owner = await account("notes-owner");
@@ -194,7 +193,6 @@ describe("notes and members", () => {
   });
 });
 
-/** Filters tagged pages and returns card metadata. / タグで絞り込み、カードのメタデータを返す。 */
 describe("tags and pinned pages", () => {
   it("counts tagged pages in the note and preserves the filtered total across keyset pages", async () => {
     const owner = await account("tags-owner");
@@ -285,7 +283,6 @@ describe("tags and pinned pages", () => {
   });
 });
 
-/** Reads links and writes the index from collaborative edits. / リンクの取得と共同編集による索引の更新。 */
 describe("page connections", () => {
   it("returns ordered backlinks and bridge groups with same-note missing-link usage", async () => {
     const owner = await account("links-owner");

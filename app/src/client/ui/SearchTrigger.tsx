@@ -8,7 +8,6 @@ interface SearchTriggerProps {
   onOpen: () => void;
 }
 
-/** Opens search from a button styled as a field. / 検索欄の見た目をしたボタンで検索を開く。 */
 export function SearchTrigger({
   placeholder = "ページ・本文・コマンドを探す",
   shortcut = "⌘K",

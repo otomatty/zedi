@@ -4,9 +4,6 @@ import { GeneralSettings, DEFAULT_GENERAL_SETTINGS } from "@/types/generalSettin
 
 const STORAGE_KEY = "zedi-general-settings";
 
-/**
- * 一般設定を保存する
- */
 export function saveGeneralSettings(settings: GeneralSettings): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
@@ -16,7 +13,7 @@ export function saveGeneralSettings(settings: GeneralSettings): void {
   }
 }
 
-/** 旧フォントサイズ値から新値へマイグレーション（新仕様の値は含めない） */
+/** 旧フォントサイズ値から新値への移行表(新仕様の値は含めない)。 */
 const LEGACY_FONT_SIZE_MAP: Record<string, GeneralSettings["editorFontSize"]> = {
   normal: "small",
   "x-large": "large",
@@ -28,9 +25,6 @@ const VALID_EDITOR_FONT_SIZES: GeneralSettings["editorFontSize"][] = [
   "custom",
 ];
 
-/**
- * 一般設定を読み込む
- */
 export function loadGeneralSettings(): GeneralSettings {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -66,9 +60,6 @@ export function loadGeneralSettings(): GeneralSettings {
   }
 }
 
-/**
- * 一般設定をクリアする
- */
 export function clearGeneralSettings(): void {
   localStorage.removeItem(STORAGE_KEY);
 }

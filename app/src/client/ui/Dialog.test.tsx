@@ -49,7 +49,6 @@ function Fixture({ onClose }: { onClose?: () => void }) {
 
 afterEach(() => document.body.replaceChildren());
 
-/** Native modal state, labeling, and dismissal. / ネイティブモーダルの状態、名前、閉じ方。 */
 describe("Dialog", () => {
   it("opens a named native modal with its description, content, and footer", async () => {
     const container = attach();

@@ -1,10 +1,3 @@
-/**
- * useAiModelActions のテスト。
- * - 楽観的更新 → 失敗時 rollback / optimistic update with rollback
- * - mounted ref が false の間は state 更新しない / no state mutation when unmounted
- *
- * Tests for useAiModelActions.
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useAiModelActions } from "./useAiModelActions";

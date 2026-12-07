@@ -13,18 +13,7 @@ import { LanguageSelectField } from "@/components/settings/LanguageSelectField";
 const STEPS = [1, 2] as const;
 type StepNum = (typeof STEPS)[number];
 
-/**
- * Initial setup wizard page.
- * Step 1: Profile (display name, avatar)
- * Step 2: Language + completion
- *
- * セットアップ完了時に POST /api/onboarding/complete を呼び、プロフィール更新・
- * ウェルカムページ自動生成・セットアップ完了フラグをまとめてサーバーに記録する。
- *
- * Completion calls POST /api/onboarding/complete which atomically updates
- * the profile, creates the welcome page, and records the setup-completed
- * flag on the server.
- */
+/** 完了時に POST /api/onboarding/complete がプロフィール更新・ウェルカムページ生成・完了フラグ記録をまとめて行う。 */
 const Onboarding: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();

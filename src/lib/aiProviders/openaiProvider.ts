@@ -1,17 +1,8 @@
-/**
- * OpenAI unified provider implementation (Issue #457).
- * OpenAI 統一プロバイダー実装（Issue #457）。
- */
-
 import OpenAI from "openai";
 import { getProviderById } from "@/types/ai";
 import { mergeAbortSignals } from "@/lib/mergeAbortSignals";
 import type { AIRequest, AIStreamChunk, UnifiedAIProvider } from "./types";
 
-/**
- * OpenAI API プロバイダーを生成する。
- * Creates an OpenAI API provider instance.
- */
 export function createOpenAIProvider(apiKey: string): UnifiedAIProvider {
   const meta = getProviderById("openai");
   if (!meta) throw new Error("OpenAI provider metadata not found");

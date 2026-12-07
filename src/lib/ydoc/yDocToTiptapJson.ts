@@ -1,14 +1,7 @@
-/**
- * Y.Doc → TipTap JSON (ProseMirror Doc) 変換ユーティリティ
- * Utility to convert Y.Doc XML fragments into TipTap-compatible ProseMirror JSON.
- */
 import * as Y from "yjs";
 
 /**
- * Content removed together with the desktop app may still be in old snapshots; previews
- * convert it to web nodes so the editor can render them.
- * デスクトップ版とともに削除した内容は古いスナップショットに残っている場合があるため、
- * プレビューでは Web 版のノードに変換する。
+ * 削除済みのデスクトップ版の内容が古いスナップショットに残るため、プレビューでは Web 版のノードに変換する。
  */
 const FILE_REFERENCE_MARK = /^fileReference(--.+)?$/;
 
@@ -35,7 +28,6 @@ const textBlock = (type: string, text: string, attrs?: Record<string, unknown>) 
   ...(text ? { content: [{ type: "text", text }] } : {}),
 });
 
-/** Web-schema nodes for a removed desktop-only node, or null for any other node. */
 function desktopOnlyReplacement(el: Y.XmlElement): Record<string, unknown>[] | null {
   if (el.nodeName === "executableCodeBlock") {
     const output = [
@@ -63,7 +55,6 @@ function desktopOnlyReplacement(el: Y.XmlElement): Record<string, unknown>[] | n
   return null;
 }
 
-/** Block nodes for a child element (a removed node may become two blocks). */
 function blockNodesOf(child: Y.XmlElement | Y.AbstractType<unknown>): Record<string, unknown>[] {
   if (child instanceof Y.XmlElement) {
     const replacement = desktopOnlyReplacement(child);
@@ -74,11 +65,7 @@ function blockNodesOf(child: Y.XmlElement | Y.AbstractType<unknown>): Record<str
 }
 
 /**
- * Y.XmlFragment を TipTap JSON (ProseMirror Doc) に変換する。
- * Converts a Y.XmlFragment into TipTap-compatible ProseMirror JSON.
- *
- * ルート直下の XmlText は paragraph でラップする（フラグメントにブロックが必須なため）。
- * Top-level XmlText is wrapped in a paragraph (fragment must contain blocks).
+ * ルート直下の XmlText は、フラグメントにブロックが必須なので paragraph で包む。
  */
 export function yXmlFragmentToTiptapJson(fragment: Y.XmlFragment): Record<string, unknown> {
   const children: Record<string, unknown>[] = [];
@@ -97,12 +84,7 @@ export function yXmlFragmentToTiptapJson(fragment: Y.XmlFragment): Record<string
 }
 
 /**
- * Y.XmlElement / Y.XmlText を ProseMirror ノードに変換する。
- * Converts a Y.XmlElement or Y.XmlText into a ProseMirror node.
- *
- * XmlText がブロック要素の子の場合はインライン（text ノード）の配列として返すため、
- * 親の `content` にそのままマージする。ルート直下の XmlText は
- * `yXmlFragmentToTiptapJson` で paragraph に包む。
+ * XmlText がブロック要素の子のときは inline(text ノード)の配列を返し、親の `content` にそのままマージする。
  */
 export function yXmlElementToJson(
   element: Y.XmlElement | Y.XmlText | Y.AbstractType<unknown>,
@@ -137,10 +119,6 @@ export function yXmlElementToJson(
   return null;
 }
 
-/**
- * Y.XmlText を ProseMirror インライン（text ノード）の配列に変換する。
- * Converts Y.XmlText to an array of ProseMirror inline (text) nodes.
- */
 export function textToInlineNodes(text: Y.XmlText): Record<string, unknown>[] {
   const delta = text.toDelta();
   if (!delta || delta.length === 0) return [];

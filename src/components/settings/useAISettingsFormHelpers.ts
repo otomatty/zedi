@@ -1,8 +1,3 @@
-/**
- * Helper hooks extracted from useAISettingsForm to respect max-lines-per-function.
- * useAISettingsForm から分離したヘルパーフック。
- */
-
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast as sonnerToast } from "@zedi/ui/components/sonner";
@@ -12,10 +7,6 @@ import type { AIModel } from "@/types/ai";
 
 const SAVED_INDICATOR_MS = 3000;
 
-/**
- * Manages the "saved" indicator state with an auto-dismiss timer.
- * 保存インジケーターの状態とタイマーを管理する。
- */
 export function useSavedIndicator() {
   const { t } = useTranslation();
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -57,10 +48,6 @@ export function useSavedIndicator() {
   return { savedAt, clear, markSaved };
 }
 
-/**
- * Loads server-provided AI models with caching and error handling.
- * サーバー提供の AI モデル一覧を取得する（キャッシュ・エラーハンドリング付き）。
- */
 export function useServerModels() {
   const { t } = useTranslation();
   const [models, setModels] = useState<AIModel[]>([]);
@@ -100,10 +87,6 @@ export function useServerModels() {
   return { models, systemDefaultModelId, loading, error, load };
 }
 
-/**
- * Resolves the settings model from available server models and system default.
- * 利用可能なサーバーモデルとシステム既定から設定用モデルを解決する。
- */
 export function resolvePreferredForSettings(
   available: AIModel[],
   savedModelId: string | undefined,

@@ -6,9 +6,6 @@ interface KeyboardShortcutsOptions {
   onShowShortcuts?: () => void;
 }
 
-/**
- * Hook to handle global keyboard shortcuts for navigation and common actions
- */
 export function useKeyboardShortcuts(options: KeyboardShortcutsOptions = {}) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -62,23 +59,13 @@ export function useKeyboardShortcuts(options: KeyboardShortcutsOptions = {}) {
   }, [handleKeyDown]);
 }
 
-/**
- * Metadata for one shortcut row in the shortcuts dialog.
- * ショートカット一覧 1 行。表示文は i18n `shortcuts.items.${id}`（英語/日本語）。
- * / Display text via i18n `shortcuts.items.${id}`.
- */
 export interface ShortcutInfo {
-  /** i18n key under `shortcuts.items` / i18n id under `shortcuts.items` */
+  /** `shortcuts.items.${id}` の i18n キー。 */
   id: string;
   key: string;
   category: "navigation" | "page" | "editor";
 }
 
-/**
- * List of keyboard shortcuts shown in the dialog (i18n keys, not user-facing text).
- * 表示文言は `KeyboardShortcutsDialog` で `t` を掛ける。
- * / Labels are i18n keys; use `t` in the dialog.
- */
 export const KEYBOARD_SHORTCUTS: ShortcutInfo[] = [
   { id: "openSearch", key: "⌘K", category: "navigation" },
   { id: "goHome", key: "⌘H", category: "navigation" },
@@ -96,17 +83,11 @@ export const KEYBOARD_SHORTCUTS: ShortcutInfo[] = [
   { id: "italic", key: "*text*", category: "editor" },
 ];
 
-/**
- * Get platform-specific modifier key display
- */
 export function getPlatformModifier(): string {
   const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
   return isMac ? "⌘" : "Ctrl+";
 }
 
-/**
- * Format shortcut key for current platform
- */
 export function formatShortcutKey(key: string): string {
   const modifier = getPlatformModifier();
   return key.replace("⌘", modifier);

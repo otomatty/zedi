@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { signIn } from "@/lib/auth";
 import { Button } from "@zedi/ui";
+import { CURRENT_YEAR } from "@/lib/currentYear";
 
 /** サインイン後の戻り先として許可するパス（先頭が / かつ // でない） */
 function getSafeReturnTo(returnTo: string | null): string | null {
@@ -10,10 +11,6 @@ function getSafeReturnTo(returnTo: string | null): string | null {
   return returnTo;
 }
 
-/**
- * Sign-in page. Google social login and returnTo redirect.
- * サインインページ。Google ソーシャルログインと returnTo リダイレクト。
- */
 const SignIn: React.FC = () => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
@@ -98,7 +95,7 @@ const SignIn: React.FC = () => {
 
       <footer className="border-border/50 border-t py-4">
         <div className="text-foreground/60 container mx-auto px-4 text-center text-sm">
-          <p>© {new Date().getFullYear()} Zedi. All rights reserved.</p>
+          <p>© {CURRENT_YEAR} Zedi. All rights reserved.</p>
         </div>
       </footer>
     </div>

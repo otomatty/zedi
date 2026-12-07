@@ -18,10 +18,6 @@ import {
 import type { AuditLogEntry } from "@/api/admin";
 import { formatDate } from "@/lib/dateUtils";
 
-/**
- * 監査ログページで使う表示用フィルター状態。
- * UI-level filter state for the audit log page.
- */
 export interface AuditLogsFilters {
   action?: string;
   from?: string;
@@ -40,25 +36,10 @@ interface AuditLogsContentProps {
   onPageChange: (page: number) => void;
 }
 
-/** UI selector sentinel for "all actions" (no filter). */
 const ANY_ACTION = "__any__";
 
-/**
- * 現時点では Phase 1 (#550) のロール変更のみ記録される。
- * 後続で suspend/unsuspend/delete が追加される想定。
- *
- * Only role-change is recorded in Phase 1 (#550); suspend/unsuspend/delete
- * will be added by subsequent issues.
- */
 const KNOWN_ACTION_VALUES = ["user.role.update"] as const;
 
-/**
- * `action` ごとに before/after を短いサマリに整形する。
- * Format a before/after payload into a short, action-specific summary.
- *
- * - `user.role.update` → `role: user → admin`
- * - その他は `before → after` の JSON を簡潔に表示 / Others fall back to compact JSON diff
- */
 function formatDiffSummary(
   action: string,
   before: Record<string, unknown> | null,
@@ -74,10 +55,6 @@ function formatDiffSummary(
   return `${left} → ${right}`;
 }
 
-/**
- * 監査ログ一覧のプレゼンテーション層。取得ロジックはコンテナ (index.tsx) 側。
- * Presentational component for the audit log list; data-fetching lives in the container.
- */
 export function AuditLogsContent({
   logs,
   total,

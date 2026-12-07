@@ -4,11 +4,7 @@ import { createRoot, type Root } from "hono/jsx/dom/client";
 import { moveActive } from "../lib/listbox";
 import { SuggestionList } from "./SuggestionList";
 
-/**
- * Tiptap Suggestion renderer that draws the popup with hono/jsx/dom and positions it with
- * Floating UI. Keyboard state lives here, outside the component, so the editor keeps focus.
- * Tiptap の候補ポップアップを hono/jsx/dom で描画し、Floating UI で配置するレンダラー。
- */
+// キーボード状態はコンポーネントの外に持つ。エディタのフォーカスを保つため。
 export function createSuggestionRenderer<I>(label: (item: I) => string, empty: string) {
   return (): {
     onStart(props: SuggestionProps<I, I>): void;

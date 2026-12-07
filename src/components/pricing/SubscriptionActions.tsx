@@ -25,43 +25,12 @@ import {
   reactivateSubscription,
 } from "@/lib/subscriptionService";
 
-/**
- * Props for {@link SubscriptionActions}.
- * {@link SubscriptionActions} の props。
- */
 export interface SubscriptionActionsProps {
-  /**
-   * Current billing interval ("monthly" | "yearly" | null for pending states).
-   * 現在の請求間隔。未確定の場合は null。
-   */
   billingInterval: "monthly" | "yearly" | null;
-  /**
-   * True when the subscription is scheduled to cancel at period end.
-   * 請求期間末で解約予約されている場合に true。
-   */
   isCanceled: boolean;
-  /**
-   * Called after any mutation (cancel / reactivate / change-plan) succeeds so
-   * the page can refresh subscription state (typically
-   * `queryClient.invalidateQueries`). May return a Promise.
-   *
-   * 解約 / 再開 / 請求間隔変更が成功したあとに呼ばれる。ページ側で
-   * `queryClient.invalidateQueries` を行いサブスク状態を再取得する。
-   * Promise を返してもよい。
-   */
   onMutated?: () => void | Promise<void>;
 }
 
-/**
- * Actions card shown to Pro users under the `/pricing#manage` section.
- * Handles switching billing interval, opening the Polar customer portal, and
- * canceling / reactivating the subscription — each action is wrapped in an
- * AlertDialog where confirmation is required.
- *
- * Pro ユーザー向けに `/pricing#manage` セクションに表示する契約アクション群。
- * 請求間隔切替・Polar カスタマーポータル起動・解約 / 再開を扱う。破壊的な
- * 操作には AlertDialog による確認ダイアログを挟む。
- */
 export const SubscriptionActions: React.FC<SubscriptionActionsProps> = ({
   billingInterval,
   isCanceled,

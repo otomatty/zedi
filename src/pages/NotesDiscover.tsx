@@ -6,9 +6,6 @@ import { usePublicNotes, mapDiscoverItemToNoteSummary } from "@/hooks/notes/useN
 import type { NoteSummary } from "@/types/note";
 import { cn } from "@zedi/ui";
 
-/**
- *
- */
 const NotesDiscover: React.FC = () => {
   const { t } = useTranslation();
   const [sort, setSort] = useState<"updated" | "popular">("updated");

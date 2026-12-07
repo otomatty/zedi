@@ -1,8 +1,4 @@
 import type { HtmlEscapedString } from "hono/utils/html";
-/**
- * Listbox shown in the Tiptap suggestion popup (WikiLink targets, slash commands).
- * Tiptap の候補ポップアップに出す一覧（WikiLink 先・スラッシュコマンド）。
- */
 export function SuggestionList<I>(props: {
   items: readonly I[];
   active: number;

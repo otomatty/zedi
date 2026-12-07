@@ -35,14 +35,6 @@ import { useIsMobile } from "@zedi/ui";
 import { FloatingWikiLinkInputBar } from "./FloatingWikiLinkInputBar";
 import { PageActionHubFab } from "./PageActionHub/PageActionHubFab";
 
-/**
- * 最小限のエディタモック。`WikiLinkInputBar` が `disabled={!editor}` で
- * 入力欄を無効化するため、focus 動作を確かめるには truthy なエディタ
- * オブジェクトが必要。
- *
- * Minimal editor mock — the bar disables its input when `editor` is null,
- * so we need *some* truthy editor to test focus behavior.
- */
 function createDummyEditor(): Editor {
   return {
     state: { selection: { from: 0, to: 0 } },

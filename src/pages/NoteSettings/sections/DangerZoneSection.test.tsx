@@ -1,11 +1,3 @@
-/**
- * DangerZoneSection: ノート削除セクション。
- *
- * 検証ポイント / Coverage:
- *   - owner: 削除ボタン → 確認ダイアログ → 確定で `useDeleteNote.mutateAsync(noteId)`
- *     が呼ばれ、成功時に `/notes` へ遷移
- *   - 非 owner: `noPermissionToEdit` メッセージのみ表示し、削除フォームは出ない
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";

@@ -11,13 +11,6 @@ import {
   isSameWikiLinkSuggestionState,
 } from "./suggestionStateUtils";
 
-/**
- * WikiLink / Slash / Tag サジェストの state と ref を管理する。
- * useTiptapEditorController の行数削減のため切り出し。
- *
- * Manages suggestion state and refs for WikiLink, Slash, and Tag (`#name`).
- * Extracted from useTiptapEditorController to keep that hook compact.
- */
 export function useSuggestionControllers() {
   const [suggestionState, setSuggestionState] = useState<WikiLinkSuggestionState | null>(null);
   const [slashState, setSlashState] = useState<SlashSuggestionState | null>(null);

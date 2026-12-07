@@ -1,18 +1,10 @@
 import type { TFunction } from "i18next";
 
-/**
- * オンボーディング用シードページ 1 件。Tiptap `doc` JSON を `content` にシリアル化。
- * / One seed tutorial page. `content` is a serialized Tiptap `doc` JSON.
- */
 export interface SeedTutorialPage {
   title: string;
   content: string;
 }
 
-/**
- * 現在ロケールの i18n 文字列から初回起動用チュートリアルページ定義を組み立てる（純粋: `t` を引数化）。
- * Builds the guest-first-run tutorial pages from the active locale (pure, inject `t`).
- */
 export function buildSeedTutorialPages(t: TFunction): SeedTutorialPage[] {
   return [
     {

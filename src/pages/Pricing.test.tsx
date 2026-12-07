@@ -1,11 +1,3 @@
-/**
- * Pricing page integration tests — verifies the conditional sections rendered
- * based on auth status and subscription plan after the /pricing + /subscription
- * merge (issue #671).
- *
- * /pricing ページの統合テスト。Issue #671 のプランページ統合後、認証状態と
- * プランに応じたセクション出し分けを検証する。
- */
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";

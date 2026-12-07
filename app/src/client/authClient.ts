@@ -1,8 +1,4 @@
 import { createAuthClient } from "better-auth/client";
 
-/**
- * Better Auth client. Imported lazily (sign-in / sign-out only) so it stays out of the
- * initial bundle for signed-in users.
- * Better Auth クライアント。サインイン・サインアウト時だけ遅延読み込みする。
- */
+// サインイン・サインアウト時だけ遅延 import する(ログイン済みの初期バンドルに入れない)。
 export const authClient = createAuthClient();

@@ -15,37 +15,26 @@ export type {
   RegistrationResponseJSON,
 };
 
-/** The browser's passkey prompts, injected so the screen can be tested without them. */
 export interface WebAuthnClient {
   supported(): boolean;
   register(options: PublicKeyCredentialCreationOptionsJSON): Promise<RegistrationResponseJSON>;
   authenticate(options: PublicKeyCredentialRequestOptionsJSON): Promise<AuthenticationResponseJSON>;
 }
 
-/**
- * Whether passkeys can work on this host: WebAuthn needs a domain name as the relying party, so
- * an IP address (such as `127.0.0.1` in local runs) cannot have one; `localhost` can.
- * このホストでパスキーを使えるか。IP アドレスは WebAuthn の RP にできない（localhost はできる）。
- */
+/** IP アドレスは WebAuthn の RP にできないため使えない（localhost は可）。 */
 export function passkeysUsableOn(hostname: string): boolean {
   return !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) && !hostname.startsWith("[");
 }
 
-/** The real prompts (`navigator.credentials`), through SimpleWebAuthn's browser helpers. */
 export const browserWebAuthn: WebAuthnClient = {
   supported: () => browserSupportsWebAuthn() && passkeysUsableOn(location.hostname),
   register: (optionsJSON) => startRegistration({ optionsJSON }),
   authenticate: (optionsJSON) => startAuthentication({ optionsJSON }),
 };
 
-/** Why a passkey prompt did not produce a credential. */
 export type PasskeyFailure = "cancelled" | "alreadyRegistered" | "failed";
 
-/**
- * Sorts a prompt's error: dismissed or timed out (the browser does not say which), an
- * authenticator that already holds one of the user's passkeys, or anything else.
- * パスキーの操作が失敗した理由を分ける（取り消し・時間切れ、登録済みの認証器、それ以外）。
- */
+/** 取り消しと時間切れはブラウザが区別しないため、同じ扱いにする。 */
 export function passkeyFailure(error: unknown): PasskeyFailure {
   if (!(error instanceof Error)) return "failed";
   const code = (error as { code?: unknown }).code;

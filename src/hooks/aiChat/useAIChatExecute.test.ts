@@ -31,10 +31,6 @@ vi.mock("@/hooks/aiChat/useAIChatExecuteHelpers", async (importOriginal) => {
 const mockLoadAISettings = vi.mocked(loadAISettings);
 const mockStreamAssistantCompletion = vi.mocked(streamAssistantCompletion);
 
-/**
- * Mutable tree + setTree for execute* (mirrors React state updates).
- * execute* 用の可変ツリーと setTree（React の state 更新に相当）。
- */
 function createTreeHarness(initial: ChatTreeState): {
   treeRef: MutableRefObject<ChatTreeState>;
   setTree: Dispatch<SetStateAction<ChatTreeState>>;

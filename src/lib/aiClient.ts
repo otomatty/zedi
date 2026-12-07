@@ -6,7 +6,6 @@ import { GoogleGenAI } from "@google/genai";
 import i18n from "@/i18n";
 import { AISettings, AIProviderType, CachedModels, getDefaultModels } from "@/types/ai";
 
-/** Union of SDK client types used for user-API-key mode. */
 export type AIClient = OpenAI | Anthropic | GoogleGenAI;
 
 // モデルキャッシュのストレージキー
@@ -14,9 +13,6 @@ const MODELS_CACHE_KEY = "zedi-ai-models-cache";
 // キャッシュの有効期限（24時間）
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 
-/**
- * AIクライアントを生成する
- */
 export function createAIClient(settings: AISettings): AIClient {
   switch (settings.provider) {
     case "openai":
@@ -37,7 +33,6 @@ export function createAIClient(settings: AISettings): AIClient {
   }
 }
 
-/** Result of a user-API-key connection test from the settings UI. */
 export interface ConnectionTestResult {
   success: boolean;
   message: string;
@@ -45,9 +40,6 @@ export interface ConnectionTestResult {
   models?: string[]; // 取得したモデル一覧
 }
 
-/**
- * キャッシュされたモデル一覧を取得
- */
 export function getCachedModels(provider: AIProviderType): string[] | null {
   try {
     const cached = localStorage.getItem(MODELS_CACHE_KEY);
@@ -69,9 +61,6 @@ export function getCachedModels(provider: AIProviderType): string[] | null {
   }
 }
 
-/**
- * モデル一覧をキャッシュに保存
- */
 export function saveCachedModels(provider: AIProviderType, models: string[]): void {
   try {
     const cached = localStorage.getItem(MODELS_CACHE_KEY);
@@ -89,16 +78,10 @@ export function saveCachedModels(provider: AIProviderType, models: string[]): vo
   }
 }
 
-/**
- * キャッシュをクリア
- */
 export function clearModelsCache(): void {
   localStorage.removeItem(MODELS_CACHE_KEY);
 }
 
-/**
- * モデル一覧を取得（キャッシュ優先、なければデフォルト）
- */
 export function getAvailableModels(provider: AIProviderType): string[] {
   const cached = getCachedModels(provider);
   if (cached && cached.length > 0) {
@@ -107,9 +90,6 @@ export function getAvailableModels(provider: AIProviderType): string[] {
   return getDefaultModels(provider);
 }
 
-/**
- * OpenAI APIからモデル一覧を取得
- */
 async function fetchOpenAIModels(apiKey: string): Promise<string[]> {
   const client = new OpenAI({
     apiKey,
@@ -145,9 +125,6 @@ async function fetchOpenAIModels(apiKey: string): Promise<string[]> {
   return gptModels.length > 0 ? gptModels : getDefaultModels("openai");
 }
 
-/**
- * Google AIからモデル一覧を取得
- */
 async function fetchGoogleModels(apiKey: string): Promise<string[]> {
   // Google AI SDKはlistModels()を直接サポートしていないため、REST APIを使用
   const response = await fetch(
@@ -182,9 +159,6 @@ async function fetchGoogleModels(apiKey: string): Promise<string[]> {
   return geminiModels.length > 0 ? geminiModels : getDefaultModels("google");
 }
 
-/**
- * OpenAI APIの接続テスト（モデル一覧も取得）
- */
 async function testOpenAIConnection(apiKey: string): Promise<ConnectionTestResult> {
   try {
     const models = await fetchOpenAIModels(apiKey);
@@ -216,10 +190,7 @@ async function testOpenAIConnection(apiKey: string): Promise<ConnectionTestResul
   }
 }
 
-/**
- * Anthropic APIの接続テスト
- * Note: AnthropicはモデルリストAPIを公開していないため、デフォルトモデルを使用
- */
+/** Anthropic はモデル一覧 API を公開していないため、既定モデルを使う。 */
 async function testAnthropicConnection(apiKey: string): Promise<ConnectionTestResult> {
   try {
     const client = new Anthropic({
@@ -266,9 +237,6 @@ async function testAnthropicConnection(apiKey: string): Promise<ConnectionTestRe
   }
 }
 
-/**
- * Google AI APIの接続テスト（モデル一覧も取得）
- */
 async function testGoogleConnection(apiKey: string): Promise<ConnectionTestResult> {
   try {
     // モデル一覧を取得
@@ -301,9 +269,6 @@ async function testGoogleConnection(apiKey: string): Promise<ConnectionTestResul
   }
 }
 
-/**
- * 接続テストを実行する
- */
 export async function testConnection(
   provider: AIProviderType,
   apiKey: string,

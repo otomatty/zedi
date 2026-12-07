@@ -9,35 +9,12 @@
 
 import type { Worker } from "tesseract.js";
 
-/**
- * OCR 実行時のオプション
- * Options for {@link runOcr}.
- */
 export interface OcrOptions {
-  /**
-   * 進捗率 (0-100)。学習データ DL / 認識の双方にまたがる。
-   * Progress percentage (0-100) across loading and recognition.
-   */
   onProgress?: (percent: number) => void;
-  /**
-   * OCR で使用する Tesseract 言語コード。未指定時は {@link detectOcrLanguages} で自動選択。
-   * Language codes passed to Tesseract. Falls back to {@link detectOcrLanguages}.
-   */
   languages?: string[];
-  /**
-   * ダイアログ close 時など、処理を中断するための signal。
-   * AbortSignal used to cancel in-flight OCR (e.g. when the dialog is closed).
-   */
   signal?: AbortSignal;
 }
 
-/**
- * UI ロケールから OCR で読み込む言語リストを決定する。
- * Determine which Tesseract language(s) to load based on the UI locale.
- *
- * 日本語ロケールでは jpn + eng、それ以外は eng のみ。
- * Japanese locales use jpn + eng; everything else falls back to eng only.
- */
 export function detectOcrLanguages(uiLanguage: string | undefined): string[] {
   if (typeof uiLanguage === "string" && uiLanguage.toLowerCase().startsWith("ja")) {
     return ["jpn", "eng"];
@@ -45,14 +22,6 @@ export function detectOcrLanguages(uiLanguage: string | undefined): string[] {
   return ["eng"];
 }
 
-/**
- * 画像ファイルから OCR でテキストを抽出する。
- * Extract text from an image file via OCR.
- *
- * @param file 対象の画像 File / Image file to OCR.
- * @param options 進捗/言語/abort の制御 / Progress, language, and abort controls.
- * @returns 抽出されたテキスト / Extracted text.
- */
 export async function runOcr(file: File, options: OcrOptions = {}): Promise<string> {
   const { onProgress, languages, signal } = options;
 

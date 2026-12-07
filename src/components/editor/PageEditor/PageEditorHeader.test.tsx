@@ -41,15 +41,6 @@ vi.mock("@/contexts/GlobalSearchContext", () => ({
   useGlobalSearchContextOptional: () => null,
 }));
 
-/**
- * `/pages/:id` の既定アクションメニュー項目をテストヘルパーとして組み立てる。
- * 既存テストが `onDelete` / `onExportMarkdown` などの個別 prop に依存していたため、
- * 新しい `menuItems` API でも同じ振る舞いを再現できることを示す。
- *
- * Build the same default-action menu items `/pages/:id` uses, so the tests
- * exercise the new `menuItems` API end-to-end while preserving the labels
- * and callbacks the old per-prop API exposed.
- */
 function buildPageEditorMenuItems(opts: {
   onDelete: () => void;
   onExportMarkdown: () => void;

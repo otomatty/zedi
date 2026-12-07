@@ -5,7 +5,6 @@ vi.stubEnv("VITE_API_BASE_URL", "https://api.test.example.com");
 
 import { createApiClient, ApiError } from "./apiClient";
 
-/** Builds a minimal `Response`-like object for stubbing `fetch`. */
 function mockResponse(init: {
   ok: boolean;
   status: number;

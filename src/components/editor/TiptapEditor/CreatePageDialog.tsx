@@ -10,9 +10,6 @@ interface CreatePageDialogProps {
   onCancel: () => void;
 }
 
-/**
- * Dialog to confirm creation of a new page when clicking on a non-existent WikiLink
- */
 export const CreatePageDialog: React.FC<CreatePageDialogProps> = ({
   open,
   pageTitle,

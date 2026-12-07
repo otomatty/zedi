@@ -4,13 +4,6 @@ import { useImageUploadManager } from "./useImageUploadManager";
 import type { useTiptapEditorStorageFeatures } from "./useTiptapEditorStorage";
 import type { TiptapEditorProps } from "./types";
 
-/**
- * 画像アップロード用の設定を useImageUploadManager に渡すラッパー。
- * useTiptapEditorController の行数削減のため切り出し。
- *
- * Wrapper that passes image upload config to useImageUploadManager.
- * Extracted from useTiptapEditorController to reduce file length.
- */
 export function useImageUploadController(args: {
   editorRef: MutableRefObject<Editor | null>;
   onChange: TiptapEditorProps["onChange"];

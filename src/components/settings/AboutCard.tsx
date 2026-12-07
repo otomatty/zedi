@@ -4,10 +4,6 @@ import { Button } from "@zedi/ui";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zedi/ui";
 import { useTranslation } from "react-i18next";
 
-/**
- * About card: app version and release notes link.
- * 一般設定のAboutカード
- */
 export function AboutCard(): React.JSX.Element {
   const { t } = useTranslation();
   return (

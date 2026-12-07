@@ -6,17 +6,7 @@ import { getContentPreview } from "@/lib/contentUtils";
 import type { Page, PageSummary } from "@/types/page";
 import type { PagePublicLinksResponse, PagePublicLinkCard } from "@/lib/api/types";
 
-/**
- * Card data for linked pages display
- *
- * `noteId` は遷移先 URL `/notes/:noteId/:pageId` を組み立てるために必要
- * （Issue #889 Phase 3 で `/pages/:id` ルートを撤去）。Issue #823 / #825 以降
- * 全ページは所属ノートを必ず 1 つ持つので non-null。
- *
- * `noteId` is required to build the `/notes/:noteId/:pageId` URL (Issue #889
- * Phase 3 retired `/pages/:id`). Non-null since every page belongs to exactly
- * one note (Issues #823 / #825).
- */
+/** 全ページは必ず 1 つのノートに属するため noteId は non-null(issue #823 / #825)。 */
 export interface PageCard {
   id: string;
   noteId: string;
@@ -26,17 +16,11 @@ export interface PageCard {
   sourceUrl?: string;
 }
 
-/**
- * Outgoing link with its 2-hop children
- */
 export interface OutgoingLinkWithChildren {
   source: PageCard; // The outgoing link page
   children: PageCard[]; // Pages linked from the source (2-hop)
 }
 
-/**
- * Data structure for linked pages
- */
 export interface LinkedPagesData {
   outgoingLinks: PageCard[]; // Pages linked from this page (without 2-hop)
   outgoingLinksWithChildren: OutgoingLinkWithChildren[]; // Outgoing links that have their own outgoing links
@@ -45,9 +29,6 @@ export interface LinkedPagesData {
   ghostLinks: string[]; // Non-existing link targets
 }
 
-/**
- * Input data for calculating linked pages (legacy, uses full Page objects)
- */
 export interface CalculateLinkedPagesInput {
   currentPage: Page;
   pageId: string;
@@ -55,9 +36,6 @@ export interface CalculateLinkedPagesInput {
   backlinkIds: string[];
 }
 
-/**
- * Input data for optimized linked pages calculation
- */
 export interface CalculateLinkedPagesOptimizedInput {
   currentPage: Page;
   pageId: string;
@@ -67,9 +45,6 @@ export interface CalculateLinkedPagesOptimizedInput {
   backlinkIds: string[];
 }
 
-/**
- * Convert Page to PageCard
- */
 export function pageToCard(page: Page): PageCard {
   return {
     id: page.id,
@@ -81,9 +56,6 @@ export function pageToCard(page: Page): PageCard {
   };
 }
 
-/**
- * Convert PageSummary to PageCard (without preview since no content)
- */
 export function summaryToCard(summary: PageSummary): PageCard {
   return {
     id: summary.id,
@@ -95,10 +67,6 @@ export function summaryToCard(summary: PageSummary): PageCard {
   };
 }
 
-/**
- * Pure function to calculate linked pages data
- * This is extracted for easier testing
- */
 export function calculateLinkedPages(input: CalculateLinkedPagesInput): LinkedPagesData {
   const { currentPage, pageId, allPages, backlinkIds } = input;
 
@@ -182,10 +150,6 @@ export function calculateLinkedPages(input: CalculateLinkedPagesInput): LinkedPa
   };
 }
 
-/**
- * Optimized function to calculate linked pages data
- * Uses summary for title matching and fetches content only for necessary pages
- */
 export function calculateLinkedPagesOptimized(
   input: CalculateLinkedPagesOptimizedInput,
 ): LinkedPagesData {
@@ -306,24 +270,6 @@ const emptyLinkedPagesData: LinkedPagesData = {
   ghostLinks: [],
 };
 
-/**
- * 公開リンク API レスポンスを `LinkedPagesData` に変換する。2-hop は提供
- * しないため `outgoingLinksWithChildren` / `twoHopLinks` は空配列で返す。
- *
- * 表示上限は `calculateLinkedPagesOptimized` と揃え、repo モード（IndexedDB
- * 経路）と UI 上のカード枚数が一致するようにする：outgoing / backlinks は
- * それぞれ 10 件、ghost は 5 件まで。サーバは既に 50 件で打ち切るが、
- * クライアント側でも明示的に slice する。
- *
- * Adapt the `/public-links` API payload to `LinkedPagesData`. The endpoint
- * does not surface 2-hop data, so `outgoingLinksWithChildren` and
- * `twoHopLinks` are returned as empty arrays.
- *
- * Display caps mirror `calculateLinkedPagesOptimized` so the repo-mode and
- * api-mode UIs render the same number of cards: outgoing / backlinks cap at
- * 10, ghosts at 5. The server already truncates at 50; the client repeats
- * the slice explicitly so the limit is documented at both layers.
- */
 function apiToLinkedPagesData(resp: PagePublicLinksResponse): LinkedPagesData {
   const toCard = (r: PagePublicLinkCard): PageCard => ({
     id: r.id,
@@ -342,42 +288,10 @@ function apiToLinkedPagesData(resp: PagePublicLinksResponse): LinkedPagesData {
   };
 }
 
-/**
- * `useLinkedPages` のオプション。`mode` でデータ取得経路を切り替える。
- *
- * - `"repo"` (既定): ログイン編集者向け。IndexedDB の `StorageAdapter`
- *   から read し、`currentPage.noteId` でクライアントサイドにスコープする。
- * - `"api"`: 公開ノートを閲覧するゲスト用。`GET /api/pages/:id/public-links`
- *   を呼び、サーバが返したノートスコープ済みデータを利用する。
- *
- * Options for `useLinkedPages`. `mode` selects the data source:
- *
- * - `"repo"` (default): for signed-in editors. Reads `StorageAdapter`
- *   (IndexedDB) and filters by `currentPage.noteId` client-side.
- * - `"api"`: for guests viewing public/unlisted notes. Calls
- *   `GET /api/pages/:id/public-links`; the server already enforces the
- *   note-scope filter and returns ready-to-render cards.
- */
 export interface UseLinkedPagesOptions {
   mode?: "repo" | "api";
 }
 
-/**
- * Hook to fetch linked pages data for a given page.
- *
- * OPTIMIZED (mode="repo"):
- * - Uses getPagesSummary() for title matching (no content, reduces Rows Read by ~95%)
- * - Only fetches content for outgoing link pages (needed for 2-hop calculation)
- * - Only fetches content for backlink pages (needed for preview)
- *
- * Note-scoped: link graph is restricted to pages within `currentPage.noteId`.
- * Cross-note WikiLink targets become ghost links; cross-note backlinks are
- * dropped.
- *
- * mode="api": calls `/public-links` so unauthenticated guests can render the
- * linked pages section. The server returns note-scoped cards and does not
- * include 2-hop data.
- */
 export function useLinkedPages(pageId: string, options?: UseLinkedPagesOptions) {
   const mode = options?.mode ?? "repo";
   const { getRepository, userId, isLoaded } = useRepository();

@@ -9,25 +9,19 @@ interface ProfileData {
 }
 
 interface UseProfileReturn {
-  /** バックエンド優先、IdP フォールバックの表示用名前 */
+  // バックエンド優先、IdP フォールバック。
   displayName: string;
-  /** バックエンド優先、IdP フォールバックのアバター URL */
+  // バックエンド優先、IdP フォールバック。
   avatarUrl: string;
-  /** バックエンドのプロフィール（編集用） */
   profile: ProfileData;
-  /** プロフィール読み込み中 */
   isLoading: boolean;
-  /** 保存中 */
   isSaving: boolean;
-  /** フォーム値を更新 */
   updateProfile: (updates: Partial<ProfileData>) => void;
-  /** バックエンドに保存 */
   save: () => Promise<boolean>;
 }
 
 const PROFILE_CACHE_KEY = "zedi-profile-cache";
 
-/** /api/users/me のレスポンス形状。サーバーは { user: { name, image, ... } } を返す。 */
 interface ApiMeResponse {
   user?: {
     name?: string | null;

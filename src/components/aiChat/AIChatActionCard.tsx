@@ -13,9 +13,6 @@ interface AIChatActionCardProps {
   onExecute: (action: ChatAction) => void;
 }
 
-/**
- *
- */
 export function AIChatActionCard({ action, onExecute }: AIChatActionCardProps) {
   switch (action.type) {
     case "create-page":

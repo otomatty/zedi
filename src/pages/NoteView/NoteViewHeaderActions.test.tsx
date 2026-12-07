@@ -1,21 +1,3 @@
-/**
- * NoteViewHeaderActions: ノート画面のヘッダー右上アクション。
- *
- * 共有モーダル廃止後は `/notes/:id/settings/*` へのエントリポイントとして
- * 機能する。Issue #675 の精神 (editor / viewer にもアクセス透明性を) を
- * 満たすため、ロール別に異なるアイコン / リンク先を提示する。
- *
- * テストの観点 / Coverage:
- *   - Owner: 歯車アイコン → `/notes/:id/settings`
- *   - Editor: 共有閲覧アイコン → `/notes/:id/settings/members` (read-only)
- *   - Viewer (canView=true): 共有閲覧アイコン → `/notes/:id/settings/visibility`
- *   - Guest / canView=false: 何もレンダリングしない
- *
- * Header-right actions on the note page. Renders a role-aware entry point
- * into `/notes/:id/settings/*`. Owners get a gear icon to general settings,
- * editors and viewers get a read-only "view share settings" icon landing on
- * the most relevant section for their role.
- */
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";

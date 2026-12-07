@@ -4,9 +4,6 @@ import { Home } from "lucide-react";
 import { Button } from "@zedi/ui";
 import { useTranslation } from "react-i18next";
 
-/**
- *
- */
 const NotFound = () => {
   const { t } = useTranslation();
   const location = useLocation();

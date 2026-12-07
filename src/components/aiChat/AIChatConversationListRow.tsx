@@ -20,32 +20,15 @@ import { useTranslation } from "react-i18next";
 import type { Conversation } from "@/types/aiChat";
 import { useDeleteAIConversation } from "@/hooks/aiChat/useDeleteAIConversation";
 
-/**
- * AI conversation row props (page-level list).
- * AI 会話行のプロパティ（ページ内一覧用）。
- */
 export interface AIChatConversationListRowProps {
-  /** Conversation row data. / 会話行データ */
   conversation: Conversation;
-  /** Whether this conversation is the active one in the chat panel. / チャットパネルで選択中か */
   isActive: boolean;
-  /** Called when the user opens this conversation (main click). / 行の主クリックで開く */
   onOpen: () => void;
-  /** Relative time label (e.g. “5 minutes ago”). / 相対時刻ラベル */
   dateLabel: string;
-  /** Display title (resolved untitled). / 表示タイトル */
   titleLabel: string;
-  /** When true, omit row border (e.g. landing list). / 行の枠線を付けない（ランディング等） */
   borderless?: boolean;
 }
 
-/**
- * One AI conversation row with overflow menu (delete) and an inline confirm dialog.
- * Used in the AI chat history page and landing list (the sidebar variant has been removed).
- *
- * 削除メニューと確認ダイアログを内蔵した AI 会話行。AI チャット履歴ページとランディング一覧で利用する
- * （旧サイドバー版は削除済み）。
- */
 export function AIChatConversationListRow({
   conversation,
   isActive,
@@ -67,11 +50,7 @@ export function AIChatConversationListRow({
   const confirmTitle = t("aiChat.history.deleteConfirmTitle", "Delete this conversation?");
   const confirmDescription = t("aiChat.history.deleteConfirmDescription", "This cannot be undone.");
 
-  /**
-   * Defer opening the confirm dialog via `queueMicrotask` so the Radix dropdown
-   * closes before the alert dialog opens (otherwise focus management collides).
-   * Radix のドロップダウンが閉じてから確認ダイアログを開くため queueMicrotask で遅延する。
-   */
+  /** Radix のドロップダウンが閉じてから確認ダイアログを開くため queueMicrotask で遅延する(フォーカス管理の衝突回避)。 */
   const scheduleOpenDeleteConfirm = () => {
     queueMicrotask(() => setConfirmOpen(true));
   };

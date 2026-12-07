@@ -9,13 +9,7 @@ export interface MermaidOptions {
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     mermaid: {
-      /**
-       * Insert a mermaid diagram
-       */
       insertMermaid: (code: string) => ReturnType;
-      /**
-       * Update mermaid diagram code
-       */
       updateMermaid: (code: string) => ReturnType;
     };
   }

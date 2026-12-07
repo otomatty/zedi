@@ -8,7 +8,6 @@ import {
 import { useCallback, useContext, useEffect, useState, useSyncExternalStore } from "hono/jsx/dom";
 import { QueryClientContext } from "./query";
 
-/** Options for `useInfiniteQuery` (cursor-paginated lists). */
 export interface UseInfiniteQueryOptions<TPage, TParam> {
   queryKey: QueryKey;
   initialPageParam: TParam;
@@ -16,10 +15,6 @@ export interface UseInfiniteQueryOptions<TPage, TParam> {
   getNextPageParam: (lastPage: TPage) => TParam | undefined;
 }
 
-/**
- * hono/jsx/dom binding for TanStack Query's infinite (cursor) queries.
- * TanStack Query の無限スクロール（カーソル）クエリを hono/jsx/dom から使うアダプタ。
- */
 export function useInfiniteQuery<TPage, TParam>(
   options: UseInfiniteQueryOptions<TPage, TParam>,
 ): InfiniteQueryObserverResult<InfiniteData<TPage, TParam>> {

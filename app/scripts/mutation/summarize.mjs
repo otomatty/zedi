@@ -1,21 +1,4 @@
 #!/usr/bin/env node
-/**
- * Build a compact Markdown summary from `reports/mutation/mutation.json` for AI review.
- * `mutation.html` は巨大なためチャットに含めない；本スクリプトの出力を `@` 添付する。
- *
- * Usage:
- *   node scripts/mutation/summarize.mjs
- *   node scripts/mutation/summarize.mjs path/to/mutation.json
- *   node scripts/mutation/summarize.mjs --stdout-only
- *
- * Flags:
- *   --stdout-only  Print Markdown to stdout only (no file write). Low token footprint for AI chat.
- *   --help, -h     Show usage.
- *
- * Environment:
- *   STRYKER_SUMMARY_MAX_SURVIVED — max survived mutants listed (default 80)
- *   STRYKER_SUMMARY_OUT — output path (default reports/mutation/mutation-summary.md)
- */
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { cwd } from "node:process";
@@ -25,7 +8,6 @@ import { fileURLToPath } from "node:url";
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 /**
- * Prefer repo-relative paths in shared reports (avoid leaking absolute local paths).
  * @param {string} target
  */
 function displayPath(target) {

@@ -1,15 +1,11 @@
 // 一般設定の型定義
 
-/** UI テーマ（システム追従またはライト/ダーク）。 / UI theme (system, light, or dark). */
 export type ThemeMode = "system" | "light" | "dark";
 
-/** エディタのプリセットまたはカスタム px。 / Editor font size preset or custom px. */
 export type EditorFontSize = "small" | "medium" | "large" | "custom";
 
-/** UI 表示言語。 / UI display language. */
 export type UILocale = "ja" | "en";
 
-/** 一般設定の永続化フィールド。 / Persisted general settings fields. */
 export interface GeneralSettings {
   theme: ThemeMode;
   editorFontSize: EditorFontSize;
@@ -18,27 +14,20 @@ export interface GeneralSettings {
   locale: UILocale;
 }
 
-/** 初回・リセット時の既定値。 / Defaults for first load and reset. */
 export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   theme: "system",
   editorFontSize: "medium",
   locale: "ja",
 };
 
-/**
- * テーマ選択の値。表示名は i18n `generalSettings.theme.*`。
- * / Theme options; labels come from i18n `generalSettings.theme.*`.
- */
+/** 表示名は i18n `generalSettings.theme.*`。 */
 export const THEME_OPTIONS: { value: ThemeMode }[] = [
   { value: "system" },
   { value: "light" },
   { value: "dark" },
 ];
 
-/**
- * フォントプリセットと px。表示名は i18n `generalSettings.fontSize.*`。
- * / Font presets; labels from i18n `generalSettings.fontSize.*`.
- */
+/** 表示名は i18n `generalSettings.fontSize.*`。 */
 export const FONT_SIZE_OPTIONS: { value: EditorFontSize; px: number | null }[] = [
   { value: "small", px: 14 },
   { value: "medium", px: 16 },
@@ -46,8 +35,5 @@ export const FONT_SIZE_OPTIONS: { value: EditorFontSize; px: number | null }[] =
   { value: "custom", px: null },
 ];
 
-/**
- * 言語の選択肢。表示名は i18n `generalSettings.locales.*`。
- * / Locale options; labels from i18n `generalSettings.locales.*`.
- */
+/** 表示名は i18n `generalSettings.locales.*`。 */
 export const LOCALE_OPTIONS: { value: UILocale }[] = [{ value: "ja" }, { value: "en" }];

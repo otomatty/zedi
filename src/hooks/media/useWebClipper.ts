@@ -1,7 +1,4 @@
-/**
- * Web Clipper フック - URLからWebページを取り込む
- * api を渡すとサーバー側で HTML 取得（CORS 回避）。未指定時は CORS プロキシにフォールバック。
- */
+// `api` 指定時はサーバー側で HTML を取得(CORS 回避)。未指定時は CORS プロキシにフォールバックする。
 import { useState, useCallback, useRef } from "react";
 import { clipWebPage, getClipErrorMessage, type ClippedContent } from "@/lib/webClipper";
 import { formatClippedContentAsTiptap } from "@/lib/htmlToTiptap";
@@ -10,25 +7,12 @@ import { getDefaultAISettings, loadAISettings } from "@/lib/aiSettings";
 import type { ApiClient } from "@/lib/api/apiClient";
 import type { AIProviderType, AISettings } from "@/types/ai";
 
-/**
- * Web Clipper のステータス。idle → fetching → extracting → completed | error の順に遷移する。
- * Web Clipper status. Transitions: idle → fetching → extracting → completed | error.
- */
 export type WebClipperStatus = "idle" | "fetching" | "extracting" | "completed" | "error";
 
-/**
- * useWebClipper フックのオプション。api 指定時はサーバー側で HTML 取得を優先する。
- * Options for useWebClipper hook. When api is provided, server-side HTML fetch is preferred.
- */
 export interface UseWebClipperOptions {
-  /** 指定時は POST /api/clip/fetch でサーバー側取得を優先（CORS 回避） */
   api?: ApiClient | null;
 }
 
-/**
- * useWebClipper フックの戻り値。status, clippedContent, clip, reset, getTiptapContent を提供する。
- * Return value of useWebClipper hook. Provides status, clippedContent, clip, reset, getTiptapContent.
- */
 export interface UseWebClipperReturn {
   status: WebClipperStatus;
   clippedContent: ClippedContent | null;
@@ -77,10 +61,6 @@ function resolveYouTubeClipOptions(aiSettings: AISettings | null): YouTubeClipOp
   };
 }
 
-/**
- * Web ページクリッピング用カスタムフック。URL から Web ページを取り込み Tiptap JSON に変換する。
- * Custom hook for web page clipping. Fetches a web page from a URL and converts it to Tiptap JSON.
- */
 export function useWebClipper(options: UseWebClipperOptions = {}): UseWebClipperReturn {
   const { api } = options;
   const clipIdRef = useRef(0);

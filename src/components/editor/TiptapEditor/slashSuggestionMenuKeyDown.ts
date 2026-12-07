@@ -1,27 +1,16 @@
-/**
- * Keyboard routing for {@link SlashSuggestionMenu}.
- * {@link SlashSuggestionMenu} のキーボード処理。
- */
-
 import type { Dispatch, SetStateAction } from "react";
 
-/** Snapshot for slash menu key handling. / スラッシュメニューキー処理用スナップショット */
 export interface SlashSuggestionMenuKeyState {
   itemsLength: number;
   selectedIndex: number;
 }
 
-/** Setters and actions for slash menu keys. / キー処理用の setter とアクション */
 export interface SlashSuggestionMenuKeyActions {
   setSelectedIndex: Dispatch<SetStateAction<number>>;
   selectItem: (index: number) => void;
   onClose: () => void;
 }
 
-/**
- * Handles a key event for the slash menu; returns true if the event was consumed.
- * スラッシュメニューのキーイベントを処理する。取り込んだら true。
- */
 export function handleSlashSuggestionMenuKeyDown(
   event: KeyboardEvent,
   state: SlashSuggestionMenuKeyState,

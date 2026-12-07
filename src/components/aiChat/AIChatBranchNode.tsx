@@ -11,10 +11,6 @@ import {
 import { useTranslation } from "react-i18next";
 import type { BranchNode } from "../../lib/messageTreeLayout";
 
-/**
- * Custom React Flow node for branch tree (user/assistant messages + context menu).
- * ブランチツリー用カスタムノード（ユーザー／アシスタント＋コンテキストメニュー）。
- */
 export function AIChatBranchNode({ data }: NodeProps<BranchNode>) {
   const { t } = useTranslation();
   const isUser = data.role === "user";

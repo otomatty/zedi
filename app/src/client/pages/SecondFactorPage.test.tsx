@@ -82,12 +82,6 @@ function mount(api: SecondFactorApi, webauthn = fakeWebAuthn(), signOutWorks = t
   return { container, onSessionChange, onSignOut, webauthn };
 }
 
-/**
- * Types into a field and submits its form. hono/jsx/dom reads `detail` from submit events a
- * script dispatched (it supports form actions), and happy-dom's submit is such an event, so the
- * test dispatches one that carries `detail`; the smoke test clicks the button in Chromium.
- * 入力して送信する。happy-dom の送信イベントは hono/jsx/dom が `detail` を読む種類なので、それを持たせる。
- */
 async function enter(container: HTMLElement, label: string, value: string, button: string) {
   const input = (await findByLabelText(container, label)) as HTMLInputElement;
   fireEvent.input(input, { target: { value } });
@@ -98,14 +92,12 @@ async function enter(container: HTMLElement, label: string, value: string, butto
   );
 }
 
-/** Clicks a button once it is enabled (a step that just finished re-enables it). */
 async function click(container: HTMLElement, name: string) {
   const button = (await findByRole(container, "button", { name })) as HTMLButtonElement;
   await waitFor(() => expect(button.disabled).toBe(false));
   fireEvent.click(button);
 }
 
-/** Ticks "the recovery codes are saved". */
 async function confirmSaved(container: HTMLElement) {
   const box = (await findByLabelText(container, "復旧用コードを保存しました")) as HTMLInputElement;
   fireEvent.click(box);

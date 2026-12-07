@@ -2,57 +2,20 @@ import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useWikiLinkExistsChecker } from "@/hooks/pages/usePageQueries";
 
-/**
- * `useBubbleMenuWikiLink` のオプション。バブルメニューから WikiLink への
- * 変換を行うエディタと、解決スコープ判定に使う現在のページ id を受け取る。
- *
- * Options for {@link useBubbleMenuWikiLink}. Provides the editor that will
- * receive the WikiLink conversion and the current page id used to scope
- * existence checks (and to exclude self-references).
- */
 export interface UseBubbleMenuWikiLinkOptions {
-  /**
-   * 操作対象のエディタ。`null` の間（初期化前など）は `convertToWikiLink` /
-   * `unsetWikiLink` は no-op、`isWikiLinkSelection` は `false` を返す。
-   *
-   * Target editor. While `null` (e.g. during initialization), the returned
-   * `convertToWikiLink` / `unsetWikiLink` are no-ops and
-   * `isWikiLinkSelection` is `false`.
-   */
+  /** `null` の間、`convertToWikiLink` / `unsetWikiLink` は no-op、`isWikiLinkSelection` は `false`。 */
   editor: Editor | null;
   pageId?: string;
 }
 
-/**
- * `useBubbleMenuWikiLink` の戻り値。バブルメニューが必要とする状態と
- * コマンドを公開契約として固定する（CodeRabbit レビュー指摘 / 戦略的
- * `any` 禁止に従い、戻り値の型を明示）。
- *
- * Return shape of {@link useBubbleMenuWikiLink}. Fixes the public contract
- * so downstream consumers stay stable as the payload evolves (per CodeRabbit
- * review and the project's "no inferred public types" rule).
- */
 export interface UseBubbleMenuWikiLinkResult {
-  /** True while the current selection sits inside a `wikiLink` mark. */
   isWikiLinkSelection: boolean;
-  /** Convert the current selection text into a `[[Title]]` WikiLink mark. */
   convertToWikiLink: () => Promise<void>;
-  /** Remove the `wikiLink` mark from the current selection. */
   unsetWikiLink: () => void;
-  /** True while {@link UseBubbleMenuWikiLinkResult.convertToWikiLink} is running. */
   isConverting: boolean;
 }
 
-/**
- * バブルメニューの「WikiLink に変換」操作を提供するフック。選択中テキストを
- * `[[Title]]` マークに変換し、解決済みのターゲットページがあれば `targetId`
- * 属性も埋める（issue #737）。
- *
- * Hook providing the bubble-menu "convert to WikiLink" action. Wraps the
- * selection in a `[[Title]]` mark and, when the title resolves to an
- * existing page, populates the `targetId` attribute (issue #737) so future
- * rename propagation can disambiguate same-title pages by id.
- */
+/** 解決済みページがあれば `targetId` も埋める。同名ページを id で区別するため（issue #737）。 */
 export function useBubbleMenuWikiLink({
   editor,
   pageId,

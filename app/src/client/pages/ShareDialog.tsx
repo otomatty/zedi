@@ -72,7 +72,6 @@ function RoleSelect({
   );
 }
 
-/** Manages a note's share settings and membership. / ノートの公開範囲とメンバーを管理する。 */
 export function ShareDialog({
   note,
   homeHref,

@@ -13,7 +13,7 @@ function accessSql(userId: "?1" | "u.value") {
 const singleUser = accessSql("?1");
 const batchUsers = accessSql("u.value");
 
-/** A user's access to a note, including the trigger-maintained page count. */
+/** `pageCount` はトリガーが保つ。 */
 export interface NoteAccess {
   noteId: string;
   title: string;
@@ -22,13 +22,8 @@ export interface NoteAccess {
   pageCount: number;
 }
 
-/** A page the user can open, with their role in its note. */
 export type PageAccess = PageCard & Pick<PageDetail, "noteId" | "role">;
 
-/**
- * Resolves the user's role in a note in one indexed query; null when they have no access.
- * ノートでの権限を 1 クエリで解決する。アクセス権がなければ null。
- */
 export function getNoteAccess(
   db: D1Database,
   userId: string,
@@ -46,10 +41,6 @@ export function getNoteAccess(
   );
 }
 
-/**
- * Resolves a page and the user's role in its note; null when they have no access.
- * ページと、そのノートでの権限を解決する。アクセス権がなければ null。
- */
 export async function getPageAccess(
   db: D1Database,
   userId: string,
@@ -69,10 +60,6 @@ export async function getPageAccess(
   return row ? toPageCard(row) : null;
 }
 
-/**
- * Resolves all eligible users' roles for the page in one query.
- * ページにアクセスできるユーザーの権限を 1 クエリでまとめて取得する。
- */
 export async function getPageRoles(
   db: D1Database,
   pageId: string,
@@ -91,5 +78,4 @@ export async function getPageRoles(
   return new Map(results.map(({ userId, role }) => [userId, role]));
 }
 
-/** Whether the role may create or edit pages. */
 export const canEdit = (role: NoteRole): boolean => role === "owner" || role === "editor";

@@ -1,10 +1,3 @@
-/**
- * App shell: header, main content (no left sidebar), mobile bottom nav,
- * and layout CSS variables.
- *
- * 共通レイアウト: ヘッダー・メイン（左サイドバーなし）・モバイルボトムナビ、
- * および CSS 変数。
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { AppLayout } from "./AppLayout";
@@ -91,17 +84,7 @@ describe("AppLayout", () => {
     expect(style).toMatch(/--app-bottom-nav-height:\s*4\.5rem/);
   });
 
-  /**
-   * Regression: on mobile, the bottom-nav + safe-area padding must live on
-   * `<main>` (the scroll container), not on an intermediate wrapper. Putting
-   * it on the wrapper clips the scroll region at the top edge of the
-   * translucent BottomNav, which defeats its `backdrop-blur`.
-   *
-   * 回帰防止: モバイルでは BottomNav + safe-area 分の padding-bottom を
-   * スクロールコンテナである `<main>` 自身に持たせる。ラッパー側に置くと
-   * スクロール領域が BottomNav 上端で切り詰められ、`backdrop-blur` が機能
-   * しなくなる。
-   */
+  /** 回帰防止: モバイルの BottomNav + safe-area 分の padding は、スクロールコンテナである `<main>` 自身に持たせる。ラッパー側に置くと BottomNav 上端でスクロール領域が切れ、`backdrop-blur` が効かなくなる。 */
   it("puts bottom-nav + safe-area padding on <main> (scroll container), not on its wrapper, on mobile", () => {
     vi.mocked(useIsMobile).mockReturnValue(true);
     render(

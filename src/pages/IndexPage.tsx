@@ -1,16 +1,3 @@
-/**
- * `/index` — Wiki Index viewer page (P4, otomatty/zedi#598).
- *
- * Displays the user's auto-generated `__index__` special page as a
- * read-only category table-of-contents. The mount path only reads the
- * current state (GET), so merely viewing the page does not pollute
- * `activity_log`; the explicit "Rebuild" button triggers POST, which
- * writes the page and records an `index_build` activity entry.
- *
- * ユーザーの `__index__` 特殊ページ（自動生成のカテゴリ目次）を閲覧する
- * 読み取り専用ページ。初回マウント時は GET のみを呼び、activity_log を
- * 汚染しない。手動再構築ボタン押下でのみ POST を発行する。
- */
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, RefreshCw } from "lucide-react";
@@ -21,17 +8,10 @@ import Container from "@/components/layout/Container";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { getActiveLocale } from "@/lib/dateUtils";
 
-/**
- * Read-only response from GET /api/activity/index.
- * GET /api/activity/index のレスポンス。
- */
 interface IndexFetchResponse {
   pageId: string | null;
   /**
-   * Owning note id of the `__index__` page. Issue #889 Phase 3 で `/pages/:id`
-   * を撤去したため、リンク先 `/notes/:noteId/:pageId` を組み立てる用に追加。
-   * Owning note id added so the client can build `/notes/:noteId/:pageId`
-   * after Issue #889 Phase 3 retired `/pages/:id`.
+   * `/notes/:noteId/:pageId` のリンクを組み立てるために必要(#889 Phase 3 で `/pages/:id` を撤去)。
    */
   noteId: string | null;
   lastBuiltAt: string | null;
@@ -39,17 +19,8 @@ interface IndexFetchResponse {
   categories: Array<{ label: string; count: number }>;
 }
 
-/**
- * Rebuild response from POST /api/activity/index/rebuild.
- * POST /api/activity/index/rebuild のレスポンス。
- */
 interface IndexRebuildResponse {
   pageId: string;
-  /**
-   * `__index__` ページの所属ノート ID。`IndexFetchResponse.noteId` と同じ目的。
-   * Owning note id of the `__index__` page — same role as
-   * `IndexFetchResponse.noteId`.
-   */
   noteId: string;
   created: boolean;
   totalPages: number;
@@ -57,21 +28,14 @@ interface IndexRebuildResponse {
   generatedAt: string;
 }
 
-/**
- * Normalized view model that unifies GET and POST responses for rendering.
- * GET / POST 双方を同じ UI で扱うための正規化ビューモデル。
- */
 interface IndexViewModel {
   pageId: string | null;
-  /**
-   * `__index__` ページの所属ノート ID。`IndexFetchResponse.noteId` と同じ。
-   * Owning note id of the `__index__` page — same as
-   * `IndexFetchResponse.noteId`.
-   */
   noteId: string | null;
   totalPages: number;
   categories: Array<{ label: string; count: number }>;
-  /** ISO-8601 — `lastBuiltAt` from GET or `generatedAt` from POST. / 表示用時刻。 */
+  /**
+   * ISO-8601。GET なら `lastBuiltAt`、POST なら `generatedAt`。
+   */
   timestamp: string | null;
 }
 
@@ -80,8 +44,7 @@ function getApiBaseUrl(): string {
 }
 
 /**
- * GET /api/activity/index — read-only fetch. No DB write, no activity entry.
- * 読み取り専用の取得 API 呼び出し。
+ * 読み取り専用。DB 書き込みもアクティビティ記録もしない。
  */
 async function fetchIndex(): Promise<IndexFetchResponse> {
   const res = await fetch(`${getApiBaseUrl()}/api/activity/index`, {
@@ -94,8 +57,7 @@ async function fetchIndex(): Promise<IndexFetchResponse> {
 }
 
 /**
- * POST /api/activity/index/rebuild — triggers a rebuild and writes activity.
- * `__index__` ページを再構築する API 呼び出し。
+ * 再構築し、アクティビティを記録する。
  */
 async function rebuildIndex(): Promise<IndexRebuildResponse> {
   const res = await fetch(`${getApiBaseUrl()}/api/activity/index/rebuild`, {
@@ -109,12 +71,6 @@ async function rebuildIndex(): Promise<IndexRebuildResponse> {
   return res.json() as Promise<IndexRebuildResponse>;
 }
 
-/**
- * Index viewer. Initial mount hits GET for a read-only summary; the Rebuild
- * button hits POST to write the `__index__` page and log an activity entry.
- *
- * インデックス閲覧ページ。マウント時は GET、再構築ボタン押下で POST。
- */
 const IndexPage: React.FC = (): React.JSX.Element => {
   const { toast } = useToast();
   const { t } = useTranslation();

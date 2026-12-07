@@ -1,10 +1,8 @@
 import { ChatAction } from "@/types/aiChat";
 
-/** アクションブロック検出用正規表現（複数行・空白のゆらぎに対応） */
 const ACTION_BLOCK_REGEX =
   /<!--\s*zedi-action:(\w[\w-]*)\s*-->\s*([\s\S]*?)\s*<!--\s*\/zedi-action\s*-->/g;
 
-/** AI応答テキストからアクションカードを抽出 */
 export function parseActions(content: string): ChatAction[] {
   const actions: ChatAction[] = [];
   let match;
@@ -23,7 +21,6 @@ export function parseActions(content: string): ChatAction[] {
   return actions;
 }
 
-/** アクションカードのコンテンツを除いた表示用テキスト */
 export function getDisplayContent(content: string): string {
   return content
     .replace(/<!--\s*zedi-action:[\w-]+\s*-->[\s\S]*?<!--\s*\/zedi-action\s*-->/g, "")

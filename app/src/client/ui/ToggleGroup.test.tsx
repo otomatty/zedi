@@ -9,7 +9,6 @@ const options = [
   { value: "list", label: "リスト", icon: "list" },
 ] as const;
 
-/** Accessible options and controlled value transitions. / 選択肢の名前と制御された値の遷移。 */
 describe("ToggleGroup", () => {
   it("changes only when a different option is pressed", async () => {
     const container = document.createElement("div");

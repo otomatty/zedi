@@ -3,27 +3,14 @@ import { Menu } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, cn } from "@zedi/ui";
 
-/** 入力バーと FAB の高さを揃えるための共有値。 / Shared height aligned with the Wiki Link input bar. */
 export const PAGE_ACTION_HUB_FAB_SIZE_CLASS = "h-12 w-12";
 
 interface PageActionHubFabProps {
-  /** クリック時に `PageActionHub.open()` を叩くためのハンドラ。 / Opens the hub. */
   onOpen: () => void;
-  /** 編集権限がなければ FAB 自体を出さない。 / Hides the FAB when the page is read-only. */
   canEdit: boolean;
-  /** 未サインインでは出さない。 / Hides the FAB when signed out. */
   isSignedIn: boolean;
 }
 
-/**
- * ノートページ編集画面専用の単一ボタン FAB。クリックで `PageActionHub` を開く。
- * 既存 `FloatingActionButton`（ノート一覧でメニュー型として使用）とは独立した
- * コンポーネントで、Phase 1 では新規ページ作成や WebClipper の起動は担わない。
- *
- * Single-button FAB used on the note page editor screen. Clicking it opens
- * the `PageActionHub`. Independent from the existing menu-style
- * `FloatingActionButton` used on the note-list screen.
- */
 export const PageActionHubFab: React.FC<PageActionHubFabProps> = ({
   onOpen,
   canEdit,

@@ -142,7 +142,6 @@ describe("mermaidGenerator", () => {
       mockedLoad.mockResolvedValue(settings({ apiMode: "api_server" }));
     });
 
-    /** callAIService が指定コードで onComplete を呼ぶようにする。 */
     function respondWith(code: string) {
       mockedCall.mockImplementation(async (_settings, _req, handlers) => {
         handlers.onComplete?.({ content: code } as never);

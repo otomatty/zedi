@@ -33,14 +33,6 @@ interface UseImageUploadReturn {
   clearError: () => void;
 }
 
-/**
- * 画像アップロードを管理するカスタムフック。
- * 設定済みストレージプロバイダーへの単一/複数アップロード、進捗・エラー状態、
- * AbortSignal によるキャンセルをまとめて扱う。
- *
- * Custom hook that wraps single/batch image uploads to the configured storage
- * provider and exposes progress, error and cancellation handling.
- */
 export function useImageUpload(): UseImageUploadReturn {
   const { settings, isLoading } = useStorageSettings();
   const { getToken } = useAuth();
@@ -52,13 +44,7 @@ export function useImageUpload(): UseImageUploadReturn {
 
   const isConfigured = !isLoading && isStorageConfiguredForUpload(settings);
 
-  /**
-   * 単一の画像をアップロードする。
-   * Uploads a single image. JPEG/PNG は WebP に変換してからアップロードする。
-   *
-   * @param file - 対象ファイル / Image file
-   * @param options.signal - 呼び出し側で中断するための AbortSignal / AbortSignal
-   */
+  // JPEG/PNG は WebP に変換してからアップロードする。
   const uploadImage = useCallback(
     async (file: File, options: ImageUploadOptions = {}): Promise<string> => {
       const { signal } = options;
@@ -143,12 +129,6 @@ export function useImageUpload(): UseImageUploadReturn {
     [settings, getToken],
   );
 
-  /**
-   * 複数の画像を並列でアップロードする。
-   * Uploads multiple images in parallel via {@link uploadImage}.
-   *
-   * @param files - 入力ファイル群（image/* 以外は事前に除外する） / Input files (non-image entries are dropped)
-   */
   const uploadImages = useCallback(
     async (files: File[]): Promise<string[]> => {
       const imageFiles = files.filter((file) => file.type.startsWith("image/"));
@@ -183,10 +163,6 @@ export function useImageUpload(): UseImageUploadReturn {
     [uploadImage],
   );
 
-  /**
-   * 直近のエラー状態をクリアする。
-   * Clears the latest error state so subsequent uploads start clean.
-   */
   const clearError = useCallback(() => {
     setState((prev) => ({ ...prev, error: null }));
   }, []);

@@ -1,7 +1,3 @@
-/**
- * SnapshotPreview コンポーネントのテスト
- * Tests for the SnapshotPreview component
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import * as Y from "yjs";
@@ -26,10 +22,6 @@ vi.mock("@/lib/ydoc/yDocToTiptapJson", () => ({
   yXmlFragmentToTiptapJson: () => ({ type: "doc", content: [{ type: "paragraph" }] }),
 }));
 
-/**
- * 有効な Y.Doc state の base64 文字列を生成する
- * Generate a valid Y.Doc state as base64 string
- */
 function createValidYdocBase64(): string {
   const doc = new Y.Doc();
   doc.transact(() => {

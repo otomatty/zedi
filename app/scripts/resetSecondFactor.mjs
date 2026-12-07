@@ -1,15 +1,5 @@
 #!/usr/bin/env node
-/**
- * Clears the second factor of a user who lost every method, after the admin has checked who
- * they are (docs/secondFactorRecovery.md). Shows the account, asks for the address again, runs
- * the deletes as one file (D1 rolls the whole file back if it fails) and shows the account again.
- * すべての確認方法を失った人の 2 段階目を消す。本人の確認は先に済ませる（docs/secondFactorRecovery.ja.md）。
- *
- *   node scripts/resetSecondFactor.mjs --email user@example.com --remote --env production
- *   node scripts/resetSecondFactor.mjs --email user@example.com --local [--persist-to DIR]
- *
- * `--dry-run` only shows the account and the SQL that would run.
- */
+// 本人確認は先に済ませてから使う(docs/secondFactorRecovery.ja.md)。削除は 1 ファイルで実行し、失敗すれば D1 が全体を戻す。`--dry-run` は表示だけ。
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,7 +17,6 @@ const USAGE = `Usage:
   node scripts/resetSecondFactor.mjs --email <address> --remote [--env production] [--dry-run]
   node scripts/resetSecondFactor.mjs --email <address> --local [--persist-to <dir>] [--dry-run]`;
 
-/** Stops with a usage error. */
 function fail(message) {
   console.error(`${message}\n\n${USAGE}`);
   process.exit(2);
@@ -60,7 +49,6 @@ const target = [
   ...(values["persist-to"] ? ["--persist-to", values["persist-to"]] : []),
 ];
 
-/** Runs `wrangler d1 execute DB` against the chosen database. */
 const d1 = (args, stdio) =>
   execFileSync("bunx", ["wrangler", "d1", "execute", "DB", ...target, ...args], {
     cwd: root,
@@ -68,14 +56,12 @@ const d1 = (args, stdio) =>
     stdio,
   });
 
-/** The account's row from `inspectSql`, or null when no user has the address. */
 function inspect() {
   const out = d1(["--json", "--command", inspectSql(email)], ["ignore", "pipe", "inherit"]);
   const [result] = JSON.parse(out);
   return result?.results?.[0] ?? null;
 }
 
-/** One line per fact about the account. */
 const describe = (row) =>
   [
     `  user id:             ${row.id}`,

@@ -1,15 +1,3 @@
-/**
- * `useNotePageEvents` / `applyNoteEventToCache` のユニットテスト (Issue #860 Phase 4)。
- *
- * Unit tests for the note SSE event cache patcher (Issue #860 Phase 4).
- * Drives `applyNoteEventToCache` directly against a real `QueryClient` so the
- * `setQueriesData` patch logic is verified against `useInfiniteNotePages`'s
- * actual query key contract (`noteKeys.pagesWindowByNoteId`).
- *
- * @see ./useNotePageEvents.ts
- * @see ./useNoteQueries.ts
- * @see https://github.com/otomatty/zedi/issues/860
- */
 import { describe, it, expect } from "vitest";
 import { QueryClient, type InfiniteData } from "@tanstack/react-query";
 import type { NotePageWindowItem, NotePageWindowResponse } from "@/lib/api/types";
@@ -40,10 +28,6 @@ function makeItem(id: string, overrides: Partial<NotePageWindowItem> = {}): Note
   };
 }
 
-/**
- * 1 window のみのキャッシュをセットアップしてクエリクライアントを返す。
- * Seed a single-window infinite cache for `noteId` and return the client.
- */
 function seedCache(items: NotePageWindowItem[]): QueryClient {
   const client = new QueryClient();
   const data: InfiniteData<NotePageWindowResponse, string | null> = {
@@ -287,18 +271,6 @@ describe("applyNoteEventToCache", () => {
 
 // ── title-index patching (Issue #860 Phase 6) ────────────────────────────────
 
-/**
- * ノート配下の title-index キャッシュ（{@link noteKeys.titleIndex}) を
- * 1 エントリだけ種付けし、SSE event がそのキャッシュへ適切に反映される
- * ことを検証する補助。Phase 6 で `useNoteTitleIndex` が wiki link / AI chat
- * scope の hot path になったため、SSE 経路も title-index cache を patch する
- * 必要がある。
- *
- * Helper that seeds one title-index entry for the note and lets each SSE
- * event verify the title-index cache is patched correctly. Phase 6 made
- * `useNoteTitleIndex` the hot path for wiki-link resolution and AI-chat
- * scope, so the SSE handler must mirror its mutations into that cache.
- */
 function seedTitleIndex(client: QueryClient, items: NotePageTitle[]): void {
   client.setQueryData<NotePageTitle[]>(noteKeys.titleIndex(NOTE_ID, USER_ID, USER_EMAIL), items);
 }

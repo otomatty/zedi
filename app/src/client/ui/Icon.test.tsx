@@ -3,7 +3,6 @@ import { render } from "hono/jsx/dom";
 import { describe, expect, it } from "vitest";
 import { BrandMark, Icon, type IconName } from "./Icon";
 
-/** SVG drawing and accessibility contract. / SVG の描画とアクセシビリティの契約。 */
 describe("Icon and BrandMark", () => {
   it.each([
     ["search", "circle", 1],

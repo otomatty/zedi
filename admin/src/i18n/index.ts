@@ -47,14 +47,7 @@ const en = {
   errors: enErrors,
 };
 
-/**
- * 管理画面用 i18n インスタンス。
- * 本体アプリと同じ localStorage キー（`zedi-i18next-lng`）を共有して、
- * 言語設定が両画面間で一貫するようにする。
- *
- * Admin i18n instance. Shares the same localStorage key as the main app
- * (`zedi-i18next-lng`) so language preference stays consistent across surfaces.
- */
+/** 本体アプリと同じ localStorage キー（`zedi-i18next-lng`）を共有し、言語設定を揃える。 */
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)

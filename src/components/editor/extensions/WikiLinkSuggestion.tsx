@@ -2,22 +2,12 @@ import { forwardRef, useEffect, useImperativeHandle, useState, useCallback, useM
 import { cn } from "@zedi/ui";
 import { FileText, Plus } from "lucide-react";
 
-/**
- * WikiLink サジェストに表示する 1 アイテム。`exists=true` は既存ページ、
- * `exists=false` は「このタイトルで新規作成」オプションを示す。
- * One item rendered in the WikiLink suggestion dropdown; `exists=false` marks
- * the "create new" option.
- */
 export interface SuggestionItem {
   id: string;
   title: string;
   exists: boolean;
 }
 
-/**
- * `WikiLinkSuggestion` が候補リストの組み立てに使う最小ページ情報。
- * Minimal page shape consumed by `WikiLinkSuggestion`.
- */
 export interface WikiLinkSuggestionPage {
   id: string;
   title: string;
@@ -25,76 +15,23 @@ export interface WikiLinkSuggestionPage {
 }
 
 /**
- * `WikiLinkSuggestion` の props。本コンポーネントは
- *
- * - 本文中の `[[` サジェスト（`WikiLinkSuggestionLayer`、絶対配置）
- * - FAB 横のリンク入力バー（#924 §2、固定配置）
- *
- * の両方で再利用するため、マウント位置（fixed / absolute）や
- * Editor / ProseMirror の range などの呼び出し元コンテキストには一切
- * 依存しない。確定処理（範囲置換 / リンク挿入 / 入力バークリア）は
- * すべて `onSelect` の呼び出し側に委ねる。
- *
- * Props for `WikiLinkSuggestion`. Kept deliberately free of editor /
- * range / positioning concerns so the same component can back both the
- * in-body `[[` suggestion (absolutely positioned over the editor) and
- * the FAB-adjacent input bar (#924 §2, fixed near the keyboard). The
- * host owns mounting + post-select side effects (range replacement,
- * link insertion, clearing the input bar). See issue #925.
+ * 入力バー（#924 §2）と本文中 `[[` の両方で再利用するため、editor / range / 配置に依存させない。
+ * 確定後の処理は `onSelect` の呼び出し側が持つ。
  */
 export interface WikiLinkSuggestionProps {
-  /**
-   * 現在の入力クエリ。`[[` サジェストの場合は `[[` の後ろのテキスト、入力バー
-   * の場合は入力欄の値をそのまま渡す。
-   * Current input query — the text after `[[` for the in-body popup, or
-   * the input bar value verbatim.
-   */
   query: string;
-  /**
-   * 候補行 / 「新規作成」行が確定したときに呼ばれる。`item.exists` で既存
-   * ページか新規作成かを判別する。
-   * Invoked when an existing or create-new row is confirmed; `item.exists`
-   * distinguishes the two branches.
-   */
   onSelect: (item: SuggestionItem) => void;
-  /**
-   * Escape などでサジェストを閉じたいときに呼ばれる。クローズ後の挙動は
-   * 呼び出し側に任せる（プラグイン状態のリセット、入力バーのフォーカス制御等）。
-   * Fired when the popup should close. Host decides what closing means
-   * (plugin meta reset for the editor host; input-bar blur for the bar).
-   */
   onClose: () => void;
-  /**
-   * サジェスト候補として渡されるページ一覧。呼び出し側で WikiLink のスコープ
-   * （個人ページ / 同じノート内のページ）に合わせて絞り込んで渡す。
-   * Issue #713 Phase 4。
-   *
-   * Candidate pages supplied by the caller. The caller is responsible for
-   * scoping (personal-only vs. same-note) so this component can stay a pure
-   * presentation layer. See issue #713 Phase 4.
-   */
+  /** 呼び出し側で WikiLink のスコープ（個人ページ / 同じノート内）に絞って渡す（Issue #713 Phase 4）。 */
   pages: WikiLinkSuggestionPage[];
 }
 
-/**
- * `onKeyDown` が `true` を返すと呼び出し元は既定のキーハンドラを抑止する。
- * Imperative handle exposing `onKeyDown`; returning `true` tells the caller
- * to suppress the default key handling.
- */
+/** `onKeyDown` が `true` を返すと呼び出し元は既定のキー処理を抑止する。 */
 export interface WikiLinkSuggestionHandle {
   onKeyDown: (event: KeyboardEvent) => boolean;
 }
 
-/**
- * WikiLink サジェストポップアップ。`pages` で受け取った候補のうちクエリに
- * マッチするものを最大 5 件表示し、完全一致が無ければ「新規作成」項目も出す。
- * Issue #713 Phase 4（スコープは呼び出し側で事前に絞る）。
- *
- * WikiLink suggestion popup. Renders up to five candidates matching the
- * query and, when there is no exact match, a "create new" option. Scope
- * filtering (personal vs. same-note) is expected to happen in the caller
- * before pages are passed in (see issue #713 Phase 4).
- */
+/** 最大 5 件。完全一致が無ければ「新規作成」項目も出す。 */
 export const WikiLinkSuggestion = forwardRef<WikiLinkSuggestionHandle, WikiLinkSuggestionProps>(
   ({ query, onSelect, onClose, pages }, ref) => {
     const [selectedIndex, setSelectedIndex] = useState(0);

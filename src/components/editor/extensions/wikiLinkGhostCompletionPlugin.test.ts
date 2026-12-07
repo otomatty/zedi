@@ -1,21 +1,3 @@
-/**
- * Tests for the inline ghost completion ProseMirror plugin (issue #930,
- * parent #924 §4).
- * インラインゴースト補完用 ProseMirror プラグインのテスト（issue #930、
- * 親 #924 §4）。
- *
- * Same TDD-friendly approach as `tagSuggestionPlugin.test.ts`: build a minimal
- * ProseMirror schema (paragraph / heading / blockquote / list / table cell /
- * code block, plus `code` and `wikiLink` marks) and feed transactions directly
- * so we can pin trigger / dismissal behaviour without spinning up a real
- * Tiptap editor. Confirmation logic is exercised via `buildConfirmTransaction`
- * which is a pure function over `EditorState`.
- *
- * `tagSuggestionPlugin.test.ts` と同じく最小スキーマと直接 transaction 適用
- * でプラグインの挙動を固定する。確定パスは pure な
- * `buildConfirmTransaction` で検証する（view 構築不要）。
- */
-
 import type { Plugin } from "@tiptap/pm/state";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { Schema } from "@tiptap/pm/model";
@@ -33,10 +15,6 @@ import { WikiLinkSuggestionPlugin, wikiLinkSuggestionPluginKey } from "./wikiLin
 import { TagSuggestionPlugin, tagSuggestionPluginKey } from "./tagSuggestionPlugin";
 import { SlashSuggestionPlugin, slashSuggestionPluginKey } from "./slashSuggestionPlugin";
 
-/**
- * Minimal schema covering every node / mark the plugin needs to reason about.
- * 本プラグインが判定する全ノード / マークを最小スキーマで再現。
- */
 const schema = new Schema({
   nodes: {
     doc: { content: "block+" },
@@ -117,13 +95,6 @@ const schema = new Schema({
   },
 });
 
-/**
- * Pulls the bare ProseMirror plugin out of the Tiptap extension wrapper so we
- * can install it on a hand-built `EditorState`. Same pattern as
- * `tagSuggestionPlugin.test.ts`.
- *
- * Tiptap 拡張ラッパーから素の ProseMirror プラグインを取り出す。
- */
 function getPlugin(options: WikiLinkGhostCompletionOptions): Plugin {
   const extension = WikiLinkGhostCompletionPlugin.configure(options);
   const addPlugins = extension.config.addProseMirrorPlugins;
@@ -146,10 +117,6 @@ function buildPlugin(opts: BuildOpts = {}): Plugin {
   });
 }
 
-/**
- * Place caret at end of inline content in the given block.
- * 指定ブロックのインライン末尾にキャレットを置く。
- */
 function caretAtEnd(state: EditorState, text: string): EditorState {
   const tr = state.tr.setSelection(TextSelection.create(state.doc, 1 + text.length));
   return state.apply(tr);

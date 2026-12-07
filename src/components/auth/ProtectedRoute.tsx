@@ -7,25 +7,6 @@ interface ProtectedRouteProps {
   fallback?: ReactNode;
 }
 
-/**
- * A wrapper component that protects routes requiring authentication.
- * Redirects to the sign-in page if the user is not signed in.
- *
- * 未ログイン時は元のパス + クエリ + ハッシュを `returnTo` として `/sign-in` に
- * 渡すことで、サインイン → OAuth コールバック経由で同じ URL に復帰できるように
- * する。`returnTo` は
- * `AuthCallback` 側の `getSafeReturnTarget` で `ALLOWED_RETURN_PATHS` と
- * 突き合わせるため、許可リストに含まれないパスは自動的に既定ランディングへ
- * フォールバックされる。
- *
- * On guest access, the original `pathname + search + hash` is forwarded as a
- * `returnTo` query parameter to `/sign-in`, so the post-auth callback can
- * resume the same URL. `AuthCallback` validates `returnTo` against
- * `ALLOWED_RETURN_PATHS` so any unrecognized path falls back to the default
- * landing.
- *
- * Note: E2E test mode is handled at the useAuth hook level via VITE_E2E_TEST.
- */
 export function ProtectedRoute({ children, fallback }: ProtectedRouteProps) {
   const { isSignedIn, isLoaded } = useAuth();
   const location = useLocation();
@@ -56,22 +37,13 @@ export function ProtectedRoute({ children, fallback }: ProtectedRouteProps) {
   return <>{children}</>;
 }
 
-/**
- * A wrapper component that shows different content based on auth state.
- */
 interface AuthGateProps {
   signedIn: ReactNode;
   signedOut: ReactNode;
   loading?: ReactNode;
 }
 
-/**
- *
- */
 export function AuthGate({ signedIn, signedOut, loading }: AuthGateProps) {
-  /**
-   *
-   */
   const { isSignedIn, isLoaded } = useAuth();
 
   if (!isLoaded) {

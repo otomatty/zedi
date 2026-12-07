@@ -6,7 +6,6 @@ type TextFieldProps = JSX.IntrinsicElements["input"] & {
   hideLabel?: boolean;
 };
 
-/** Pairs a native input with an optionally visually hidden label. / 入力欄に、視覚的に隠せるラベルを関連付ける。 */
 export function TextField({
   id,
   label,

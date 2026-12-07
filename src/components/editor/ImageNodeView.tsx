@@ -128,16 +128,12 @@ function ImageNodeToolbar({
   );
 }
 
-/**
- *
- */
-export /**
- *
- */
-const ImageNodeView: React.FC<NodeViewProps> = ({ node, selected, extension, deleteNode }) => {
-  /**
-   *
-   */
+export const ImageNodeView: React.FC<NodeViewProps> = ({
+  node,
+  selected,
+  extension,
+  deleteNode,
+}) => {
   const { src, alt, title, storageProviderId } = node.attrs as {
     src?: string;
     alt?: string;
@@ -145,57 +141,24 @@ const ImageNodeView: React.FC<NodeViewProps> = ({ node, selected, extension, del
     storageProviderId?: string | null;
   };
 
-  /**
-   *
-   */
   const options = extension.options as StorageImageOptions;
-  /**
-   *
-   */
   const providerLabel = options.getProviderLabel?.(storageProviderId) || "不明";
-  /**
-   *
-   */
   const canDeleteFromStorage = options.canDeleteFromStorage?.(storageProviderId);
 
-  /**
-   *
-   */
   const [hasLoadError, setHasLoadError] = useState(false);
-  /**
-   *
-   */
   const [reloadKey, setReloadKey] = useState(0);
-  /**
-   *
-   */
   const [isDeleting, setIsDeleting] = useState(false);
-  /**
-   *
-   */
   const [confirmOpen, setConfirmOpen] = useState(false);
-  /** For /api/media/ URLs: resolved blob URL so img works after reload (auth required) */
   const [authenticatedSrc, setAuthenticatedSrc] = useState<string | null>(null);
-  /**
-   *
-   */
+  // /api/media/ の URL は認証が必要なため、取得した blob URL で表示する。
   const blobUrlRef = useRef<string | null>(null);
 
-  /**
-   *
-   */
   const isAuthRequiredUrl =
     src != null && (src.includes("/api/media/") || src.includes("/api/thumbnail/serve/"));
-  /**
-   *
-   */
   const getAuthenticatedImageUrl = options.getAuthenticatedImageUrl;
 
   useEffect(() => {
     if (!isAuthRequiredUrl || !getAuthenticatedImageUrl || !src) return;
-    /**
-     *
-     */
     let cancelled = false;
     getAuthenticatedImageUrl(src).then((blobUrl) => {
       if (cancelled) return;
@@ -215,17 +178,11 @@ const ImageNodeView: React.FC<NodeViewProps> = ({ node, selected, extension, del
     };
   }, [src, isAuthRequiredUrl, getAuthenticatedImageUrl, reloadKey]);
 
-  /**
-   *
-   */
   const handleCopyUrl = () => {
     if (!src) return;
     options.onCopyUrl?.(src);
   };
 
-  /**
-   *
-   */
   const handleOpenUrl = () => {
     if (!src) return;
     if (options.onOpenUrl) {
@@ -235,25 +192,16 @@ const ImageNodeView: React.FC<NodeViewProps> = ({ node, selected, extension, del
     window.open(src, "_blank", "noopener,noreferrer");
   };
 
-  /**
-   *
-   */
   const handleReload = () => {
     setHasLoadError(false);
     setAuthenticatedSrc(null);
     setReloadKey((prev) => prev + 1);
   };
 
-  /**
-   *
-   */
   const handleDeleteFromNote = () => {
     deleteNode();
   };
 
-  /**
-   *
-   */
   const handleDeleteFromStorage = async () => {
     if (!src || !options.onDeleteFromStorage) return;
     setIsDeleting(true);

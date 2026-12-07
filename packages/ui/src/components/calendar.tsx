@@ -5,23 +5,10 @@ import { DayPicker } from "react-day-picker";
 import { cn } from "../lib/utils";
 import { buttonVariants } from "./button";
 
-/**
- * Props for the {@link Calendar} component.
- *
- * Re-exports {@link DayPicker} props from react-day-picker.
- *
- * react-day-picker v10 のクラス名キーに揃えた {@link Calendar} のプロパティ。
- */
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
 /**
- * Themed wrapper around react-day-picker `DayPicker`.
- *
- * Uses the v10 `classNames` keys (e.g. `month_caption`, `button_previous`,
- * `day_button`, `selected`, `today`). When upgrading react-day-picker, check
- * `UI` / `SelectionState` / `DayFlag` enums in the package types.
- *
- * react-day-picker v10 の `classNames` API に合わせたテーマ付きラッパー。
+ * react-day-picker v10 の `classNames` キーに合わせている。更新時は UI / SelectionState / DayFlag の enum を確認する。
  */
 function Calendar({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) {
   return (

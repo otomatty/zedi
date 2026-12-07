@@ -1,67 +1,48 @@
 import { getTableName, is, SQL } from "drizzle-orm";
 import { getTableConfig, SQLiteSyncDialect, type SQLiteTable } from "drizzle-orm/sqlite-core";
 
-/**
- * Column shape compared between Drizzle and SQL.
- * Drizzle と SQL の間で比べる列の形。
- */
 export type ColumnShape = {
   name: string;
-  /** Lowercase SQL type. `timestamp_ms` and `boolean` are both `integer`. */
+  /** 小文字の SQL 型。`timestamp_ms` と `boolean` はどちらも `integer`。 */
   type: string;
   notNull: boolean;
   default: string | null;
-  /** Sorted CHECK IN values, or null when the column has no string enum. */
+  /** CHECK IN の値を並べ替えたもの。文字列の enum がなければ null。 */
   enumValues: string[] | null;
 };
 
-/**
- * Foreign key shape compared between Drizzle and SQL.
- * Drizzle と SQL の間で比べる外部キーの形。
- */
 export type ForeignKeyShape = {
   columns: string[];
   foreignTable: string;
   foreignColumns: string[];
-  /** Uppercase action. An omitted action is `NO ACTION`. */
+  /** 大文字。省略時は `NO ACTION`。 */
   onDelete: string;
-  /** Uppercase action. An omitted action is `NO ACTION`. */
+  /** 大文字。省略時は `NO ACTION`。 */
   onUpdate: string;
 };
 
-/**
- * Index shape compared between Drizzle and SQL.
- * Drizzle と SQL の間で比べる索引の形。
- */
 export type IndexShape = {
   name: string;
   unique: boolean;
-  /** True when the index has a WHERE clause. The predicate text is not compared. */
+  /** WHERE 句があるとき true。述語の文字列は比べない。 */
   partial: boolean;
   columns: { name: string; desc: boolean }[];
 };
 
-/**
- * Table shape compared between Drizzle and SQL.
- * Drizzle と SQL の間で比べる表の形。
- */
 export type TableShape = {
   name: string;
-  /** Columns sorted by name. */
+  /** 名前順。 */
   columns: ColumnShape[];
-  /** Primary key column names in key order, not sorted. */
+  /** 主キーの列名。キー順で、並べ替えない。 */
   primaryKey: string[];
-  /** Each entry's column names are sorted, and the list itself is sorted. */
+  /** 各要素の列名は並べ替え済みで、一覧自体も並べ替え済み。 */
   uniques: string[][];
   foreignKeys: ForeignKeyShape[];
-  /** Indexes sorted by name. */
+  /** 名前順。 */
   indexes: IndexShape[];
 };
 
-/**
- * Whole schema. Tables are sorted by name.
- * スキーマ全体。表は名前順。
- */
+/** 表は名前順。 */
 export type SchemaShape = TableShape[];
 
 const dialect = new SQLiteSyncDialect();
@@ -70,17 +51,11 @@ const columnFields = ["type", "notNull", "default", "enumValues"] as const;
 
 type ColumnField = (typeof columnFields)[number];
 
-/**
- * Reads Drizzle SQLite tables into a shape that can be compared with SQL.
- * Drizzle の SQLite 表を、SQL と比べられる形に読む。
- */
 export function describeDrizzleSchema(tables: SQLiteTable[]): SchemaShape {
   return tables.map(describeTable).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**
- * Legacy SQLite can allow NULL in a non-INTEGER single-column primary key.
- * The app always supplies a value, so the comparison treats that column as NOT NULL.
  * SQLite の旧来の仕様では、INTEGER 以外の単一列の主キーが NULL を許す場合がある。
  * アプリは常に値を入れるので、この比較ではその列を NOT NULL として扱う。
  */
@@ -95,10 +70,6 @@ export function normalizeSqliteTable(table: TableShape): TableShape {
   };
 }
 
-/**
- * Lists one line per difference between a Drizzle shape and a SQL shape.
- * Drizzle 側と SQL 側の形の差を、1 件 1 行で返す。差がなければ空配列。
- */
 export function diffSchemas(drizzle: SchemaShape, sql: SchemaShape): string[] {
   const lines: string[] = [];
   const drizzleByName = new Map(drizzle.map((table) => [table.name, table]));
@@ -122,10 +93,6 @@ export function diffSchemas(drizzle: SchemaShape, sql: SchemaShape): string[] {
   return lines;
 }
 
-/**
- * Reads string CHECK IN lists from a CREATE TABLE statement and intersects the lists for each column.
- * CREATE TABLE 文の文字列 CHECK IN を読み、列ごとに値の積集合を取って並べ替える。
- */
 export function parseCheckEnums(createTableSql: string): Map<string, string[]> {
   const result = new Map<string, string[]>();
   const checkRe = /check\s*\(/gi;

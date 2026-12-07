@@ -5,22 +5,10 @@ const hasSubtle = typeof globalThis.crypto?.subtle !== "undefined";
 const ENCRYPTION_KEY_NAME = "zedi-encryption-key";
 const IV_LENGTH = 12;
 
-/**
- * Decode a Base64 ciphertext into the underlying byte array.
- * Base64 文字列を生バイト列に戻す（IV と暗号化データの境界検証に使う）。
- */
 function decodeBase64(s: string): Uint8Array {
   return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 }
 
-/**
- * Re-encode the given bytes as Base64 and assert that `decrypt` rejects.
- * Centralizes the "tamper bytes → expect rejection" flow used across IV /
- * payload tamper tests so future drift only needs one update.
- *
- * 渡されたバイト列を Base64 化し、`decrypt` が必ず失敗することを検証する。
- * IV / 暗号化データ改竄テストで繰り返される手順をここに集約する。
- */
 async function expectDecryptRejectsFromBytes(bytes: Uint8Array): Promise<void> {
   const b64 = btoa(String.fromCharCode(...bytes));
   await expect(decrypt(b64)).rejects.toBeDefined();

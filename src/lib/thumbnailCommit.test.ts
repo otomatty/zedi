@@ -1,13 +1,3 @@
-/**
- * `commitThumbnailFromUrl` の応答ハンドリングをカバーするユニットテスト。
- * 401 → AuthRedirectError、413 → QuotaExceededError、それ以外の非OK → Error、
- * 成功時は imageUrl/objectId/provider を返すことを検証する。
- *
- * Unit tests for `commitThumbnailFromUrl` response handling: 401 maps to
- * AuthRedirectError, 413 (or `code: "STORAGE_QUOTA_EXCEEDED"`) maps to
- * QuotaExceededError, other non-OK responses surface as plain Error, and
- * success returns imageUrl/objectId/provider.
- */
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 
 vi.mock("@/i18n", () => ({

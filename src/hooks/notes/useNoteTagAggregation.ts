@@ -4,13 +4,6 @@ import { useNoteApi } from "@/hooks/notes/useNoteQueries";
 import type { NoteTagAggregationItem, NoteTagAggregationResponse } from "@/lib/api/types";
 import type { TagAggregationItem } from "@/types/tagFilter";
 
-/**
- * フックの戻り値。`source` は表示しているデータがリモート集計 (`remote`) か、
- * フェッチ前 / オフライン時のデフォルト (`empty`) かを示す。
- *
- * Hook result. `source` reports whether the data came from the remote
- * aggregation endpoint or the empty pre-fetch / offline fallback.
- */
 export interface UseNoteTagAggregationResult {
   items: TagAggregationItem[];
   noneCount: number;
@@ -26,18 +19,6 @@ const EMPTY_RESULT: Omit<UseNoteTagAggregationResult, "isLoading" | "isError" | 
   totalPages: 0,
 };
 
-/**
- * `GET /api/notes/:noteId/tags` を呼んで使用ページ数順のタグ一覧を取得するフック。
- *
- * Fetches the note-wide tag aggregation. Tags arrive already ordered by
- * `page_count DESC, name_lower ASC`, so consumers can iterate verbatim.
- *
- * `enabled: false` を渡すと React Query は走らず、空状態を返す。フィルタバーが
- * 非表示のときに無駄なリクエストを抑止するために使う。
- *
- * Pass `enabled: false` to skip the query (e.g. while the filter bar is
- * hidden) and receive an empty result.
- */
 export function useNoteTagAggregation(
   noteId: string,
   options: { enabled?: boolean } = {},

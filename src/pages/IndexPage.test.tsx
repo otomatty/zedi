@@ -1,4 +1,3 @@
-/** インデックス読み込みと再構築 / Index loading and rebuilding. */
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -33,7 +32,6 @@ function view() {
   );
 }
 
-/** 完了を制御する HTTP 応答 / A controllable HTTP response. */
 function deferredResponse() {
   let resolve!: (response: Response) => void;
   const promise = new Promise<Response>((done) => {

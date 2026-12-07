@@ -1,15 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-/**
- * Hoisted mock state for `useImageUpload`. Each test mutates these
- * containers (instead of redefining the modules) to vary settings, configured
- * status, WebP conversion, and provider behavior.
- *
- * フック `useImageUpload` 用のホイスト済みモック。各テストはモジュール再定義
- * ではなくこれらのコンテナを書き換えて、設定・configured 判定・WebP 変換・
- * プロバイダの挙動を変える。
- */
 const mocks = vi.hoisted(() => ({
   providerUploadImage: vi.fn(),
   getToken: vi.fn().mockResolvedValue("test-token"),
@@ -50,10 +41,6 @@ vi.mock("@/lib/storage", () => ({
 
 import { useImageUpload } from "@/hooks/media/useImageUpload";
 
-/**
- * Build a test image File succinctly. Defaults to PNG (subject to WebP conversion).
- * テスト用の画像 File を簡潔に生成する。既定は PNG（WebP 変換対象）。
- */
 function makeFile(type: string = "image/png", name = "sample.png"): File {
   return new File([new Uint8Array([1, 2, 3, 4])], name, { type });
 }

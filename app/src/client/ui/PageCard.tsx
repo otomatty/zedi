@@ -2,10 +2,8 @@ import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 
-/** A segment of a page preview, with its link state when known. */
 export type Segment = { text: string; kind?: "text" | "link" | "missing" };
 
-/** Page details and status shown on a card. */
 export interface PageCardProps {
   href: string;
   title: string;
@@ -48,7 +46,6 @@ function CardMarker({
   return null;
 }
 
-/** Links to a page with a preview and its most relevant status marker. / プレビューと優先度の高い状態を添えたページへのリンク。 */
 export function PageCard({
   href,
   title,

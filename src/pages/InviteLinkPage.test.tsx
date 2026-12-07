@@ -1,10 +1,3 @@
-/**
- * InviteLinkPage: share-link acceptance flow tests.
- * 共有リンク受諾ページの統合テスト。
- *
- * Covers loading / invalid / preview-error / status-blocked / sign-in / join branches
- * without reading the page implementation (spec-driven).
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";

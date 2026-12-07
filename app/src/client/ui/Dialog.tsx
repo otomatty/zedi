@@ -10,7 +10,6 @@ type DialogProps = PropsWithChildren<{
   footer?: Child;
 }>;
 
-/** Opens a labelled native modal controlled by its caller. / 呼び出し側が開閉を制御する、名前付きのネイティブモーダル。 */
 export function Dialog({
   open,
   title,

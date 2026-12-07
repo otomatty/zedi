@@ -40,15 +40,6 @@ function makePersonalSummary(overrides: Partial<PageSummary> = {}): PageSummary 
   };
 }
 
-/**
- * `useNoteTitleIndex` が返す軽量タイトル行のテスト用ファクトリ。
- * `useWikiLinkCandidates` のスコープ判定には `id` / `title` / `isDeleted`
- * しか使われないため、それ以外のフィールドはダミー値で良い。
- *
- * Test factory for the lightweight row returned by `useNoteTitleIndex`.
- * `useWikiLinkCandidates` only reads `id` / `title` / `isDeleted`, so the
- * remaining slots get placeholder values.
- */
 function makeNoteTitle(overrides: { id?: string; title?: string; isDeleted?: boolean } = {}) {
   return {
     id: overrides.id ?? "n-1",

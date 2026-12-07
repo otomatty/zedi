@@ -29,9 +29,6 @@ interface UseAISettingsReturn {
   reset: () => void;
 }
 
-/**
- * Load/save AI settings, model lists, and connection test from the settings UI.
- */
 export function useAISettings(): UseAISettingsReturn {
   const [settings, setSettings] = useState<AISettings>(getDefaultAISettings());
   const [availableModels, setAvailableModels] = useState<string[]>([]);

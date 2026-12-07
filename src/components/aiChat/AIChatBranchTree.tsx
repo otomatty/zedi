@@ -23,18 +23,10 @@ interface AIChatBranchTreeProps {
   rootMessageId: string | null;
   activeLeafId: string | null;
   onSelectBranch: (leafId: string) => void;
-  /** User chose "branch from here" in context menu. / 「ここから分岐」 */
   onBranchFrom: (nodeId: string) => void;
-  /** Called after delete confirmation. / 削除確認後 */
   onDeleteBranch: (nodeId: string) => void;
 }
 
-/**
- * Renders the conversation tree as an interactive branch graph (React Flow + dagre).
- * Wrapped with ReactFlowProvider for React Flow context.
- * Clicking a node navigates to that branch and switches back to chat view.
- * 会話ツリーをインタラクティブなブランチグラフとして表示。ノードクリックでそのブランチに切り替え。
- */
 export function AIChatBranchTree({
   messageMap,
   rootMessageId,
@@ -45,7 +37,7 @@ export function AIChatBranchTree({
 }: AIChatBranchTreeProps) {
   const { t } = useTranslation();
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
-  /** Suppresses the next onNodeClick when a context menu action was just taken. */
+  /** コンテキストメニュー操作直後の次の onNodeClick を抑止する。 */
   const skipNextClickRef = useRef(false);
 
   const { nodes: rawNodes, edges } = useMemo(

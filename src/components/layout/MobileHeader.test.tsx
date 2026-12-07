@@ -1,13 +1,3 @@
-/**
- * MobileHeader: compact h-16 title bar that shows ONLY the search bar inline.
- * The logo, the search-sheet toggle, and the legacy desktop widgets
- * (NavigationMenu / UnifiedMenu) must NOT render — their roles have moved
- * to the bottom nav.
- *
- * モバイルヘッダー: h-16 のタイトルバーに検索バーのみをインラインで描画する。
- * ロゴ・検索 Sheet のトグル・既存のデスクトップウィジェット（NavigationMenu /
- * UnifiedMenu）は描画されない（役割はボトムナビへ移動）。
- */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";

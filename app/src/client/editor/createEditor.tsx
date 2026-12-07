@@ -21,13 +21,11 @@ import { createSuggestionRenderer } from "./suggestionPopup";
 import { TAG_INPUT_PATTERN } from "./tagPattern";
 import { WikiLinkChip } from "./WikiLinkChip";
 
-/** A page that a `[[WikiLink]]` can point at. */
 export interface LinkTarget {
   id: string;
   title: string;
 }
 
-/** Inline `[[WikiLink]]` node; its node view is rendered with hono/jsx/dom. */
 const WikiLink = Node.create<{ searchTargets: (query: string) => Promise<LinkTarget[]> }>({
   name: "wikiLink",
   group: "inline",
@@ -95,7 +93,6 @@ const WikiLink = Node.create<{ searchTargets: (query: string) => Promise<LinkTar
   },
 });
 
-/** `#tag` mark applied by an input rule when the tag is followed by a space. */
 const Tag = Mark.create({
   name: "tag",
   inclusive: false,
@@ -140,7 +137,6 @@ function applySlash(chain: ChainedCommands, id: SlashItem["id"]): ChainedCommand
   }
 }
 
-/** `/` slash command menu. */
 const SlashCommand = Extension.create({
   name: "slashCommand",
   addProseMirrorPlugins() {
@@ -158,21 +154,13 @@ const SlashCommand = Extension.create({
   },
 });
 
-/**
- * Creates the collaborative editor: Tiptap core (no React binding) + Y.js + custom nodes.
- * Tiptap 本体（React バインディングなし）+ Y.js + カスタムノードで共同編集エディタを作る。
- */
 export function createEditor(options: {
   element: HTMLElement;
-  /** Omit to run a local-only editor (used to isolate the cost of the Y.js binding). */
   collaboration?: {
     doc: Y.Doc;
     provider: { awareness: Awareness };
     user: { name: string; color: string };
-    /**
-     * Caret sharing: `shared` (default, debounced — see sharedCarets.ts), `tiptap`
-     * (Tiptap's CollaborationCaret, publishes on every keystroke) or `off`.
-     */
+    // `tiptap` は毎キー送信する。`shared` は送信をまとめる(sharedCarets.ts)。
     carets?: "shared" | "tiptap" | "off";
   };
   searchTargets: (query: string) => Promise<LinkTarget[]>;

@@ -1,7 +1,3 @@
-/**
- * sidebarConstants の Cookie パースロジックをテストする。
- * Tests for the cookie parsing logic in sidebarConstants.
- */
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   readSidebarOpenFromCookie,

@@ -6,7 +6,7 @@ import { WORKER_ROUTES } from "./workerRoutes";
 
 const appRoot = join(import.meta.dirname, "../..");
 
-/** Reads a wrangler config (`wrangler.jsonc` by default), whose comments sit on their own lines. */
+/** コメントは各自の行に書かれている前提。 */
 function readWranglerConfig(file = "wrangler.jsonc"): Record<string, unknown> {
   const text = readFileSync(join(appRoot, file), "utf8")
     .split("\n")

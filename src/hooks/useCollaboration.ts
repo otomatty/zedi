@@ -1,13 +1,3 @@
-/**
- * useCollaboration hook
- * CollaborationManager を React で使用するためのカスタムフック。
- * 未ログイン時は `local-user` で IndexedDB に書き込み、Hocuspocus への接続は
- * auth token が無いため自動的にオフラインに留まる。
- *
- * Wraps `CollaborationManager` for React. Guests fall back to `local-user`
- * for IndexedDB writes; without an auth token Hocuspocus stays offline.
- */
-
 import { useEffect, useState, useCallback, useRef } from "react";
 import { CollaborationManager } from "@/lib/collaboration/CollaborationManager";
 import type {
@@ -37,18 +27,7 @@ const emptyManagerSnapshot: {
   awareness: undefined,
 };
 
-/**
- * リアルタイムコラボレーション機能を提供するフック。
- * 未ログイン時は effectiveUserId = local-user で Y.Doc + IndexedDB のみ使用。
- *
- * @example
- * ```tsx
- * const { status, isSynced, onlineUsers, ydoc, xmlFragment, awareness } = useCollaboration({
- *   pageId: 'page-123',
- *   enabled: true,
- * });
- * ```
- */
+/** 未ログイン時は `local-user` で Y.Doc と IndexedDB のみ使う（auth token が無いので Hocuspocus はオフラインのまま）。 */
 export function useCollaboration({
   pageId,
   enabled = true,

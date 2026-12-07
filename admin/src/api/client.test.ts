@@ -1,10 +1,3 @@
-/**
- * adminFetch / getErrorMessage の単体テスト。
- * Unit tests for adminFetch / getErrorMessage.
- *
- * `adminFetch` は global の `fetch` をモックして検証し、
- * `getErrorMessage` は `Response` を直接組み立てて分岐を網羅する。
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { adminFetch, getErrorMessage } from "./client";
 

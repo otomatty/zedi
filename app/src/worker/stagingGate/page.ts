@@ -1,10 +1,5 @@
-/** Form endpoint for the staging gate. / 門番のフォーム送信先。 */
 export const GATE_PATH = "/__staging-gate";
 
-/**
- * Render a self-contained passphrase form.
- * 外部リソースを使わない合言葉フォームを描画する。
- */
 export function renderGatePage(next: string, incorrect: boolean): string {
   const escapedNext = next
     .replaceAll("&", "&amp;")

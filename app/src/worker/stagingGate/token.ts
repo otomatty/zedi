@@ -1,4 +1,4 @@
-/** Token lifetime in seconds. / 通行証の有効期間（秒）。 */
+/** 秒。 */
 export const TOKEN_MAX_AGE = 30 * 24 * 60 * 60;
 
 const encoder = new TextEncoder();
@@ -21,10 +21,7 @@ function encodeSignature(bytes: Uint8Array): string {
     .replace(/=+$/, "");
 }
 
-/**
- * Issue a 30-day pass signed with the current secret. Both timestamps are in UNIX seconds.
- * 現在の合言葉で、30 日間有効な通行証を発行する。時刻は UNIX 秒で扱う。
- */
+/** 時刻は UNIX 秒。 */
 export async function issueToken(secret: string, now: number): Promise<string> {
   const expires = Math.floor(now) + TOKEN_MAX_AGE;
   const key = await hmacKey(secret, "sign");
@@ -32,10 +29,6 @@ export async function issueToken(secret: string, now: number): Promise<string> {
   return `${expires}.${encodeSignature(new Uint8Array(signature))}`;
 }
 
-/**
- * Verify the pass format, expiry in UNIX seconds, and HMAC.
- * 通行証の形式、UNIX 秒の有効期限、HMAC を検証する。
- */
 export async function verifyToken(token: string, secret: string, now: number): Promise<boolean> {
   const match = /^([1-9][0-9]*)\.([A-Za-z0-9_-]{43})$/.exec(token);
   const expiry = match?.[1];
@@ -53,10 +46,7 @@ export async function verifyToken(token: string, secret: string, now: number): P
   return crypto.subtle.verify("HMAC", key, bytes, encoder.encode(messagePrefix + expiry));
 }
 
-/**
- * Compare fixed-length digests without stopping at the first differing byte.
- * 固定長のダイジェストを、最初に異なるバイトで打ち切らずに照合する。
- */
+/** 最初に異なるバイトで打ち切らない(タイミング攻撃対策)。 */
 export async function matchesPassphrase(candidate: string, secret: string): Promise<boolean> {
   const [actual, expected] = await Promise.all([
     crypto.subtle.digest("SHA-256", encoder.encode(candidate)),

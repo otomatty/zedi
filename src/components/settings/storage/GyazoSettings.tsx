@@ -5,9 +5,6 @@ import { Input } from "@zedi/ui";
 import { Label } from "@zedi/ui";
 import { useTranslation } from "react-i18next";
 
-/**
- *
- */
 export interface GyazoSettingsProps {
   accessToken: string;
   onChange: (value: string) => void;
@@ -16,22 +13,13 @@ export interface GyazoSettingsProps {
   disabled: boolean;
 }
 
-/**
- *
- */
-export /**
- *
- */
-const GyazoSettings: React.FC<GyazoSettingsProps> = ({
+export const GyazoSettings: React.FC<GyazoSettingsProps> = ({
   accessToken,
   onChange,
   showSecrets,
   setShowSecrets,
   disabled,
 }) => {
-  /**
-   *
-   */
   const { t } = useTranslation();
   return (
     <div className="space-y-2">

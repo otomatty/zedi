@@ -12,10 +12,6 @@ interface ProviderSelectorProps {
   disabled?: boolean;
 }
 
-/**
- * AI プロバイダー選択コンポーネント。機能マトリクス付き（Issue #457）。
- * AI provider selector with capability matrix (Issue #457).
- */
 export const ProviderSelector: React.FC<ProviderSelectorProps> = ({
   value,
   onChange,
@@ -69,10 +65,6 @@ export const ProviderSelector: React.FC<ProviderSelectorProps> = ({
   );
 };
 
-/**
- * プロバイダーの機能マトリクスを表示するサブコンポーネント。
- * Sub-component that displays a provider's capability matrix.
- */
 function CapabilityMatrix({ capabilities }: { capabilities: AICapabilities }) {
   const { t } = useTranslation();
 

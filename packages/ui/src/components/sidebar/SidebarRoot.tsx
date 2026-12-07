@@ -5,10 +5,6 @@ import { Sheet, SheetContent } from "../sheet";
 import { SIDEBAR_WIDTH_MOBILE } from "./sidebarConstants";
 import { useSidebar } from "./useSidebar";
 
-/**
- * Root sidebar shell: desktop column, mobile sheet, or non-collapsible column.
- * ルートのサイドバーシェル（デスクトップ列 / モバイルシート / 非折りたたみ）。
- */
 const Sidebar = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> & {

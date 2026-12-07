@@ -42,10 +42,6 @@ interface UsersContentProps {
   onDelete: (user: UserAdmin) => void;
 }
 
-/**
- * ステータスに応じたバッジを表示する。
- * Renders a badge based on user status.
- */
 function StatusBadge({ status }: { status: UserStatus }) {
   switch (status) {
     case "active":
@@ -63,13 +59,6 @@ function StatusBadge({ status }: { status: UserStatus }) {
   }
 }
 
-/**
- * ユーザー管理画面のメインコンテンツ（一覧・検索・ページング・ロール変更・サスペンド）。
- * Main content for the admin user management page.
- *
- * @param props - Users, pagination, search, and action handlers
- * @returns User management UI
- */
 export function UsersContent({
   users,
   total,

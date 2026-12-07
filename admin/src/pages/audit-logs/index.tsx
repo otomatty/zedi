@@ -7,10 +7,6 @@ const FILTER_DEBOUNCE_MS = 300;
 const PAGE_SIZE = 50;
 const INITIAL_FILTERS: AuditLogsFilters = {};
 
-/**
- * `datetime-local` の値 (`YYYY-MM-DDTHH:mm`) を API が受け付ける ISO 文字列に変換する。
- * Convert a `datetime-local` value into an ISO string the API accepts.
- */
 function toIso(value: string | undefined): string | undefined {
   if (!value) return undefined;
   const d = new Date(value);
@@ -18,11 +14,6 @@ function toIso(value: string | undefined): string | undefined {
   return d.toISOString();
 }
 
-/**
- * 管理画面の「監査ログ」ページ。
- * Admin "Audit Logs" page. Fetches from `GET /api/admin/audit-logs`
- * with client-side debounced filter state.
- */
 export default function AuditLogs(): JSX.Element {
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [total, setTotal] = useState(0);

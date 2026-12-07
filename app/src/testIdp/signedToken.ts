@@ -1,9 +1,3 @@
-/**
- * Compact HMAC-signed tokens for the test IdP: `base64url(json).base64url(hmac)`.
- * The IdP keeps no state, so codes and access tokens carry their own claims and expiry.
- * テスト用 IdP の署名付きトークン。状態を持たないため、コードとアクセストークンに中身と期限を載せる。
- */
-
 const encoder = new TextEncoder();
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -26,7 +20,6 @@ function fromBase64Url(text: string): Uint8Array | null {
   }
 }
 
-/** SHA-256 of `value`, base64url-encoded (the PKCE S256 transform). */
 export async function sha256Base64Url(value: string): Promise<string> {
   return toBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value))));
 }
@@ -41,18 +34,14 @@ function hmacKey(secret: string): Promise<CryptoKey> {
   );
 }
 
-/** Signs `payload` with `secret`. */
+/** 形式は `base64url(json).base64url(hmac)`。状態を持たないので、中身と期限は payload に載せる。 */
 export async function signToken(secret: string, payload: Record<string, unknown>): Promise<string> {
   const body = toBase64Url(encoder.encode(JSON.stringify(payload)));
   const signature = await crypto.subtle.sign("HMAC", await hmacKey(secret), encoder.encode(body));
   return `${body}.${toBase64Url(new Uint8Array(signature))}`;
 }
 
-/**
- * Returns the payload of a token signed with `secret`, or null when the signature does not match
- * or the token is malformed. Expiry is checked by the caller.
- * 署名が一致すれば中身を返す。期限の確認は呼び出し側で行う。
- */
+/** 署名が一致しない・形式が不正なら null。期限の確認は呼び出し側で行う。 */
 export async function verifyToken(
   secret: string,
   token: string,

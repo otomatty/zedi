@@ -5,20 +5,7 @@ import { useUpdateNote } from "@/hooks/notes/useNoteQueries";
 import { useNoteSettingsContext } from "../NoteSettingsContext";
 import { useTagFilterBarPreference } from "@/hooks/tags/useTagFilterBarPreference";
 
-/**
- * `/notes/:noteId/settings/filter-bar` — オーナー向け「タグフィルタバー」設定。
- *
- * - DB 側の `showTagFilterBar` (既定で表示するか) を切り替える。
- * - 補足としてユーザー側の上書き状態を表示する (read-only)。
- *
- * `default_filter_tags` の編集 UI は将来の拡張に譲り、本セクションではバーの
- * ON/OFF 既定のみを扱う (MVP)。
- *
- * Owner-only section for the tag filter bar settings on
- * `/notes/:noteId/settings/filter-bar`. Toggles the DB-side
- * `showTagFilterBar` flag and surfaces the per-user override read-only.
- * Default-tag editing is deferred to a follow-up.
- */
+/** `default_filter_tags` の編集 UI は未実装。ここではバーの既定 ON/OFF のみ扱う。 */
 const TagFilterBarSection: React.FC = () => {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -32,7 +19,7 @@ const TagFilterBarSection: React.FC = () => {
     // ノートが再取得されたらフォームを同期する（保存後の refetch で値が変わった
     // 場合などに整合させる）。
     // Sync the form when the note refetches; matches `GeneralSection.tsx`.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot init from loaded note
+    // oxlint-disable-next-line react/set-state-in-effect -- one-shot init from loaded note
     setShowByDefault(note.showTagFilterBar);
   }, [note.showTagFilterBar]);
 

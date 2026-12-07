@@ -21,10 +21,6 @@ interface UseContentSanitizerOptions {
   isCollaborationMode?: boolean;
 }
 
-/**
- * Hook to sanitize Tiptap content and report errors
- * This hook handles content sanitization when the content prop changes
- */
 export function useContentSanitizer({
   editor,
   content,

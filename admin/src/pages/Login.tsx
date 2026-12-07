@@ -1,13 +1,6 @@
 import { Button } from "@zedi/ui";
 import { useTranslation } from "react-i18next";
 
-/**
- * 管理者ログイン案内
- * メインアプリでサインイン後、このドメインに戻るとセッションが有効になる。
- *
- * Admin login prompt. Once the user signs in via the main app, returning to
- * this domain establishes the admin session.
- */
 export default function Login() {
   const { t } = useTranslation();
   const mainAppUrl = import.meta.env.VITE_MAIN_APP_URL || "https://zedi-note.app";

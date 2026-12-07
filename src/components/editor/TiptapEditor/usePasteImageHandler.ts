@@ -63,12 +63,6 @@ function isEmbeddableImageUrl(url: string): boolean {
   return !isPrivateIpv4Host(normalizedHost) && !isPrivateIpv6Host(normalizedHost);
 }
 
-/**
- * ペースト時に画像ファイルまたは画像 URL を検出して処理するフック。
- * Hook that detects and handles pasted image files or image URLs.
- *
- * @param params - エディタとアップロードハンドラ / Editor and upload handler
- */
 export function usePasteImageHandler({ editor, handleImageUpload }: UsePasteImageHandlerParams) {
   const { toast } = useToast();
 

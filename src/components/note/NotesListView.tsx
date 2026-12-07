@@ -69,10 +69,6 @@ const NoteSection: React.FC<NoteSectionProps> = ({
   );
 };
 
-/**
- * Sectioned, searchable notes list for `/notes` (pinned / recent / all).
- * `/notes` 向けのセクション付き・検索可能なノート一覧。
- */
 export const NotesListView: React.FC<NotesListViewProps> = ({ notes, isLoading }) => {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");

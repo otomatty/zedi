@@ -1,15 +1,3 @@
-/**
- * `useApiErrors` の単体テスト。
- * SSE で push された行を初期取得結果にマージできること、フィルタ非該当な行を
- * 無視すること、アンマウント時に EventSource を close することを検証する。
- *
- * Unit tests for `useApiErrors`. Verifies that pushed SSE rows merge into the
- * REST-bootstrapped list, filter mismatches are ignored, and the EventSource
- * is closed on unmount (no fd leaks).
- *
- * @see ./useApiErrors.ts
- * @see https://github.com/otomatty/zedi/issues/807
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type {

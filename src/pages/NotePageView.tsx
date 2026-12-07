@@ -58,15 +58,7 @@ function canEditPage(
 }
 
 /**
- * `/pages/:id` 側 (`PageEditorLayout`) と揃えた共通メニュー項目のうち、
- * 「変更履歴」「Markdown でエクスポート」「Markdown をコピー」までを構築する。
- * 削除は別 i18n キーと destructive スタイル、`separatorBefore` を伴うため
- * 呼び出し側で `delete` 項目を末尾に追加する想定。
- *
- * Build the shared menu items (history / export markdown / copy markdown)
- * that match the `/pages/:id` toolbar (`PageEditorLayout`). Callers append a
- * destructive `delete` entry with `separatorBefore` separately, since the
- * read-only path does not surface deletion.
+ * 削除項目は含まない。呼び出し側で `delete` を末尾に足す(読み取り専用側では出さないため)。
  */
 function buildSharedMenuItems({
   t,
@@ -110,8 +102,7 @@ function buildSharedMenuItems({
 }
 
 /**
- * Uses `key` on the parent so page switches reset local editor state.
- * `editorContent` の初期値は `page.content` から。
+ * 親の `key` でページ切替時にローカルのエディタ状態をリセットする。
  */
 function NotePageEditorEditable({
   page,
@@ -132,51 +123,24 @@ function NotePageEditorEditable({
   collaboration: UseCollaborationReturn;
   isCollaborationEnabled: boolean;
   /**
-   * ノート編集権限（`access.canEdit`）があればタイトル編集可（Issue #1020 で
-   * 旧「ページ所有者のみ」ルールを廃止し、`canEdit` と同一の判定に統一）。
-   * Title renaming is allowed whenever the note-level `access.canEdit` is
-   * true — the legacy owner-only rule was retired by issue #1020 and this now
-   * mirrors `canEdit`.
+   * `access.canEdit` と同じ判定(#1020 で旧「ページ所有者のみ」を廃止)。
    */
   isTitleEditable: boolean;
   /**
-   * URL クリッパー等の作成経路から渡される Tiptap JSON 文字列。Hocuspocus の
-   * 初期同期完了後、Y.Doc が空であれば一度だけ反映してから `onInitialContentApplied`
-   * でクリアする（Issue #889 Phase 3 で `flushSave` を廃止）。
-   *
-   * Seed Tiptap JSON forwarded from create flows (e.g. Web Clipper). Applied
-   * once after the initial Hocuspocus sync when the Y.Doc is empty, then
-   * cleared via `onInitialContentApplied` (Issue #889 Phase 3 retired
-   * `flushSave`).
+   * Web Clipper 等から渡される Tiptap JSON。初期同期後に Y.Doc が空なら一度だけ反映し、`onInitialContentApplied` でクリアする。
    */
   initialContent?: string;
   onInitialContentApplied?: () => void;
-  /** ヘッダーの戻るボタン。Toolbar back button. */
   onBack: () => void;
   /**
-   * 削除メニュー押下時に呼ぶ。確認ダイアログとミューテーションは親 (`NotePageView`)
-   * が所有しており、ナビゲーション・toast との整合性を一箇所で扱う。
-   *
-   * Invoked when the delete menu item is selected. The confirmation dialog
-   * and the mutation live on the parent (`NotePageView`) so navigation +
-   * toast handling stay in one place.
+   * 確認ダイアログとミューテーションは親が持つ(ナビゲーションと toast を一箇所で扱うため)。
    */
   onRequestDelete: () => void;
-  /** 削除実行中はメニューを抑止する。Disable delete while the mutation is pending. */
   isDeletePending: boolean;
-  /** ツールバー右側の追加スロット。Supplemental right-side toolbar slot. */
   supplementalRightContent?: React.ReactNode;
   /**
-   * 親が削除成功時に呼ぶ「保留中タイトル保存のキャンセル」を流す ref。
-   * 削除直後の navigate で `NotePageEditorEditable` がアンマウントされる際、
-   * 既存の cleanup が pending title を flush して既に消したページに対して
-   * `updatePageMetadata` を発火する競合 (Codex P2) を抑止する。
-   *
-   * Mutable ref the parent calls in the delete-success path to cancel any
-   * debounced title save before navigation. Without this, the unmount
-   * cleanup in this component flushes the pending title against the
-   * just-deleted page and surfaces a spurious title-save-failed toast
-   * (Codex P2 review on PR #891).
+   * 削除成功時に親が呼び、保留中のタイトル保存をキャンセルする。アンマウント時の cleanup が削除済みページへ
+   * `updatePageMetadata` を発火して失敗 toast が出る競合を防ぐ (PR #891)。
    */
   cancelPendingTitleSaveRef?: React.MutableRefObject<(() => void) | null>;
 }): React.JSX.Element {
@@ -514,24 +478,8 @@ function NotePageEditorEditable({
 }
 
 /**
- * 閲覧専用モードのノートページ本文。共通ツールバーには「変更履歴」「Markdown
- * でエクスポート」「Markdown をコピー」を出すが、削除は出さない。本文の表示と
- * Markdown export / copy の両ソースは共有フック `usePagePublicContent`
- * (`GET /api/pages/:id/public-content`) 由来の `publicContent.title` /
- * `content_text` を使う。`apiPageToPage` がメタデータの `content` を `""` に
- * 落とすため `page.content` を読むと export が空になる回帰になっていた
- * (Codex P1, PR #893)。`NotePagePublicView` も同じフックを使い、TanStack
- * Query のクエリキーで 1 リクエストに dedup される。
- *
- * Read-only note page body. Surfaces the shared toolbar with history /
- * export / copy actions but omits delete. The visible body and the Markdown
- * export / copy actions both source their text from the shared
- * `usePagePublicContent` hook (`GET /api/pages/:id/public-content`) —
- * specifically `publicContent.title` / `publicContent.content_text` — to
- * avoid the regression where reading `page.content` produced empty exports
- * (`apiPageToPage` strips `content` to `""`; Codex P1 review on PR #893).
- * `NotePagePublicView` consumes the same hook, so TanStack Query dedups the
- * two consumers into a single network request.
+ * export / copy は `usePagePublicContent` の `publicContent` を使う。`apiPageToPage` が `content` を `""` にするため、
+ * `page.content` を読むと export が空になる (PR #893)。
  */
 function NotePageReadOnly({
   page,
@@ -543,17 +491,7 @@ function NotePageReadOnly({
   onBack: () => void;
   supplementalRightContent?: React.ReactNode;
   /**
-   * 履歴メニューを出してよいかどうか。サーバの `/api/pages/:id/snapshots` は
-   * `authRequired` のため、未ログインの guest が公開・unlisted ノートを
-   * 閲覧している場合に履歴を出すと 401 で必ず失敗する (Codex P2)。呼び出し側で
-   * `isSignedIn` を渡し、未認証時は履歴項目自体を出さない。
-   *
-   * Whether the history menu item should be exposed. The server's
-   * `/api/pages/:id/snapshots` route is `authRequired`, so showing the
-   * history entry to unauthenticated guests viewing a public / unlisted
-   * note page would guarantee a 401 inside `PageHistoryModal`. The parent
-   * passes `isSignedIn` so we hide the entry instead of exposing a broken
-   * flow (Codex P2 review on PR #891).
+   * `/api/pages/:id/snapshots` は `authRequired` のため、未ログインの guest に履歴を出すと必ず 401 で失敗する。
    */
   canViewHistory: boolean;
 }): React.JSX.Element {
@@ -674,15 +612,6 @@ function NotePageReadOnly({
   );
 }
 
-/**
- * ノートからページを削除する確認ダイアログ。`/pages/:id` の削除フローと同じ
- * UX (`AlertDialog` + destructive Action) を踏襲しつつ、ミューテーション中は
- * 閉じる操作を抑止する。
- *
- * Confirmation dialog for removing a page from a note. Mirrors the
- * `/pages/:id` delete UX (`AlertDialog` + destructive action) and suppresses
- * close interactions while the mutation is pending.
- */
 function NotePageDeleteConfirmDialog({
   open,
   onOpenChange,
@@ -741,10 +670,6 @@ function NotePageDeleteConfirmDialog({
   );
 }
 
-/**
- * Single page inside a note (collaboration, AI chat, optional linked workspace).
- * ノート内の 1 ページ（コラボ・AI チャット・任意のワークスペース連携）。
- */
 const NotePageView: React.FC = () => {
   const { noteId, pageId } = useParams<{ noteId: string; pageId: string }>();
   const navigate = useNavigate();

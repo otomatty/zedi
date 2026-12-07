@@ -1,7 +1,3 @@
-/**
- * Wiki Schema editing page — the user-defined "constitution" for their wiki.
- * ユーザー定義の Wiki スキーマ（「憲法」）を編集するページ。
- */
 import React, { useState, useCallback } from "react";
 import { Save, Loader2 } from "lucide-react";
 import { Button, useToast } from "@zedi/ui";
@@ -10,12 +6,6 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { useTranslation } from "react-i18next";
 import { useWikiSchema } from "@/hooks/wiki/useWikiSchema";
 
-/**
- * Textarea-based schema editing page. Users define heading structure, naming
- * conventions, citation rules, and other wiki-wide constraints here.
- *
- * テキストエリアベースのスキーマ編集ページ。見出し構成・命名規則・出典ルール等を定義する。
- */
 const WikiSchemaPage: React.FC = () => {
   const { t } = useTranslation();
   const { toast } = useToast();

@@ -1,8 +1,3 @@
-/**
- * MembersSection: 旧 NoteMembers ページの中身を設定画面のサブルートに取り込んだ
- * 薄いラッパー。`NoteMembersManageSection` 自体には専用テストがあるため、
- * ここでは「権限による表示分岐」のみを確認する。
- */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import MembersSection from "./MembersSection";

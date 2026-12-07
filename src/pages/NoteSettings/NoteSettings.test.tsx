@@ -1,15 +1,3 @@
-/**
- * NoteSettings レイアウトのテスト。
- *
- * 共通ヘッダー（タイトル + サブタイトル + 「ノートへ戻る」リンク）とサイドナビ +
- * `<Outlet />` 構成を確認する。各セクションは独自テストでカバーするので、
- * ここではモックして「クリックでサブルートに遷移する」「ロールでサイドナビ
- * 項目数が変わる」「未ログイン / canView=false で no-access」だけを検証する。
- *
- * Smoke-tests the settings layout shell: header, sidebar item visibility per
- * role, navigation, loading / no-access placeholders. Section bodies are
- * mocked to keep this suite focused on the layout contract.
- */
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";

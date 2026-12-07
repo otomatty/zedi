@@ -12,10 +12,6 @@ import {
   DEFAULT_AI_SETTINGS,
 } from "@/types/ai";
 
-/**
- * AI chat dock header: list, new chat, open full page, close, and mode badge.
- * AI チャットドックのヘッダー（一覧・新規・フルページで開く・閉じる・モードバッジ）。
- */
 export function AIChatHeader() {
   const { t } = useTranslation();
   const navigate = useNavigate();

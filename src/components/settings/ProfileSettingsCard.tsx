@@ -4,7 +4,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zedi
 import { useTranslation } from "react-i18next";
 import { ProfileFormFields } from "@/components/settings/ProfileFormFields";
 
-/** Props for ProfileSettingsCard. プロフィール設定カードのプロパティ。 */
 export interface ProfileSettingsCardProps {
   profile: { displayName?: string; avatarUrl?: string };
   avatarUrl: string | undefined;
@@ -12,14 +11,10 @@ export interface ProfileSettingsCardProps {
   updateProfileAndSave: (updates: { displayName?: string; avatarUrl?: string }) => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   onAvatarFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  /** Called when user removes avatar; parent should revoke blob URL and clear ref before updating. / アバター削除時。親で blob URL を revoke し ref をクリアしてから更新すること。 */
+  /** 親で blob URL を revoke し ref をクリアしてから更新すること。 */
   onAvatarRemove?: () => void;
 }
 
-/**
- * Profile section card for General settings (display name, avatar).
- * 一般設定のプロフィールカード
- */
 export function ProfileSettingsCard({
   profile,
   avatarUrl,

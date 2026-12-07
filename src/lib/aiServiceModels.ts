@@ -1,12 +1,6 @@
-/**
- * AI サービス — モデル一覧取得・使用量取得。
- * AI service — model listing and usage fetching.
- */
-
 import i18n from "@/i18n";
 import type { AIModel, AIUsage, CachedServerModels, UserTier } from "@/types/ai";
 
-/** Uses same base URL as REST API (VITE_API_BASE_URL). */
 const getAIAPIBaseUrl = (): string => (import.meta.env.VITE_API_BASE_URL as string) ?? "";
 
 const SERVER_MODELS_CACHE_KEY = "zedi-ai-server-models";
@@ -20,7 +14,7 @@ const toNum = (v: unknown, fallback = 0): number =>
   typeof v === "number" && Number.isFinite(v) ? v : fallback;
 const toBool = (v: unknown, fallback = false): boolean => (typeof v === "boolean" ? v : fallback);
 
-/** API/cache の snake_case または camelCase を AIModel に正規化 */
+/** API/cache の snake_case と camelCase の両方を受ける。 */
 function normalizeToAIModel(raw: Record<string, unknown>): AIModel {
   const rawTier = (raw.tierRequired ?? raw.tier_required) as string | undefined;
   const tierRequired: UserTier = rawTier === "pro" ? "pro" : "free";
@@ -36,19 +30,7 @@ function normalizeToAIModel(raw: Record<string, unknown>): AIModel {
   };
 }
 
-/**
- * モデル一覧取得失敗時の詳細付きエラー。
- * Error with details when model listing fails.
- */
 export class FetchServerModelsError extends Error {
-  /**
-   * サーバーからモデル一覧を取得できなかったときのエラー。
-   * Error thrown when the server model list cannot be fetched.
-   *
-   * @param message - Human-readable message.
-   * @param code - Machine-readable error category.
-   * @param details - Optional HTTP / response details.
-   */
   constructor(
     message: string,
     public readonly code: "NO_BASE_URL" | "NETWORK" | "HTTP" | "INVALID_RESPONSE",
@@ -149,11 +131,7 @@ async function fetchModelsFromApi(
   return { models, tier, systemDefaultModelId };
 }
 
-/**
- * サーバーから利用可能なモデル一覧を取得（キャッシュあり）。
- * Fetches available models from the server (with cache).
- * @throws {FetchServerModelsError} 取得失敗時（URL未設定・ネットワーク・HTTPエラー・不正レスポンス）
- */
+/** 取得失敗（URL 未設定・ネットワーク・HTTP エラー・不正レスポンス）は `FetchServerModelsError` を投げる。 */
 export async function fetchServerModels(forceRefresh = false): Promise<{
   models: AIModel[];
   tier: UserTier;
@@ -220,10 +198,6 @@ export async function fetchServerModels(forceRefresh = false): Promise<{
   return result;
 }
 
-/**
- * サーバーから現在の使用量を取得。
- * Fetches current usage from the server.
- */
 export async function fetchUsage(): Promise<AIUsage> {
   const apiBaseUrl = getAIAPIBaseUrl();
   if (!apiBaseUrl) {

@@ -1,7 +1,3 @@
-/**
- * Carousel の公開 API とスクロール操作のテスト。
- * Tests the carousel's public API and available scroll actions.
- */
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {

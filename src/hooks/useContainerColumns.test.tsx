@@ -1,7 +1,3 @@
-/**
- * Page list grid columns from container width: 2–6 columns; breakpoints 360 / 520 / 680 / 880 px.
- * ページ一覧グリッドの列数はコンテナ幅に応じて 2〜6。閾値: 360 / 520 / 680 / 880 px。
- */
 import { describe, it, expect, vi } from "vitest";
 import { render, renderHook } from "@testing-library/react";
 import { useContainerColumns, widthToColumns } from "./useContainerColumns";

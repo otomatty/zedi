@@ -16,7 +16,7 @@ const concat = (parts: Uint8Array[]): Bytes => isoUint8Array.concat(parts as Byt
 const u32 = (n: number) =>
   new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
 
-/** ECDSA signatures from Web Crypto are r‖s; WebAuthn wants ASN.1 DER. */
+/** Web Crypto の ECDSA 署名は r‖s、WebAuthn は ASN.1 DER。 */
 function derSignature(raw: Bytes): Bytes {
   const integer = (bytes: Bytes) => {
     let start = 0;
@@ -30,14 +30,9 @@ function derSignature(raw: Bytes): Bytes {
   return concat([new Uint8Array([0x30, r.length + s.length]), r, s]);
 }
 
-/**
- * A software passkey for the workerd tests: an ES256 key pair that answers WebAuthn
- * registration and authentication options the way a platform authenticator would
- * (`none` attestation, user present and verified).
- * workerd の試験用のソフトウェアのパスキー。プラットフォームの認証器と同じように応答する。
- */
+/** attestation は `none`、ユーザー存在・検証済みとして応答する。 */
 export class SoftAuthenticator {
-  /** Signature counter; real platform authenticators often keep it at 0. */
+  /** 実機の認証器はよく 0 のままにする。 */
   counter = 0;
 
   private constructor(
@@ -45,7 +40,6 @@ export class SoftAuthenticator {
     readonly credentialId: Bytes,
   ) {}
 
-  /** A new authenticator with a fresh ES256 key pair and credential ID. */
   static async create(): Promise<SoftAuthenticator> {
     const keys = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
       "sign",
@@ -54,7 +48,6 @@ export class SoftAuthenticator {
     return new SoftAuthenticator(keys, crypto.getRandomValues(new Uint8Array(16)));
   }
 
-  /** The credential ID, base64url-encoded as WebAuthn JSON carries it. */
   get id(): string {
     return isoBase64URL.fromBuffer(this.credentialId);
   }
@@ -78,7 +71,6 @@ export class SoftAuthenticator {
     ) as Bytes;
   }
 
-  /** Answers `navigator.credentials.create()` for these options. */
   async register(
     options: PublicKeyCredentialCreationOptionsJSON,
     origin: string,
@@ -115,7 +107,6 @@ export class SoftAuthenticator {
     };
   }
 
-  /** Answers `navigator.credentials.get()` for these options. */
   async authenticate(
     options: PublicKeyCredentialRequestOptionsJSON,
     origin: string,

@@ -5,71 +5,19 @@ import { useTranslation } from "react-i18next";
 import { WikiLinkSuggestion } from "./extensions/WikiLinkSuggestion";
 import { useWikiLinkInputBar } from "./useWikiLinkInputBar";
 
-/**
- * `WikiLinkInputBar` の props。FAB 左に常時表示されるピル型入力バーを
- * 駆動するために必要な最小限の依存（編集中エディタ、ページ id、所属ノート
- * id）だけを受け取る。マウントは呼び出し側の責務（通常は `TiptapEditor` 内）。
- *
- * Props for the FAB-adjacent WikiLink input bar (#924 §2, #926). Takes only
- * the bare minimum — the active editor, the editing page id, and the owning
- * note id used to scope suggestions. The host (`TiptapEditor`) decides when
- * to mount the bar.
- */
 export interface WikiLinkInputBarProps {
-  /**
-   * 操作対象のエディタ。`null` の間（初期化前）は入力を受け付けない。
-   * The editor the bar inserts into. `null` while the editor is being
-   * initialized; the bar disables itself in that state.
-   */
   editor: Editor | null;
-  /** 編集中ページの id。referenced チェック / 自己参照除外のスコープに使う。 / Current page id for the referenced lookups. */
+  /** referenced チェック / 自己参照除外のスコープに使う。 */
   pageId?: string;
-  /**
-   * 編集中ページが所属するノート id。`null` は個人ページ、文字列はノート
-   * ネイティブページ。`useWikiLinkCandidates` のスコープに直接渡す。
-   * Owning note id. Forwarded to `useWikiLinkCandidates` to scope the
-   * candidate list (personal vs. same-note). See issue #713 Phase 4.
-   */
+  /** `null` は個人ページ、文字列ならそのノートのページ。`useWikiLinkCandidates` のスコープに渡す（issue #713 Phase 4）。 */
   pageNoteId: string | null;
-  /** 追加でルートに付ける className。 / Optional class name for the outer container. */
   className?: string;
-  /**
-   * `true` のとき input を親 flex 行の残り幅いっぱいに広げる（画面下部固定
-   * バー + Container レイアウト向け）。既定は従来の固定幅ピル。
-   *
-   * When `true`, the input stretches to fill the remaining width in a flex row
-   * (used by the fixed bottom bar inside `Container`). Defaults to the legacy
-   * fixed-width pill.
-   */
   fillWidth?: boolean;
-  /**
-   * バーの input にフォーカスを移すための imperative ハンドル。`focusContentRef`
-   * 等と同じ `MutableRefObject<(() => void) | null>` 規約。`useEditorWikiLinkShortcuts`
-   * の `Cmd/Ctrl+K` 経由で外部からフォーカスを移すために使う（issue #928）。
-   *
-   * Imperative handle for focusing the bar's input. Follows the project's
-   * `MutableRefObject<(() => void) | null>` convention (same as
-   * `focusContentRef`). Used by `useEditorWikiLinkShortcuts` to focus the
-   * bar via `Cmd/Ctrl+K` (issue #928).
-   */
+  /** `Cmd/Ctrl+K`（`useEditorWikiLinkShortcuts`）から外部で入力欄にフォーカスするためのハンドル（issue #928）。 */
   focusInputBarRef?: MutableRefObject<(() => void) | null>;
 }
 
-/**
- * FAB 左に常時表示されるピル型入力バー。役割はゴーストリンク作成を主目的と
- * しつつ、入力中に既存ページ候補を提示して既存リンク挿入もできる二役 UI
- * （issue #924 §2 / #926）。フォーカス時にエディタのカーソル位置を退避し、
- * 確定（Enter / 候補クリック）でその位置に Wiki Link を挿入してから
- * エディタへフォーカスを戻す。状態管理は `useWikiLinkInputBar` フックに
- * 委譲する。
- *
- * Pill-shaped input bar mounted next to the FAB. Primary purpose is creating
- * ghost wiki links; typing also shows existing-page suggestions for
- * inserting resolved links. On focus the bar saves the editor cursor so the
- * link lands where the user was writing; on confirm it inserts and returns
- * focus to the editor. Stateful logic lives in {@link useWikiLinkInputBar}.
- * See parent issue #924 §2 and sub-issue #926.
- */
+/** フォーカス時にエディタのカーソル位置を退避し、確定時にその位置へ挿入してからエディタへフォーカスを戻す。 */
 export const WikiLinkInputBar: React.FC<WikiLinkInputBarProps> = ({
   editor,
   pageId,

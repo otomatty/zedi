@@ -5,20 +5,6 @@ import { StorageAdapterPageRepository } from "./pageRepository/StorageAdapterPag
 import type { StorageAdapter } from "./storageAdapter/StorageAdapter";
 import type { ApiClient } from "./api/apiClient";
 
-/**
- * `pageRepository.ts` は型のみのインターフェース層であり、ランタイムロジックを
- * 持たない。本テストは「インターフェースを満たす実装が、各 method を 1:1 で
- * 下位ストア (=adapter) に委譲する」という契約をスパイで検証する。
- *
- * Concrete adapters (e.g. `StorageAdapterPageRepository`) carry their own
- * behaviour tests; here we only verify the interface contract — every method
- * exists, has the documented signature, and delegates verbatim.
- *
- * `pageRepository.ts` is a types-only module with no runtime behaviour. This
- * test pins the contract: any implementation must expose every documented
- * method and forward arguments to its underlying store.
- */
-
 interface PageStoreLike {
   pages: Map<string, Page>;
   links: Link[];
@@ -29,13 +15,6 @@ function makeStore(): PageStoreLike {
   return { pages: new Map(), links: [], ghostLinks: [] };
 }
 
-/**
- * 最小の `IPageRepository` 実装。各 method は store にしか触らず、CRUD と link
- * 系は spy 越しに呼び出し回数を検証できる。
- *
- * Minimal repository implementation that delegates each method straight to a
- * mutable store map; we then spy on it to verify delegation in tests.
- */
 function createInMemoryRepository(
   store: PageStoreLike,
   options?: PageRepositoryOptions,
@@ -413,19 +392,6 @@ describe("IPageRepository contract", () => {
   });
 });
 
-/**
- * 実プロダクションの `StorageAdapterPageRepository` が `IPageRepository` を満たし、
- * かつ adapter / API へ正しく委譲することを spy で確認するスモーク層。
- * CodeRabbit のレビュー対応: in-memory モックだけだと実装側の reg を見逃すため、
- * 実装に直接アンカーした薄い契約スイートを置く（網羅検証は
- * `pageRepository/StorageAdapterPageRepository.test.ts` 側）。
- *
- * Smoke layer that anchors `IPageRepository` contract assertions to the real
- * runtime implementation so adapter regressions surface here too. Exhaustive
- * delegation tests live alongside the implementation
- * (`pageRepository/StorageAdapterPageRepository.test.ts`); this block exists so
- * the interface file's test suite catches contract drift in the production class.
- */
 function createMockAdapter(): StorageAdapter {
   return {
     getAllPages: vi.fn().mockResolvedValue([]),

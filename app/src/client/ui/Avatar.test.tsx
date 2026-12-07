@@ -6,7 +6,6 @@ import { Avatar, AvatarStack } from "./Avatar";
 
 const people = [{ name: "葵" }, { name: "陸" }, { name: "海" }, { name: "空" }];
 
-/** User initials and grouped overflow. / 利用者の頭文字と表示上限を超えた人数。 */
 describe("Avatar and AvatarStack", () => {
   it("shows the first character while exposing the full name", () => {
     const container = document.createElement("div");

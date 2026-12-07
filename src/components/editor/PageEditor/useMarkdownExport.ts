@@ -8,9 +8,6 @@ interface UseMarkdownExportReturn {
   handleCopyMarkdown: () => Promise<void>;
 }
 
-/**
- * Hook for markdown export functionality
- */
 export function useMarkdownExport(
   title: string,
   content: string,

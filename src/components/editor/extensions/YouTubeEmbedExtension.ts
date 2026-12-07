@@ -2,21 +2,12 @@ import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { YouTubeEmbedNodeView } from "../YouTubeEmbedNodeView";
 
-/**
- * YouTube 埋め込みノードのオプション。
- * Options for the YouTube embed node extension.
- */
 export interface YouTubeEmbedOptions {
   HTMLAttributes: Record<string, unknown>;
 }
 
-/** YouTube 動画 ID のバリデーション / Validate a YouTube video ID (11 alphanumeric + _ + -) */
 const YOUTUBE_VIDEO_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
 
-/**
- * videoId から埋め込み URL を導出する。
- * Derives the embed URL from a video ID.
- */
 export function buildYouTubeEmbedUrl(videoId: string): string {
   return `https://www.youtube.com/embed/${videoId}`;
 }
@@ -24,22 +15,12 @@ export function buildYouTubeEmbedUrl(videoId: string): string {
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     youtubeEmbed: {
-      /**
-       * YouTube 動画を埋め込む（videoId のみ指定）。
-       * Insert a YouTube video embed (videoId only; embed URL is derived).
-       */
       insertYouTubeEmbed: (attrs: { videoId: string }) => ReturnType;
     };
   }
 }
 
-/**
- * YouTube 動画をiframeで埋め込み表示するノード拡張。
- * videoId のみをスキーマに保持し、埋め込み URL は常に videoId から導出する。
- *
- * Node extension that renders YouTube videos as iframe embeds.
- * Only stores videoId in the schema; the embed URL is always derived from it.
- */
+/** スキーマには `videoId` のみ保持し、埋め込み URL は常に `videoId` から導出する。 */
 export const YouTubeEmbed = Node.create<YouTubeEmbedOptions>({
   name: "youtubeEmbed",
 

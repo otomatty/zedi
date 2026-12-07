@@ -1,13 +1,4 @@
-/**
- * 管理画面 `/errors` の最小 E2E。`AdminGuard` と一覧 API を `page.route` で
- * モックし、ネットワーク到達不要で UI のレンダリングのみを検証する。
- *
- * Minimum E2E for the admin `/errors` page. Uses `page.route` to mock both the
- * `AdminGuard` auth probe and the list API so the test does not depend on a
- * running backend.
- *
- * @see https://github.com/otomatty/zedi/issues/804
- */
+/** `AdminGuard` と一覧 API を `page.route` でモックする（バックエンド不要）。 */
 import { test, expect } from "@playwright/test";
 
 const MOCK_ERROR = {
