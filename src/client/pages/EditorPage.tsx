@@ -19,8 +19,18 @@ import {
   fetchPageList,
   searchPages,
   setPagePinned,
+  uploadImage,
 } from "../api";
-import { createEditor, type LinkTarget } from "../editor/createEditor";
+import {
+  createEditor,
+  imageTargetValid,
+  insertImages,
+  trackImage,
+  untrackImage,
+  type LinkTarget,
+} from "../editor/createEditor";
+import { ImageInsertDialog } from "../editor/ImageInsertDialog";
+import { canInsertImages, type ImageHost } from "../editor/imageUpload";
 import { isLongPage, watchPageSize } from "../editor/pageSize";
 import { parseExcerpt } from "../lib/excerpt";
 import { personColor } from "../lib/notePresentation";
@@ -30,10 +40,15 @@ import { pageDocName, pageOutbox, pendingPageDetail, useOnline, usePendingPages 
 import { AvatarStack } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { CardGrid, CardGridItem } from "../ui/CardGrid";
+import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/IconButton";
 import { PageCard } from "../ui/PageCard";
 import { StatusPill } from "../ui/StatusPill";
+import { Toast } from "../ui/Toast";
+import { useToast } from "../ui/useToast";
 import "./EditorPage.css";
+
+const IMAGE_GONE_MESSAGE = "置き換える画像が見つかりませんでした";
 
 const STATUS_LABEL = {
   connecting: "接続中",
@@ -157,6 +172,16 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
   const [textblocks, setTextblocks] = useState(0);
   const [pinUpdating, setPinUpdating] = useState(false);
   const [pinFailed, setPinFailed] = useState(false);
+  const [imageDialog, setImageDialog] = useState<{ replaceId?: number } | null>(null);
+  const [draggingImages, setDraggingImages] = useState(false);
+  const toast = useToast();
+  const closeImageDialog = () => {
+    const replaceId = imageDialog?.replaceId;
+    const editor = editorRef.current;
+    if (replaceId !== undefined && editor) untrackImage(editor, replaceId);
+    setImageDialog(null);
+  };
+  const showToastRef = useRef(toast.show);
   const noteId = page.data?.noteId ?? defaultNoteId;
   const readOnly = page.data?.role === "viewer";
   const owner = page.data?.role === "owner";
@@ -168,7 +193,8 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
   const userRef = useRef({ name: userName, color: userColor });
   useLayoutEffect(() => {
     noteIdRef.current = noteId;
-  }, [noteId]);
+    showToastRef.current = toast.show;
+  }, [noteId, toast.show]);
 
   useLayoutEffect(() => {
     userRef.current = { name: userName, color: userColor };
@@ -180,10 +206,27 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
     if (!element || !ready) return;
 
     const mountEditor = (collaboration?: Parameters<typeof createEditor>[0]["collaboration"]) => {
+      const images: ImageHost = {
+        noteId: () => noteIdRef.current,
+        isOnline: () => navigator.onLine,
+        notify: (messages) => showToastRef.current(messages),
+        upload: uploadImage,
+        openInsertDialog: (replacePos) => {
+          if (!canInsertImages(images)) return;
+          if (replacePos === undefined) {
+            setImageDialog({});
+            return;
+          }
+          const replaceId = trackImage(editor, replacePos);
+          if (replaceId !== null) setImageDialog({ replaceId });
+        },
+        onDragChange: setDraggingImages,
+      };
       const editor = createEditor({
         element,
         collaboration,
         searchTargets: (query) => searchTargets(noteIdRef.current, query),
+        images,
       });
       editorRef.current = editor;
       const stopWatchingSize = watchPageSize(editor, setTextblocks);
@@ -321,6 +364,17 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
     providerRef.current?.awareness.setLocalStateField("user", userRef.current);
   }, [userName, userColor]);
 
+  // エディタの外へドロップしても、重ね表示が残らないようにする。
+  useEffect(() => {
+    const stop = () => setDraggingImages(false);
+    document.addEventListener("drop", stop, true);
+    document.addEventListener("dragend", stop, true);
+    return () => {
+      document.removeEventListener("drop", stop, true);
+      document.removeEventListener("dragend", stop, true);
+    };
+  }, []);
+
   useEffect(() => {
     if (!pending && providerRef.current && !providerRef.current.shouldConnect) {
       setStatus("connecting");
@@ -382,7 +436,7 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
           </div>,
           headerActions,
         )}
-      <section class="editor-sheet">
+      <section class={draggingImages ? "editor-sheet dragging" : "editor-sheet"}>
         <h1>{page.data?.title ?? "…"}</h1>
         {pinFailed && (
           <p role="alert" class="editor-warning">
@@ -397,7 +451,37 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
           </p>
         )}
         <div ref={hostRef} class="editor-host" data-testid="editor" />
+        {draggingImages && (
+          <div class="drop-overlay" aria-hidden="true">
+            <span class="drop-icon">
+              <Icon name="image" size={28} />
+            </span>
+            <strong>ドロップして画像を挿入</strong>
+            <span>PNG・JPEG・GIF・WebP、10 MB まで ・ 複数まとめて入れられます</span>
+          </div>
+        )}
       </section>
+      {imageDialog && (
+        <ImageInsertDialog
+          mode={imageDialog.replaceId === undefined ? "insert" : "replace"}
+          onClose={closeImageDialog}
+          onSubmit={(input) => {
+            const { replaceId } = imageDialog;
+            const editor = editorRef.current;
+            setImageDialog(null);
+            if (!editor) return;
+            if (replaceId === undefined) {
+              insertImages(editor, [input]);
+              return;
+            }
+            const found = imageTargetValid(editor, replaceId);
+            if (found) insertImages(editor, [input], { replaceId });
+            untrackImage(editor, replaceId);
+            if (!found) toast.show([IMAGE_GONE_MESSAGE]);
+          }}
+        />
+      )}
+      <Toast messages={toast.messages} />
       {page.status === "success" && !pending && <Connections id={id} noteId={noteId} />}
     </div>
   );

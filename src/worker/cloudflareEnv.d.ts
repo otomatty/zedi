@@ -6,6 +6,7 @@ declare global {
     interface Env {
       DB: D1Database;
       PageRoom: DurableObjectNamespace;
+      IMAGES: R2Bucket;
       BETTER_AUTH_SECRET: string;
       BETTER_AUTH_URL?: string;
       ENVIRONMENT?: string;

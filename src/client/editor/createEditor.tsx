@@ -14,6 +14,13 @@ import StarterKit from "@tiptap/starter-kit";
 import Suggestion from "@tiptap/suggestion";
 import { createRoot } from "hono/jsx/dom/client";
 import type * as Y from "yjs";
+import { ImageNode } from "./imageNode";
+import {
+  createImageUpload,
+  type ImageHost,
+  type ImageInput,
+  type ImageTarget,
+} from "./imageUpload";
 import { SLASH_ITEMS, filterSlashItems, type SlashItem } from "./slashItems";
 import type { Awareness } from "y-protocols/awareness";
 import { SharedCarets } from "./sharedCarets";
@@ -134,11 +141,44 @@ function applySlash(chain: ChainedCommands, id: SlashItem["id"]): ChainedCommand
       return chain.toggleBlockquote();
     case "divider":
       return chain.setHorizontalRule();
+    case "image":
+      return chain;
   }
 }
 
-const SlashCommand = Extension.create({
+interface ImageUploadApi {
+  insert: (inputs: readonly ImageInput[], target?: ImageTarget) => boolean;
+  track: (pos: number) => number | null;
+  untrack: (id: number) => void;
+  isTracked: (id: number) => boolean;
+}
+
+const ImageUpload = Extension.create<{ host: ImageHost | null }, ImageUploadApi>({
+  name: "imageUpload",
+  addOptions() {
+    return { host: null };
+  },
+  addStorage() {
+    return { insert: () => true, track: () => null, untrack: () => {}, isTracked: () => false };
+  },
+  addProseMirrorPlugins() {
+    const { host } = this.options;
+    if (!host) return [];
+    const upload = createImageUpload(host);
+    const { plugin } = upload;
+    this.storage.insert = (inputs, target) => upload.insert(this.editor.view, inputs, target);
+    this.storage.track = (pos) => upload.track(this.editor.view, pos);
+    this.storage.untrack = (id) => upload.untrack(this.editor.view, id);
+    this.storage.isTracked = (id) => upload.isTracked(this.editor.view, id);
+    return [plugin];
+  },
+});
+
+const SlashCommand = Extension.create<{ openImageDialog: () => void }>({
   name: "slashCommand",
+  addOptions() {
+    return { openImageDialog: () => {} };
+  },
   addProseMirrorPlugins() {
     return [
       Suggestion<SlashItem, SlashItem>({
@@ -146,13 +186,46 @@ const SlashCommand = Extension.create({
         char: "/",
         pluginKey: new PluginKey("slashCommand"),
         items: ({ query }) => (query ? filterSlashItems(query) : [...SLASH_ITEMS]),
-        command: ({ editor, range, props }) =>
-          applySlash(editor.chain().focus().deleteRange(range), props.id).run(),
-        render: createSuggestionRenderer<SlashItem>((i) => i.title, "コマンドがありません"),
+        command: ({ editor, range, props }) => {
+          const chain = editor.chain().focus().deleteRange(range);
+          if (props.id === "image") {
+            chain.run();
+            this.options.openImageDialog();
+            return;
+          }
+          applySlash(chain, props.id).run();
+        },
+        render: createSuggestionRenderer<SlashItem>(
+          (i) => i.title,
+          "コマンドがありません",
+          (i) => ({ icon: i.icon, hint: i.hint }),
+        ),
       }),
     ];
   },
 });
+
+const imageUploadOf = (editor: Editor) =>
+  (editor.storage as unknown as { imageUpload?: ImageUploadApi }).imageUpload;
+
+// 置き換えのダイアログを開いている間も、画像の位置を追う。閉じたら untrackImage で外す。
+export const trackImage = (editor: Editor, pos: number): number | null =>
+  imageUploadOf(editor)?.track(pos) ?? null;
+
+export const untrackImage = (editor: Editor, id: number): void =>
+  imageUploadOf(editor)?.untrack(id);
+
+export const imageTargetValid = (editor: Editor, id: number): boolean =>
+  imageUploadOf(editor)?.isTracked(id) ?? false;
+
+// 置き換え先が見つからないときだけ false。
+export function insertImages(
+  editor: Editor,
+  inputs: readonly ImageInput[],
+  target?: ImageTarget,
+): boolean {
+  return imageUploadOf(editor)?.insert(inputs, target) ?? true;
+}
 
 export function createEditor(options: {
   element: HTMLElement;
@@ -164,6 +237,7 @@ export function createEditor(options: {
     carets?: "shared" | "tiptap" | "off";
   };
   searchTargets: (query: string) => Promise<LinkTarget[]>;
+  images?: ImageHost;
 }): Editor {
   const collab = options.collaboration;
   return new Editor({
@@ -187,7 +261,11 @@ export function createEditor(options: {
         : [StarterKit]),
       WikiLink.configure({ searchTargets: options.searchTargets }),
       Tag,
-      SlashCommand,
+      ImageNode.configure({
+        requestReplace: (pos) => options.images?.openInsertDialog(pos),
+      }),
+      ImageUpload.configure({ host: options.images ?? null }),
+      SlashCommand.configure({ openImageDialog: () => options.images?.openInsertDialog() }),
     ],
     editorProps: { attributes: { class: "prose", "aria-label": "本文" } },
   });

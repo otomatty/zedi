@@ -17,6 +17,7 @@ import {
   createNote,
   updateNote,
   deleteNote,
+  uploadImage,
 } from "./api";
 
 const me = {
@@ -149,5 +150,104 @@ describe("note and page APIs", () => {
     await expect(inviteMember("n", "a@example.com", "viewer")).rejects.toMatchObject({
       status: 404,
     });
+  });
+});
+
+describe("uploadImage", () => {
+  class FakeXhr {
+    static last: FakeXhr;
+    method = "";
+    url = "";
+    headers: Record<string, string> = {};
+    body: unknown;
+    status = 0;
+    responseText = "";
+    aborted = false;
+    upload: { onprogress: ((e: unknown) => void) | null } = { onprogress: null };
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    onabort: (() => void) | null = null;
+    constructor() {
+      FakeXhr.last = this;
+    }
+    open(method: string, url: string) {
+      this.method = method;
+      this.url = url;
+    }
+    setRequestHeader(name: string, value: string) {
+      this.headers[name.toLowerCase()] = value;
+    }
+    send(body: unknown) {
+      this.body = body;
+    }
+    abort() {
+      this.aborted = true;
+      this.onabort?.();
+    }
+    finish(status: number, body: unknown) {
+      this.status = status;
+      this.responseText = JSON.stringify(body);
+      this.onload?.();
+    }
+  }
+  const file = new File([new Uint8Array(3)], "a.png", { type: "image/png" });
+  const hooks = () => ({ signal: new AbortController().signal, onProgress: vi.fn() });
+
+  it("posts the raw file with its type and answers with the src", async () => {
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    const promise = uploadImage("n 1", file, hooks());
+    expect(FakeXhr.last.method).toBe("POST");
+    expect(FakeXhr.last.url).toBe("/api/notes/n%201/images");
+    expect(FakeXhr.last.headers["content-type"]).toBe("image/png");
+    expect(FakeXhr.last.body).toBe(file);
+    FakeXhr.last.finish(201, { id: "i1", src: "/api/images/i1" });
+    expect(await promise).toEqual({ src: "/api/images/i1" });
+  });
+
+  it("reports the progress as a ratio, or null when the size is unknown", async () => {
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    const h = hooks();
+    const promise = uploadImage("n1", file, h);
+    FakeXhr.last.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 4 });
+    FakeXhr.last.upload.onprogress?.({ lengthComputable: false, loaded: 1, total: 0 });
+    expect(h.onProgress.mock.calls).toEqual([[0.25], [null]]);
+    FakeXhr.last.finish(201, { src: "/api/images/i1" });
+    await promise;
+  });
+
+  it("rejects with the status when the server refuses", async () => {
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    const promise = uploadImage("n1", file, hooks());
+    FakeXhr.last.finish(413, { error: "image too large" });
+    await expect(promise).rejects.toMatchObject({ status: 413 });
+  });
+
+  it("rejects when the answer has no src", async () => {
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    const promise = uploadImage("n1", file, hooks());
+    FakeXhr.last.finish(201, {});
+    await expect(promise).rejects.toBeInstanceOf(Error);
+  });
+
+  it("rejects on a network failure", async () => {
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    const promise = uploadImage("n1", file, hooks());
+    FakeXhr.last.onerror?.();
+    await expect(promise).rejects.toBeInstanceOf(Error);
+  });
+
+  it("aborts the request when the signal fires, and never sends if already aborted", async () => {
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    const controller = new AbortController();
+    const promise = uploadImage("n1", file, { signal: controller.signal, onProgress: vi.fn() });
+    controller.abort();
+    expect(FakeXhr.last.aborted).toBe(true);
+    await expect(promise).rejects.toMatchObject({ name: "AbortError" });
+
+    const done = new AbortController();
+    done.abort();
+    await expect(
+      uploadImage("n1", file, { signal: done.signal, onProgress: vi.fn() }),
+    ).rejects.toMatchObject({ name: "AbortError" });
   });
 });

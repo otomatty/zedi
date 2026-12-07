@@ -429,3 +429,251 @@ describe("EditorPage connections refresh", () => {
     },
   );
 });
+
+describe("EditorPage images", () => {
+  const withImage = async () => {
+    const editor = mount({ currentPage: { ...page, role: "editor" } });
+    editor.render(<EditorPage id="p1" defaultNoteId="n1" />);
+    const instance = await waitFor(() => {
+      const mounted = window.__zediApp?.editor;
+      if (!mounted) throw new Error("Expected the editor to mount");
+      return mounted;
+    });
+    instance.commands.setContent(
+      '<p>a</p><img src="https://images.example.com/old.jpg" alt="残す"><p>b</p>',
+    );
+    return { ...editor, instance };
+  };
+  const select = (instance: NonNullable<typeof window.__zediApp>["editor"]) => {
+    let pos = -1;
+    instance?.state.doc.descendants((node, at) => {
+      if (node.type.name === "image") pos = at;
+    });
+    instance?.commands.setNodeSelection(pos);
+  };
+  const toolbarButton = (name: string) =>
+    waitFor(() => {
+      const button = document.querySelector<HTMLElement>(`.image-toolbar [aria-label="${name}"]`);
+      if (!button) throw new Error(`no ${name} button`);
+      return button;
+    });
+
+  it("replaces the source of the selected image from the dialog and keeps its alt text", async () => {
+    const { instance } = await withImage();
+    select(instance);
+    fireEvent.click(await toolbarButton("置き換え"));
+    const dialog = await screen().findByRole("dialog");
+    expect(within(dialog).getByText("画像を置き換え")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "URL" }));
+    const field = await within(dialog).findByLabelText("画像の URL");
+    (field as HTMLInputElement).value = "https://images.example.com/new.jpg";
+    fireEvent.input(field);
+    const submit = await within(dialog).findByRole("button", { name: "置き換え" });
+    await waitFor(() => expect((submit as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(submit);
+    await waitFor(() => expect(instance.getHTML()).toContain("https://images.example.com/new.jpg"));
+    expect(instance.getHTML()).toContain('alt="残す"');
+    expect(instance.getHTML()).not.toContain("old.jpg");
+    expect(instance.getHTML().match(/<img/g)).toHaveLength(1);
+  });
+
+  it("only says it is offline instead of opening the dialog", async () => {
+    const { instance } = await withImage();
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    select(instance);
+    fireEvent.click(await toolbarButton("置き換え"));
+    const status = await screen().findByText(
+      "オフラインのため、画像を入れられません。オンラインに戻ってからもう一度お試しください",
+    );
+    expect(status.closest('[role="status"]')).not.toBeNull();
+    expect(queryByRole(document.body, "dialog", { hidden: true })).toBeNull();
+  });
+
+  it("shows a drop overlay while image files are dragged over, and hides it after the drop", async () => {
+    const { instance } = await withImage();
+    const data = { types: ["Files"], items: [{ kind: "file", type: "image/png" }], files: [] };
+    instance.view.dom.dispatchEvent(
+      Object.assign(new Event("dragenter", { bubbles: true, cancelable: true }), {
+        dataTransfer: data,
+      }),
+    );
+    await screen().findByText("ドロップして画像を挿入");
+    document.body.dispatchEvent(new Event("drop", { bubbles: true }));
+    await waitFor(() => expect(screen().queryByText("ドロップして画像を挿入")).toBeNull());
+  });
+});
+
+const start = async () => {
+  const editor = mount({ currentPage: { ...page, role: "editor" } });
+  editor.render(<EditorPage id="p1" defaultNoteId="n1" />);
+  const instance = await waitFor(() => {
+    const mounted = window.__zediApp?.editor;
+    if (!mounted) throw new Error("Expected the editor to mount");
+    return mounted;
+  });
+  instance.commands.setContent(
+    '<p>a</p><img src="https://images.example.com/old.jpg" alt="残す"><p>b</p>',
+  );
+  return { ...editor, instance };
+};
+
+describe("EditorPage images, in detail", () => {
+  const dragEnter = (instance: NonNullable<typeof window.__zediApp>["editor"]) =>
+    instance?.view.dom.dispatchEvent(
+      Object.assign(new Event("dragenter", { bubbles: true, cancelable: true }), {
+        dataTransfer: { types: ["Files"], items: [{ kind: "file", type: "image/png" }], files: [] },
+      }),
+    );
+  const sheet = () => document.querySelector(".editor-sheet");
+  const openInsertDialog = async (instance: NonNullable<typeof window.__zediApp>["editor"]) => {
+    instance?.commands.setTextSelection(1);
+    instance?.commands.insertContent("/img");
+    const option = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>(".suggestion-popup li");
+      if (!found) throw new Error("no suggestion");
+      return found;
+    });
+    fireEvent.mouseDown(option);
+    return screen().findByRole("dialog");
+  };
+
+  it("shows no drop overlay until image files are dragged over", async () => {
+    const { instance } = await start();
+    expect(sheet()?.className).toBe("editor-sheet");
+    expect(screen().queryByText("ドロップして画像を挿入")).toBeNull();
+    dragEnter(instance);
+    await screen().findByText("ドロップして画像を挿入");
+    expect(sheet()?.className).toBe("editor-sheet dragging");
+    expect(document.querySelector(".drop-overlay")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("hides the overlay when a drag ends anywhere, and also when a drop happens", async () => {
+    const { instance } = await start();
+    dragEnter(instance);
+    await screen().findByText("ドロップして画像を挿入");
+    document.body.dispatchEvent(new Event("dragend", { bubbles: true }));
+    await waitFor(() => expect(screen().queryByText("ドロップして画像を挿入")).toBeNull());
+    dragEnter(instance);
+    await screen().findByText("ドロップして画像を挿入");
+    document.body.dispatchEvent(new Event("drop", { bubbles: true }));
+    await waitFor(() => expect(screen().queryByText("ドロップして画像を挿入")).toBeNull());
+  });
+
+  it("opens the insert dialog from the slash command and closes it with cancel", async () => {
+    const { instance } = await start();
+    const dialog = await openInsertDialog(instance);
+    expect(within(dialog).getByText("画像を挿入")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
+    await waitFor(() => expect(queryByRole(document.body, "dialog", { hidden: true })).toBeNull());
+  });
+
+  it("adds a new image at the cursor, leaving the existing one alone, and closes the dialog", async () => {
+    const { instance } = await start();
+    const dialog = await openInsertDialog(instance);
+    fireEvent.click(within(dialog).getByRole("button", { name: "URL" }));
+    const field = await within(dialog).findByLabelText("画像の URL");
+    (field as HTMLInputElement).value = "https://images.example.com/new.jpg";
+    fireEvent.input(field);
+    const submit = within(dialog).getByRole("button", { name: "挿入" }) as HTMLButtonElement;
+    await waitFor(() => expect(submit.disabled).toBe(false));
+    fireEvent.click(submit);
+    await waitFor(() => expect(instance.getHTML()).toContain("https://images.example.com/new.jpg"));
+    expect(instance.getHTML()).toContain("https://images.example.com/old.jpg");
+    expect(instance.getHTML()).toContain('alt="残す"');
+    await waitFor(() => expect(queryByRole(document.body, "dialog", { hidden: true })).toBeNull());
+  });
+
+  it("uploads a chosen file to the note that is open", async () => {
+    const { instance } = await start();
+    const opened: string[] = [];
+    class FakeXhr {
+      status = 201;
+      responseText = JSON.stringify({ src: "/api/images/up1" });
+      upload = {} as { onprogress?: unknown };
+      onload: (() => void) | null = null;
+      onerror = null;
+      onabort = null;
+      open(_method: string, url: string) {
+        opened.push(url);
+      }
+      setRequestHeader() {}
+      abort() {}
+      send() {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    URL.createObjectURL = vi.fn(() => "blob:chosen");
+    URL.revokeObjectURL = vi.fn();
+    const dialog = await openInsertDialog(instance);
+    const input = within(dialog).getByLabelText("画像ファイル") as HTMLInputElement;
+    Object.defineProperty(input, "files", {
+      value: [new File([new Uint8Array(4)], "a.png", { type: "image/png" })],
+      configurable: true,
+    });
+    fireEvent.input(input);
+    const submit = within(dialog).getByRole("button", { name: "挿入" }) as HTMLButtonElement;
+    await waitFor(() => expect(submit.disabled).toBe(false));
+    fireEvent.click(submit);
+    await waitFor(() => expect(instance.getHTML()).toContain("/api/images/up1"));
+    expect(opened).toEqual(["/api/notes/n1/images"]);
+  });
+});
+
+describe("EditorPage image replacing", () => {
+  const openReplaceDialog = async (instance: NonNullable<typeof window.__zediApp>["editor"]) => {
+    instance?.commands.setNodeSelection(3);
+    const button = await waitFor(() => {
+      const found = instance?.view.dom.querySelector<HTMLElement>('button[aria-label="置き換え"]');
+      if (!found) throw new Error("no replace button");
+      return found;
+    });
+    fireEvent.click(button);
+    return screen().findByRole("dialog");
+  };
+  const submitUrl = async (dialog: HTMLElement, url: string) => {
+    fireEvent.click(within(dialog).getByRole("button", { name: "URL" }));
+    const field = await within(dialog).findByLabelText("画像の URL");
+    (field as HTMLInputElement).value = url;
+    fireEvent.input(field);
+    const submit = within(dialog).getByRole("button", { name: "置き換え" }) as HTMLButtonElement;
+    await waitFor(() => expect(submit.disabled).toBe(false));
+    fireEvent.click(submit);
+  };
+  const srcs = (instance: NonNullable<typeof window.__zediApp>["editor"]) => {
+    const found: unknown[] = [];
+    instance?.state.doc.descendants((node) => {
+      if (node.type.name === "image") found.push(node.attrs.src);
+    });
+    return found;
+  };
+
+  it("replaces the right image when text was added before it while the dialog was open", async () => {
+    const { instance } = await start();
+    instance.commands.insertContentAt(4, {
+      type: "image",
+      attrs: { src: "https://images.example.com/z.jpg" },
+    });
+    const dialog = await openReplaceDialog(instance);
+    instance.commands.insertContentAt(1, "共同編集");
+    await submitUrl(dialog, "https://images.example.com/new.jpg");
+    await waitFor(() =>
+      expect(srcs(instance)).toEqual([
+        "https://images.example.com/new.jpg",
+        "https://images.example.com/z.jpg",
+      ]),
+    );
+  });
+
+  it("changes nothing and says so when the image was deleted while the dialog was open", async () => {
+    const { instance } = await start();
+    const dialog = await openReplaceDialog(instance);
+    instance.commands.deleteRange({ from: 3, to: 4 });
+    await submitUrl(dialog, "https://images.example.com/new.jpg");
+    await screen().findByText("置き換える画像が見つかりませんでした");
+    expect(srcs(instance)).toEqual([]);
+    await waitFor(() => expect(queryByRole(document.body, "dialog", { hidden: true })).toBeNull());
+  });
+});
+
+const screen = () => within(document.body);

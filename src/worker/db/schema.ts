@@ -148,6 +148,24 @@ export const deletedPageIds = sqliteTable("deleted_page_ids", {
   deletedAt: integer("deleted_at").notNull(),
 });
 
+// 本体は R2 の `images/<id>`。ノートを消すと行は消え、R2 の物は残る(掃除は未対応)。
+export const images = sqliteTable(
+  "images",
+  {
+    id: text("id").primaryKey(),
+    noteId: text("note_id")
+      .notNull()
+      .references(() => notes.id, { onDelete: "cascade" }),
+    uploadedBy: text("uploaded_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    contentType: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("images_note").on(t.noteId)],
+);
+
 export const pageLinks = sqliteTable(
   "page_links",
   {

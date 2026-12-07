@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   PageRoom: DurableObjectNamespace;
+  IMAGES: R2Bucket;
   /** `wrangler secret put` / `.dev.vars` で設定する。 */
   BETTER_AUTH_SECRET: string;
   /** 開発ではリクエストのオリジンが既定。 */

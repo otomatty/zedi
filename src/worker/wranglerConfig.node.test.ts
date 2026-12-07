@@ -115,6 +115,19 @@ describe("deployment environments in the Worker config", () => {
     expect(new Set(databaseNames).size).toBe(2);
   });
 
+  it("binds an image bucket named IMAGES in every environment, each to its own bucket", () => {
+    // 画像の置き場は環境ごとに分ける(staging の操作で本番の画像を消さないため)。
+    const config = readWranglerConfig();
+    const envs = (config.env ?? {}) as Record<string, Record<string, unknown>>;
+    const names = [config, envs.production, envs.staging].map((scope) => {
+      const buckets = (scope?.r2_buckets ?? []) as Record<string, unknown>[];
+      const images = buckets.filter((bucket) => bucket.binding === "IMAGES");
+      expect(images).toHaveLength(1);
+      return images[0]?.bucket_name;
+    });
+    expect(names).toEqual(["zedi-images-local", "zedi-images", "zedi-images-staging"]);
+  });
+
   it("publishes each public hostname on its own Worker", () => {
     // 公開ホストは環境ごとの Worker に付ける。preview.zedi-note.app はプレビュー専用で、
     // ステージング本体のルートにはしない。

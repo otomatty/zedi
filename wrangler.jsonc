@@ -27,6 +27,8 @@
       "migrations_dir": "migrations",
     },
   ],
+  // 画像の置き場。バケットは先に作る(`bunx wrangler r2 bucket create <name>`)。ローカルは miniflare が作る。
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "zedi-images-local" }],
   // Test IdP that stands in for Google (wrangler.test-idp.jsonc). Never add it to `env.production`.
   "services": [{ "binding": "TEST_IDP", "service": "zedi-test-idp" }],
   // BETTER_AUTH_SECRET and ENVIRONMENT=development come from `.dev.vars` locally (see
@@ -49,6 +51,7 @@
         },
       ],
       "services": [],
+      "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "zedi-images" }],
       "durable_objects": {
         "bindings": [{ "name": "PageRoom", "class_name": "PageRoom" }],
       },
@@ -91,6 +94,7 @@
         },
       ],
       "services": [],
+      "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "zedi-images-staging" }],
       "durable_objects": {
         "bindings": [{ "name": "PageRoom", "class_name": "PageRoom" }],
       },

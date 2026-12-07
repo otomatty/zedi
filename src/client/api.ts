@@ -134,3 +134,42 @@ export const createPage = (noteId: string, title: string, id: string): Promise<{
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ id, title }),
   });
+
+const abortError = () => new DOMException("aborted", "AbortError");
+
+// fetch はアップロードの進み具合が取れないので XMLHttpRequest を使う。
+export function uploadImage(
+  noteId: string,
+  file: File,
+  { signal, onProgress }: { signal: AbortSignal; onProgress: (ratio: number | null) => void },
+): Promise<{ src: string }> {
+  const url = `/api/notes/${encodeURIComponent(noteId)}/images`;
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(abortError());
+    const xhr = new XMLHttpRequest();
+    const onAbort = () => xhr.abort();
+    signal.addEventListener("abort", onAbort, { once: true });
+    const settle = (fn: () => void) => {
+      signal.removeEventListener("abort", onAbort);
+      fn();
+    };
+    xhr.upload.onprogress = (event) =>
+      onProgress(event.lengthComputable && event.total > 0 ? event.loaded / event.total : null);
+    xhr.onload = () =>
+      settle(() => {
+        if (xhr.status !== 201) return reject(new ApiError(xhr.status, url));
+        try {
+          const body = JSON.parse(xhr.responseText) as { src?: unknown };
+          if (typeof body.src === "string") return resolve({ src: body.src });
+        } catch {
+          // 下の不正な応答として扱う。
+        }
+        reject(new Error(`unexpected response from ${url}`));
+      });
+    xhr.onerror = () => settle(() => reject(new Error(`network error: ${url}`)));
+    xhr.onabort = () => settle(() => reject(abortError()));
+    xhr.open("POST", url);
+    xhr.setRequestHeader("content-type", file.type);
+    xhr.send(file);
+  });
+}

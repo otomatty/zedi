@@ -52,6 +52,15 @@ describe("strategyFor", () => {
     for (const r of passthrough) expect(strategyFor(r, ORIGIN), r.url).toBe("network");
   });
 
+  it("never stores uploaded images, which depend on who may read the note", () => {
+    expect(strategyFor(request("/api/images/0b7f6c2e-1111-4222-8333-444455556666"), ORIGIN)).toBe(
+      "network",
+    );
+    expect(strategyFor(request("/api/notes/n1/images", { method: "POST" }), ORIGIN)).toBe(
+      "network",
+    );
+  });
+
   it("leaves navigations to the API alone (magic-link verification)", () => {
     const verify = request("/api/auth/magic-link/verify?token=t&callbackURL=%2Fnotes", {
       mode: "navigate",

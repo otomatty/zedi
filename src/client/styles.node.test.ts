@@ -52,3 +52,23 @@ describe("font tokens", () => {
     expect(read("index.html")).toContain("Shippori+Mincho+B1");
   });
 });
+
+describe("editor images", () => {
+  const rule = (css: string, selector: string) =>
+    new RegExp(`${selector.replace(/[.>]/g, "\\$&")}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+
+  it("shows the whole image: contained, never stretched, never upscaled, capped by the viewport", () => {
+    const image = rule(read("editor/image.css"), ".editor-image > img");
+    expect(image).toContain("object-fit: contain");
+    expect(image).toContain("max-width: 100%");
+    expect(image).toContain("height: auto");
+    expect(image).toContain("max-height: min(70vh, 720px)");
+    expect(image).not.toMatch(/(^|[\s;])width:/);
+  });
+
+  it("keeps the selection outline and toolbar anchored to the image itself", () => {
+    const css = read("editor/image.css");
+    expect(rule(css, ".editor-image")).toContain("width: fit-content");
+    expect(rule(css, ".editor-image")).toContain("max-width: 100%");
+  });
+});
