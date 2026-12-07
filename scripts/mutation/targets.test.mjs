@@ -6,7 +6,7 @@ import {
   changedContentPaths,
   counterpartCandidates,
   isMutationTarget,
-  parseNameStatus,
+  parseRawDiff,
   selectChangedTargets,
   selectSkippedIntegrationOnly,
 } from "./targets.mjs";
@@ -79,45 +79,84 @@ describe("isMutationTarget", () => {
   });
 });
 
-// git diff --name-status -z -M の解釈 / Parsing name-status output
-describe("parseNameStatus", () => {
-  it("reads status, similarity and paths, including renames with two paths", () => {
-    const out = [
-      "M",
-      "a.ts",
-      "A",
-      "b.ts",
-      "R095",
-      "old.ts",
-      "new.ts",
-      "D",
-      "c.ts",
-      "R100",
-      "x",
-      "y",
-    ];
-    expect(parseNameStatus(out.join("\0") + "\0")).toEqual([
-      { status: "M", similarity: null, path: "a.ts", oldPath: null },
-      { status: "A", similarity: null, path: "b.ts", oldPath: null },
-      { status: "R", similarity: 95, path: "new.ts", oldPath: "old.ts" },
-      { status: "D", similarity: null, path: "c.ts", oldPath: null },
-      { status: "R", similarity: 100, path: "y", oldPath: "x" },
+// git diff --raw -z -M --full-index の解釈 / Parsing raw diff output
+const sha = (c) => c.repeat(40);
+const ZERO = "0".repeat(40);
+const raw = (status, src, dst, ...paths) =>
+  [`:100644 100644 ${src} ${dst} ${status}`, ...paths].join("\0") + "\0";
+
+describe("parseRawDiff", () => {
+  it("reads blob ids, status, similarity and paths, including renames with two paths", () => {
+    const out =
+      raw("M", sha("1"), sha("2"), "a.ts") +
+      raw("A", ZERO, sha("3"), "b.ts") +
+      raw("R095", sha("4"), sha("5"), "old.ts", "new.ts") +
+      raw("D", sha("6"), ZERO, "c.ts") +
+      raw("R100", sha("7"), sha("7"), "x", "y");
+    expect(parseRawDiff(out)).toEqual([
+      {
+        status: "M",
+        similarity: null,
+        srcSha: sha("1"),
+        dstSha: sha("2"),
+        path: "a.ts",
+        oldPath: null,
+      },
+      {
+        status: "A",
+        similarity: null,
+        srcSha: ZERO,
+        dstSha: sha("3"),
+        path: "b.ts",
+        oldPath: null,
+      },
+      {
+        status: "R",
+        similarity: 95,
+        srcSha: sha("4"),
+        dstSha: sha("5"),
+        path: "new.ts",
+        oldPath: "old.ts",
+      },
+      {
+        status: "D",
+        similarity: null,
+        srcSha: sha("6"),
+        dstSha: ZERO,
+        path: "c.ts",
+        oldPath: null,
+      },
+      { status: "R", similarity: 100, srcSha: sha("7"), dstSha: sha("7"), path: "y", oldPath: "x" },
     ]);
   });
 
   it("returns an empty list for empty output", () => {
-    expect(parseNameStatus("")).toEqual([]);
+    expect(parseRawDiff("")).toEqual([]);
   });
 
   it("reads copies with a similarity", () => {
-    expect(parseNameStatus("C075\0a.ts\0b.ts\0")).toEqual([
-      { status: "C", similarity: 75, path: "b.ts", oldPath: "a.ts" },
+    expect(parseRawDiff(raw("C075", sha("a"), sha("b"), "a.ts", "b.ts"))).toEqual([
+      {
+        status: "C",
+        similarity: 75,
+        srcSha: sha("a"),
+        dstSha: sha("b"),
+        path: "b.ts",
+        oldPath: "a.ts",
+      },
     ]);
   });
 });
 
 describe("changedContentPaths", () => {
-  const entry = (status, path, similarity = null) => ({ status, similarity, path, oldPath: null });
+  const entry = (status, path, similarity = null, srcSha = sha("1"), dstSha = sha("2")) => ({
+    status,
+    similarity,
+    srcSha,
+    dstSha,
+    path,
+    oldPath: null,
+  });
 
   it("keeps added, modified and copied files", () => {
     expect(changedContentPaths([entry("A", "a"), entry("M", "m"), entry("C", "c", 100)])).toEqual([
@@ -127,14 +166,24 @@ describe("changedContentPaths", () => {
     ]);
   });
 
-  it("keeps renames below 100% similarity at the destination path", () => {
+  it("keeps renames with a different blob below 100% similarity at the destination path", () => {
     expect(changedContentPaths([entry("R", "new", 99)])).toEqual(["new"]);
   });
 
-  it("drops pure renames, deletions and type changes", () => {
-    expect(
-      changedContentPaths([entry("R", "new", 100), entry("D", "gone"), entry("T", "t")]),
-    ).toEqual([]);
+  it("keeps an R100 rename whose blob changed (lines reordered)", () => {
+    expect(changedContentPaths([entry("R", "new", 100, sha("1"), sha("2"))])).toEqual(["new"]);
+  });
+
+  it("drops a rename whose blob is the same", () => {
+    expect(changedContentPaths([entry("R", "new", 100, sha("1"), sha("1"))])).toEqual([]);
+  });
+
+  it("keeps a rename whose destination blob id is all zeros (unstaged)", () => {
+    expect(changedContentPaths([entry("R", "new", 100, sha("1"), ZERO)])).toEqual(["new"]);
+  });
+
+  it("drops deletions and type changes", () => {
+    expect(changedContentPaths([entry("D", "gone"), entry("T", "t")])).toEqual([]);
   });
 });
 

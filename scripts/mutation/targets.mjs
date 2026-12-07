@@ -51,40 +51,44 @@ export function isMutationTarget(appPath) {
 }
 
 /**
- * @typedef {{ status: string, similarity: number | null, path: string, oldPath: string | null }} NameStatusEntry
+ * @typedef {{ status: string, similarity: number | null, srcSha: string, dstSha: string, path: string, oldPath: string | null }} RawDiffEntry
  */
 
 /**
- * `git diff --name-status -z -M` の出力を読む。R と C だけパスが 2 つ続く。
+ * `git diff --raw -z -M --full-index` の出力を読む。R と C だけパスが 2 つ続く。
  * @param {string} output
- * @returns {NameStatusEntry[]}
+ * @returns {RawDiffEntry[]}
  */
-export function parseNameStatus(output) {
-  const tokens = output.split("\0").filter(Boolean);
+export function parseRawDiff(output) {
+  const tokens = output.split("\0");
   const entries = [];
   for (let i = 0; i < tokens.length;) {
-    const [, status, digits] = /^([A-Z])(\d*)$/.exec(tokens[i++]) ?? [];
-    if (!status) continue;
+    const meta = /^:\d+ \d+ ([0-9a-f]+) ([0-9a-f]+) ([A-Z])(\d*)$/.exec(tokens[i++]);
+    if (!meta) continue;
+    const [, srcSha, dstSha, status, digits] = meta;
     const similarity = digits ? Number(digits) : null;
     if (status === "R" || status === "C") {
-      entries.push({ status, similarity, oldPath: tokens[i++], path: tokens[i++] });
+      entries.push({ status, similarity, srcSha, dstSha, oldPath: tokens[i++], path: tokens[i++] });
     } else {
-      entries.push({ status, similarity, oldPath: null, path: tokens[i++] });
+      entries.push({ status, similarity, srcSha, dstSha, oldPath: null, path: tokens[i++] });
     }
   }
   return entries;
 }
 
 /**
- * 中身が変わったファイルのパス。中身が同じ名前変更・移動と削除は含めない。
- * @param {NameStatusEntry[]} entries
+ * 中身が変わったファイルのパス。blob が同じ名前変更・移動と削除は含めない。
+ * 類似度 100% でも行の並べ替えなら blob は違うので、類似度では判断しない。
+ * 移動先の blob ID が全部 0 なら Git が ID を出せていないので、変わったものとして扱う。
+ * @param {RawDiffEntry[]} entries
  * @returns {string[]}
  */
 export function changedContentPaths(entries) {
   return entries
-    .filter(({ status, similarity }) => {
+    .filter(({ status, srcSha, dstSha }) => {
       if (status === "A" || status === "M" || status === "C") return true;
-      return status === "R" && similarity !== 100;
+      if (status !== "R") return false;
+      return srcSha !== dstSha || /^0+$/.test(dstSha);
     })
     .map(({ path }) => path);
 }

@@ -47,7 +47,7 @@ Use this skill after changing files under `src/` to check whether the unit tests
 
 ## Scope and reports
 
-- The runner selects changed implementations plus, for each changed test (`foo.test.ts`, `foo.node.test.ts`, ...), the existing `foo.ts` or `foo.tsx` in the same directory. Pure renames (100% similarity) and deletions select nothing. `*.worker.test.ts` and `src/worker/integration/` tests select nothing.
+- The runner selects changed implementations plus, for each changed test (`foo.test.ts`, `foo.node.test.ts`, ...), the existing `foo.ts` or `foo.tsx` in the same directory. Pure renames (same blob, even at 100% similarity; reordered lines still count) and deletions select nothing. `*.worker.test.ts` and `src/worker/integration/` tests select nothing.
 - Stryker targets `.ts` and `.tsx` files under `src/`, excluding tests, type declarations, `src/worker/integration/`, and files listed in `INTEGRATION_ONLY`.
 - Stryker evaluates mutants using only the Node and happy-dom unit tests configured in `vitest.config.ts`. The workerd integration tests (`*.worker.test.ts`) cannot evaluate mutants.
 - `INTEGRATION_ONLY` lists files the unit tests do not load. Verify those files with workerd integration tests or browser smoke tests, and use coverage and strong assertions to check test strength. Remove a file from the list when unit tests cover it.

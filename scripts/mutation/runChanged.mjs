@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   changedContentPaths,
-  parseNameStatus,
+  parseRawDiff,
   selectChangedTargets,
   selectSkippedIntegrationOnly,
 } from "./targets.mjs";
@@ -27,12 +27,13 @@ function git(args) {
 
 const base = process.env.STRYKER_DIFF_BASE?.trim();
 const changed = changedContentPaths(
-  parseNameStatus(
+  parseRawDiff(
     git([
       "diff",
-      "--name-status",
+      "--raw",
       "-z",
       "-M",
+      "--full-index",
       "--end-of-options",
       base ? `${base}...HEAD` : "HEAD",
       "--",
