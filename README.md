@@ -1,7 +1,7 @@
 > **Language:** English | [日本語](README.ja.md)
 
 <p align="center">
-  <img src="public/favicon.svg" alt="Zedi Logo" width="120" height="120" />
+  <img src="app/src/client/public/icon.svg" alt="Zedi Logo" width="120" height="120" />
 </p>
 
 <h1 align="center">Zedi</h1>
@@ -45,6 +45,8 @@ Traditional note apps force you to classify information into folders and create 
 ---
 
 ## ✨ Features
+
+> **Note:** Zedi is being built on a single Cloudflare Worker in `app/`. Some of the features below are not rebuilt yet; [app/README.md](app/README.md) lists what is implemented and what is not.
 
 ### 📅 Date Grid
 
@@ -98,7 +100,7 @@ Tiptap-based rich editor with seamless Markdown shortcuts:
 > 🚧 **Coming Soon** — Screenshots and demo video are in preparation
 
 <!--
-Demo screenshots: place assets under public/ when available. Specs are expressed by code (names and types) and tests; optional local docs/ is gitignored — see AGENTS.md.
+Demo screenshots: place assets under app/src/client/public/ when available. Specs are expressed by code (names and types) and tests; optional local docs/ is gitignored — see AGENTS.md.
 -->
 
 ---
@@ -117,87 +119,51 @@ Demo screenshots: place assets under public/ when available. Specs are expressed
 git clone https://github.com/otomatty/zedi.git
 cd zedi
 
-# First-time setup (deps, hooks, .env, build verify, agent mirrors)
+# First-time setup (root and app/ dependencies, hooks, app/.dev.vars, build verify, agent mirrors)
 bun run init
 
-# Start the dev server
-bun run dev
+# Start the app (the Worker and the test IdP under wrangler dev)
+cd app
+bun run db:migrate   # first run only: apply migrations to the local D1
+bun run build        # the Worker serves the built SPA
+bun run dev:worker
 ```
 
-### Manual Setup
+Open http://localhost:8787 in your browser. The root holds only lint, format, docs and repository tooling; the app lives in `app/` and has its own `bun.lock`.
 
-```bash
-git clone https://github.com/otomatty/zedi.git
-cd zedi
-bun run init
-bun run dev
-```
+### Environment Variables
 
-Open http://localhost:30000 in your browser (default port).
-
-### Port Configuration
-
-When running multiple app instances in parallel, you can change the port:
-
-```bash
-# Option 1: environment variable
-VITE_PORT=30001 bun run dev
-
-# Option 2: .env.local file
-echo "VITE_PORT=30001" > .env.local
-bun run dev
-```
-
-If the port is in use, the next available port is chosen automatically.
-
-### Environment Variables (Optional)
-
-The old backend (`server/api`, `server/hocuspocus`, `server/mcp`) has been removed, so the current frontend has no API to sign in to or sync with. [.env.example](.env.example) only holds the values it needs to build. The rebuilt app in `app/` keeps its settings in `app/.dev.vars` (see [app/README.md](app/README.md)).
-
-> **Note:** The frontend runs locally without env vars (some data in IndexedDB). AI features can use provider API keys entered in the app settings.
+The app's local settings live in `app/.dev.vars` (copied from `app/.dev.vars.example` by `bun run init`). See [app/README.md](app/README.md).
 
 ---
 
 ## 🛠 Tech Stack
 
-| Category          | Technology                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------- |
-| **Frontend**      | React 19 + TypeScript 6 / React Router v7                                                            |
-| **Build Tool**    | Vite 8 (`@vitejs/plugin-react-swc`) / Bun                                                            |
-| **Editor**        | Tiptap 3 (ProseMirror) — tables / math (KaTeX) / code (lowlight) / collaboration (Y.js)              |
-| **Styling**       | Tailwind CSS v4 + shadcn/ui (Radix UI primitives) / `next-themes`                                    |
-| **State / Data**  | Zustand 5 + TanStack Query 5 / React Hook Form + Zod                                                 |
-| **i18n**          | i18next + react-i18next                                                                              |
-| **Visualization** | Recharts / `@xyflow/react` (React Flow) / Mermaid / KaTeX / Tesseract.js (OCR)                       |
-| **Auth**          | [Better Auth](https://better-auth.com/) (OAuth / session cookies)                                    |
-| **Backend**       | `app/` (rebuild) — one Cloudflare Worker: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js) |
-| **Database**      | D1 (migrations: `app/migrations/`) / IndexedDB (local browser)                                       |
-| **AI**            | OpenAI / Anthropic / Google Gemini (pricing via OpenRouter)                                          |
-| **Admin**         | `admin/` — separate Vite + React app                                                                 |
-| **Workspaces**    | Bun workspaces: `packages/ui` (shadcn), `packages/shared` / `admin`                                  |
-| **Deploy**        | Manual GitHub Actions workflow for the `app/` Worker (`staging` / `production`)                      |
-| **CI/CD**         | GitHub Actions (lint / typecheck / test / mutation)                                                  |
-| **Testing**       | Vitest 4 + Testing Library / Playwright / Stryker (mutation testing)                                 |
-| **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint / Knip                                             |
+| Category          | Technology                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| **Frontend**      | `hono/jsx/dom` + TypeScript / in-house router / Vite / Bun                                   |
+| **Editor**        | Tiptap 3 (ProseMirror) core + Y.js collaboration                                             |
+| **Data (client)** | TanStack Query core + TanStack Virtual core / IndexedDB (`y-indexeddb`) / PWA service worker |
+| **Auth**          | [Better Auth](https://better-auth.com/) (Google sign-in + passkey / TOTP second factor)      |
+| **Backend**       | `app/` — one Cloudflare Worker: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)   |
+| **Database**      | D1 (migrations: `app/migrations/`) / IndexedDB (local browser)                               |
+| **Deploy**        | Manual GitHub Actions workflow for the `app/` Worker (`staging` / `production`)              |
+| **CI/CD**         | GitHub Actions (lint / typecheck / test / smoke / mutation)                                  |
+| **Testing**       | Vitest (unit and workerd integration) / Playwright (browser smoke test) / Stryker (mutation) |
+| **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint                                            |
 
 ---
 
 ## 🗺 Roadmap
 
-### ✅ Completed
+### ✅ Completed (in `app/`)
 
-- [x] React + Vite foundation
-- [x] Page CRUD
-- [x] Date Grid UI
-- [x] WikiLinks (with suggestions)
-- [x] AI Wiki Generator
-- [x] Web Clipper
-- [x] Global Search
-- [x] Keyboard shortcuts
-- [x] Better Auth (OAuth / session cookies)
-- [x] Markdown export
-- [x] Backlinks / 2-hop Links
-- [x] Linked Pages cards
+- [x] Google sign-in with a passkey / authenticator-app second factor
+- [x] Page list and creation (D1, virtual scrolling)
+- [x] Collaborative editor with WikiLinks, `/` commands and `#tags`
+- [x] Global search (`Cmd+K`, full-text)
+- [x] Note sharing (viewer / editor, visibility)
+- [x] Offline use as a PWA
 
 See Issues / Discussions for roadmap details.
 
@@ -206,18 +172,14 @@ See Issues / Discussions for roadmap details.
 ## 🧪 Testing
 
 ```bash
-# Unit tests
-bun run test
-
-# E2E tests
-bun run test:e2e
-
-# Coverage
-bun run test:coverage
+cd app
+bun run test        # unit tests + workerd integration tests
+bun run typecheck
+bun run smoke       # browser smoke test (build first)
 
 # Mutation testing for app/ (full scope and changed files)
-(cd app && bun run test:mutation)
-(cd app && bun run test:mutation:changed)
+bun run test:mutation
+bun run test:mutation:changed
 ```
 
 Quality metrics, testing policy (TDD / mutation), and how to write specifications: [AGENTS.md](AGENTS.md).
@@ -226,25 +188,20 @@ Quality metrics, testing policy (TDD / mutation), and how to write specification
 
 ## 📁 Project Structure
 
-Zedi is being rebuilt in `app/` on a single Cloudflare Worker (hono/jsx/dom, Hono, Better Auth, D1, Durable Objects). Once it covers the current app's features it replaces `src/` and `admin/`. The old backend (`server/*`) has been removed. See [app/README.md](app/README.md).
+Zedi runs on a single Cloudflare Worker in `app/` (hono/jsx/dom, Hono, Better Auth, D1, Durable Objects). The earlier React app (`src/`, `admin/`, `packages/`, `e2e/`) and its backend have been deleted; the code is readable at commit `d523a97`. See [app/README.md](app/README.md).
 
 ```
-app/                     # The rebuilt app (one Worker; outside the root workspace)
-src/                     # Frontend (React + Vite)
-├── components/          # React components (editor / page / search / layout / ui etc.)
-├── hooks/               # Custom hooks
-├── lib/                 # Utilities
-├── pages/               # Route page components (React Router v7)
-├── stores/              # Zustand stores
-└── types/               # TypeScript types
-
-packages/                # Bun workspaces (shared libraries)
-└── ui/                  # `@zedi/ui` — shadcn/ui shared components
-
-admin/                   # Admin SPA (separate Vite + React + Tailwind / `@zedi/ui`)
-e2e/                     # Playwright E2E tests
-scripts/                 # Setup / maintenance scripts
-.github/workflows/       # GitHub Actions (lint / typecheck / test / mutation)
+app/                     # The app (one Worker; own bun.lock)
+├── src/client/          # hono/jsx/dom client (pages / ui / editor / lib / sw)
+├── src/worker/          # Hono API, Durable Objects, auth, D1 schema
+├── src/shared/          # Code shared by client and worker
+├── src/testIdp/         # Test IdP Worker standing in for Google
+├── scripts/             # smoke / measure / mutation scripts
+├── migrations/          # D1 migrations (SQL)
+└── docs/                # Verification and operations notes
+scripts/                 # Root scripts (init, doc-pair check, agent mirrors)
+.agents/                 # Agent skills and sub-agents (canonical)
+.github/workflows/       # GitHub Actions (lint / typecheck / test / smoke / mutation / deploy)
 ```
 
 ---
@@ -272,12 +229,10 @@ This project is released under the **Business Source License 1.1 (BSL 1.1)** (so
 ## 🙏 Acknowledgments
 
 - [Tiptap](https://tiptap.dev/) — Editor framework (ProseMirror)
-- [shadcn/ui](https://ui.shadcn.com/) / [Radix UI](https://www.radix-ui.com/) — UI components
 - [Y.js](https://yjs.dev/) / [PartyServer](https://github.com/cloudflare/partykit) — Real-time collaboration
 - [Better Auth](https://better-auth.com/) — Authentication (OAuth / session cookies)
 - [Hono](https://hono.dev/) — API framework (on Cloudflare Workers)
 - [Drizzle ORM](https://orm.drizzle.team/) — TypeScript ORM
-- [Polar](https://polar.sh/) — Pro plan billing
 - [Cloudflare](https://www.cloudflare.com/) — Hosting
 
 ---

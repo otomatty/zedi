@@ -4,7 +4,7 @@
 
 Zedi rebuilt on a single Cloudflare Worker: the client (`hono/jsx/dom`), the API (Hono), auth (Better Auth), data (D1) and collaborative editing (Durable Objects) are served together. It targets the web app (PWA) only.
 
-Features of the current app (`src/`, `server/*` and `admin/` at the repository root) are being moved here. Once they are in place, the domains switch to this app and it moves to the repository root. Production holds no data, so there is no data migration. The verification that settled this architecture (measurements and findings) is in [docs/verification.md](docs/verification.md).
+The earlier React app (`src/`, `admin/`, `packages/`, `e2e/` and the `server/*` backend) has been deleted; its code is readable at commit `d523a97`. The remaining features are being built here. Once they are in place, the domains switch to this app and it moves to the repository root. Production holds no data, so there is no data migration. The verification that settled this architecture (measurements and findings) is in [docs/verification.md](docs/verification.md).
 
 ## Architecture
 
@@ -134,7 +134,7 @@ Spec for splitting web clips and PDF text into pages, based on the large-documen
 - A long-page warning in the editor and a splitter for long imported content (the import UI itself is not built)
 - Second factor after Google: passkeys and an authenticator app, recovery codes, and the security page for managing them (changes need the second step within the last five minutes)
 
-**Not yet built**: most features of the current app (real LLM calls, AI drafting, web clipping, billing, the admin console, MCP and so on), deleting an account (it needs a plan for removing Durable Object storage and shared notes), checking the real Google round trip (by hand on staging), code syntax highlighting, i18n.
+**Not yet built**: real LLM calls, AI drafting, web clipping, billing, the admin console, MCP and so on, deleting an account (it needs a plan for removing Durable Object storage and shared notes), checking the real Google round trip (by hand on staging), code syntax highlighting, i18n.
 
 ## Commands
 

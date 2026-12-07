@@ -47,7 +47,7 @@ function hasCommand(cmd) {
 
 console.log("");
 console.log("===============================");
-console.log("  Zedi Init (frontend)");
+console.log("  Zedi Init");
 console.log("===============================");
 
 if (!hasCommand("bun")) {
@@ -69,24 +69,34 @@ if (!hasCommand("git")) {
 }
 run("Git version", "git", ["--version"]);
 
-run("Installing dependencies (root workspace)", "bun", ["install"]);
+run("Installing dependencies (repository root: lint, format, Git hooks)", "bun", ["install"]);
 run("Setting up Git hooks (husky)", "bunx", ["husky"]);
 
-const envLocal = path.join(repoRoot, ".env.local");
-const envDevelopment = path.join(repoRoot, ".env.development");
-const envExample = path.join(repoRoot, ".env.example");
+const appDir = path.join(repoRoot, "app");
+console.log("\n[INFO] Installing dependencies (app/)");
+const appInstall = spawnSync("bun", ["install"], {
+  cwd: appDir,
+  stdio: "inherit",
+  shell: process.platform === "win32",
+});
+if (appInstall.status !== 0) {
+  process.exit(appInstall.status ?? 1);
+}
 
-if (!fs.existsSync(envLocal) && !fs.existsSync(envDevelopment)) {
-  if (!fs.existsSync(envExample)) {
-    console.error("[ERROR] .env.example is missing. Cannot create .env.local.");
+const devVars = path.join(appDir, ".dev.vars");
+const devVarsExample = path.join(appDir, ".dev.vars.example");
+if (!fs.existsSync(devVars)) {
+  if (!fs.existsSync(devVarsExample)) {
+    console.error("[ERROR] app/.dev.vars.example is missing. Cannot create app/.dev.vars.");
     process.exit(1);
   }
-  console.log("\n[INFO] Creating .env.local from .env.example...");
-  fs.copyFileSync(envExample, envLocal);
-  console.warn("[WARN] Update .env.local if you need API/auth/AI keys.");
-  console.warn("[WARN] Frontend works without external services (local IndexedDB mode).");
+  console.log("\n[INFO] Creating app/.dev.vars from app/.dev.vars.example...");
+  fs.copyFileSync(devVarsExample, devVars);
+  console.warn(
+    "[WARN] app/.dev.vars holds local-only values; edit it if you need real credentials.",
+  );
 } else {
-  console.log("\n[INFO] .env file already exists, skipping.");
+  console.log("\n[INFO] app/.dev.vars already exists, skipping.");
 }
 
 if (skipBuild) {
@@ -94,7 +104,15 @@ if (skipBuild) {
 } else {
   console.log("\n[INFO] Verifying setup...");
   run("Lint", "bun", ["run", "lint", "--quiet"], { optional: true });
-  run("Build", "bun", ["run", "build"]);
+  console.log("\n[INFO] Build (app/)");
+  const appBuild = spawnSync("bun", ["run", "build"], {
+    cwd: appDir,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
+  if (appBuild.status !== 0) {
+    process.exit(appBuild.status ?? 1);
+  }
 }
 
 console.log("\n[INFO] Linking agent mirrors (.agents → .claude / .cursor)");
@@ -112,9 +130,9 @@ console.log("  Setup complete!");
 console.log("===============================");
 console.log("");
 console.log("  Quick start:");
-console.log("    bun run dev          http://localhost:30000");
-console.log("    bun run test         unit tests");
-console.log("    bun run lint         linter");
+console.log("    cd app && bun run dev:worker   http://localhost:8787");
+console.log("    cd app && bun run test         unit and workerd integration tests");
+console.log("    bun run lint                   linter (repository root)");
 console.log("");
 console.log("  Agent skills canonical path: .agents/");
 console.log("  See CONTRIBUTING.md for workflow.");

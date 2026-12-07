@@ -55,7 +55,7 @@ assignees: ""
 
 ### Phase 4: TypeScript の厳格化（任意）
 
-- [ ] `tsconfig.app.json` で `strict: true` を有効化する。
+- [ ] `app/tsconfig.base.json` で `strict: true` を有効化する。
 - [ ] `noUnusedLocals` / `noUnusedParameters` を有効化し、型と Oxlint の未使用検出を揃える。
 - [ ] 有効化時に出る型エラーは、影響範囲の小さいものから順に修正する。
 

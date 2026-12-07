@@ -8,8 +8,6 @@
   "bracketSpacing": true,
   "arrowParens": "always",
   "endOfLine": "lf",
-  // Tailwind のクラス並べ替え（旧 prettier-plugin-tailwindcss の代わり）
-  "sortTailwindcss": true,
   // package.json のキー順は変えない（既定は true で並べ替わる）
   "sortPackageJson": false,
   "ignorePatterns": [
@@ -17,11 +15,8 @@
     "CHANGELOG.md",
     ".claude/",
     "dist/",
-    "dist-ssr/",
     "node_modules/",
     ".wrangler/",
-    "playwright-report/",
-    "test-results/",
     "coverage/",
     "*.min.js",
     "*.min.css",

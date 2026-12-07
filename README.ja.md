@@ -1,7 +1,7 @@
 > **言語:** [English](README.md) | 日本語
 
 <p align="center">
-  <img src="public/favicon.svg" alt="Zedi Logo" width="120" height="120" />
+  <img src="app/src/client/public/icon.svg" alt="Zedi Logo" width="120" height="120" />
 </p>
 
 <h1 align="center">Zedi</h1>
@@ -45,6 +45,8 @@
 ---
 
 ## ✨ Features
+
+> **Note:** Zedi は `app/` で Cloudflare Worker 1 本の構成に作り直しています。以下の機能にはまだ作り直していないものがあります。実装済みと未実装は [app/README.ja.md](app/README.ja.md) を参照してください。
 
 ### 📅 Date Grid
 
@@ -98,7 +100,7 @@ Tiptap ベースのリッチエディタ。Markdown ショートカットでシ�
 > 🚧 **Coming Soon** — スクリーンショットとデモ動画を準備中です
 
 <!--
-Demo screenshots: place assets under public/ when available. Specs are expressed by code (names and types) and tests; optional local docs/ is gitignored — see AGENTS.md.
+Demo screenshots: place assets under app/src/client/public/ when available. Specs are expressed by code (names and types) and tests; optional local docs/ is gitignored — see AGENTS.md.
 -->
 
 ---
@@ -117,87 +119,51 @@ Demo screenshots: place assets under public/ when available. Specs are expressed
 git clone https://github.com/otomatty/zedi.git
 cd zedi
 
-# 初回セットアップ（依存関係 + Git hooks + 検証 + エージェントミラー）
+# 初回セットアップ（ルートと app/ の依存関係 + Git hooks + app/.dev.vars + ビルド検証 + エージェントミラー）
 bun run init
 
-# 開発サーバーを起動
-bun run dev
+# アプリを起動（Worker とテスト用 IdP を wrangler dev で起動）
+cd app
+bun run db:migrate   # 初回のみ: ローカル D1 にマイグレーションを適用
+bun run build        # Worker はビルド済みの SPA を配信する
+bun run dev:worker
 ```
 
-### 手動セットアップ
+ブラウザで http://localhost:8787 を開いてください。ルートは Lint・整形・文書・リポジトリ運用だけを持ち、アプリは `app/`（独自の `bun.lock`）にあります。
 
-```bash
-git clone https://github.com/otomatty/zedi.git
-cd zedi
-bun run init
-bun run dev
-```
+### 環境変数
 
-ブラウザで http://localhost:30000 を開いてください（デフォルトポート）。
-
-### ポート設定
-
-複数のアプリを並列で開発する場合、ポートを変更できます：
-
-```bash
-# 方法1: 環境変数で指定
-VITE_PORT=30001 bun run dev
-
-# 方法2: .env.local ファイルを作成
-echo "VITE_PORT=30001" > .env.local
-bun run dev
-```
-
-ポートが使用中の場合は、自動的に次の利用可能なポートが使用されます。
-
-### 環境変数の設定（オプション）
-
-旧バックエンド（`server/api`・`server/hocuspocus`・`server/mcp`）は削除済みのため、現行フロントにはサインインや同期の接続先がありません。[.env.example](.env.example) はビルドに必要な値だけを持ちます。作り直したアプリ（`app/`）の設定は `app/.dev.vars` に置きます（[app/README.ja.md](app/README.ja.md) を参照）。
-
-> **Note:** 環境変数なしでもフロント単体はローカルで動作します（一部データは IndexedDB に保存）。AI 機能はアプリの設定画面から各プロバイダの API キーを入力して使用できます。
+アプリのローカル設定は `app/.dev.vars` に置きます（`bun run init` が `app/.dev.vars.example` から作ります）。詳細は [app/README.ja.md](app/README.ja.md) を参照してください。
 
 ---
 
 ## 🛠 Tech Stack
 
-| Category          | Technology                                                                                               |
-| ----------------- | -------------------------------------------------------------------------------------------------------- |
-| **Frontend**      | React 19 + TypeScript 6 / React Router v7                                                                |
-| **Build Tool**    | Vite 8 (`@vitejs/plugin-react-swc`) / Bun                                                                |
-| **Editor**        | Tiptap 3 (ProseMirror) — tables / math (KaTeX) / code (lowlight) / collaboration (Y.js)                  |
-| **Styling**       | Tailwind CSS v4 + shadcn/ui (Radix UI primitives) / `next-themes`                                        |
-| **State / Data**  | Zustand 5 + TanStack Query 5 / React Hook Form + Zod                                                     |
-| **i18n**          | i18next + react-i18next                                                                                  |
-| **Visualization** | Recharts / `@xyflow/react` (React Flow) / Mermaid / KaTeX / Tesseract.js (OCR)                           |
-| **Auth**          | [Better Auth](https://better-auth.com/) (OAuth / セッション cookie)                                      |
-| **Backend**       | `app/`（作り直し中）— Cloudflare Worker 1 本: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js) |
-| **Database**      | D1（マイグレーション: `app/migrations/`）/ IndexedDB (local・ブラウザ)                                   |
-| **AI**            | OpenAI / Anthropic / Google Gemini（OpenRouter で価格情報を取得）                                        |
-| **Admin**         | `admin/` — 別 Vite + React アプリ                                                                        |
-| **Workspaces**    | Bun workspaces: `packages/ui`（shadcn）, `packages/shared` / `admin`                                     |
-| **Deploy**        | GitHub Actions の手動ワークフローで `app/` の Worker をデプロイ（`staging` / `production`）              |
-| **CI/CD**         | GitHub Actions（lint / typecheck / test / mutation）                                                     |
-| **Testing**       | Vitest 4 + Testing Library / Playwright / Stryker（Mutation Testing）                                    |
-| **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint / Knip                                                 |
+| Category          | Technology                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| **Frontend**      | `hono/jsx/dom` + TypeScript / 自作ルーター / Vite / Bun                                         |
+| **Editor**        | Tiptap 3 (ProseMirror) コア + Y.js による共同編集                                               |
+| **Data (client)** | TanStack Query core + TanStack Virtual core / IndexedDB (`y-indexeddb`) / PWA の Service Worker |
+| **Auth**          | [Better Auth](https://better-auth.com/)（Google サインイン + パスキー / TOTP の第二要素）       |
+| **Backend**       | `app/` — Cloudflare Worker 1 本: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)     |
+| **Database**      | D1（マイグレーション: `app/migrations/`）/ IndexedDB (local・ブラウザ)                          |
+| **Deploy**        | GitHub Actions の手動ワークフローで `app/` の Worker をデプロイ（`staging` / `production`）     |
+| **CI/CD**         | GitHub Actions（lint / typecheck / test / smoke / mutation）                                    |
+| **Testing**       | Vitest（単体と workerd の統合）/ Playwright（ブラウザのスモークテスト）/ Stryker（Mutation）    |
+| **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint                                               |
 
 ---
 
 ## 🗺 Roadmap
 
-### ✅ 完了
+### ✅ 完了（`app/`）
 
-- [x] React + Vite 基盤構築
-- [x] ページの CRUD 操作
-- [x] Date Grid UI
-- [x] WikiLink 機能（サジェスト付き）
-- [x] AI Wiki Generator
-- [x] Web Clipper
-- [x] Global Search
-- [x] キーボードショートカット
-- [x] Better Auth による認証（OAuth / セッション cookie）
-- [x] Markdown エクスポート
-- [x] Backlinks / 2-hop Links 表示
-- [x] Linked Pages カード表示
+- [x] Google サインイン + パスキー / 認証アプリの第二要素
+- [x] ページ一覧と作成（D1・仮想スクロール）
+- [x] WikiLink・`/` コマンド・`#タグ` つきの共同編集エディタ
+- [x] Global Search（`Cmd+K`・全文検索）
+- [x] ノートの共有（閲覧 / 編集・公開範囲）
+- [x] PWA としてのオフライン利用
 
 ロードマップの詳細は Issue / Discussions を参照してください。
 
@@ -206,18 +172,14 @@ bun run dev
 ## 🧪 Testing
 
 ```bash
-# ユニットテスト
-bun run test
-
-# E2E テスト
-bun run test:e2e
-
-# テストカバレッジ
-bun run test:coverage
+cd app
+bun run test        # 単体テスト + workerd の統合テスト
+bun run typecheck
+bun run smoke       # ブラウザのスモークテスト（先にビルド）
 
 # app/ の Mutation テスト（対象全体と変更ファイル）
-(cd app && bun run test:mutation)
-(cd app && bun run test:mutation:changed)
+bun run test:mutation
+bun run test:mutation:changed
 ```
 
 品質指標・テスト方針（TDD / Mutation）・仕様の書き方は [AGENTS.md](AGENTS.md) を参照してください。
@@ -226,25 +188,20 @@ bun run test:coverage
 
 ## 📁 Project Structure
 
-Zedi は `app/` で Cloudflare Worker 1 本の構成（hono/jsx/dom、Hono、Better Auth、D1、Durable Objects）に作り直しています。現行アプリの機能が揃ったら `src/`・`admin/` を置き換えます。旧バックエンド（`server/*`）は削除済みです。詳細は [app/README.ja.md](app/README.ja.md)。
+Zedi は `app/` の Cloudflare Worker 1 本（hono/jsx/dom、Hono、Better Auth、D1、Durable Objects）で動きます。以前の React アプリ（`src/`・`admin/`・`packages/`・`e2e/`）と旧バックエンドは削除済みで、コードはコミット `d523a97` で読めます。詳細は [app/README.ja.md](app/README.ja.md)。
 
 ```
-app/                     # 作り直し中のアプリ（Worker 1 本。ルート workspace 外）
-src/                     # フロントエンド本体（React + Vite）
-├── components/          # React コンポーネント（editor / page / search / layout / ui ほか）
-├── hooks/               # カスタムフック
-├── lib/                 # ユーティリティ
-├── pages/               # ルートに対応するページコンポーネント（React Router v7）
-├── stores/              # Zustand ストア
-└── types/               # TypeScript 型定義
-
-packages/                # Bun workspaces（共有ライブラリ）
-└── ui/                  # `@zedi/ui` — shadcn/ui ベースの共有 UI コンポーネント
-
-admin/                   # 管理画面アプリ（別 Vite + React + Tailwind / `@zedi/ui` 利用）
-e2e/                     # Playwright E2E テスト
-scripts/                 # セットアップ / 保守用スクリプト
-.github/workflows/       # GitHub Actions（lint / typecheck / test / mutation）
+app/                     # アプリ本体（Worker 1 本。独自の bun.lock）
+├── src/client/          # hono/jsx/dom のクライアント（pages / ui / editor / lib / sw）
+├── src/worker/          # Hono の API・Durable Objects・認証・D1 スキーマ
+├── src/shared/          # client と worker の共有コード
+├── src/testIdp/         # Google の代わりになるテスト用 IdP の Worker
+├── scripts/             # smoke / measure / mutation のスクリプト
+├── migrations/          # D1 のマイグレーション（SQL）
+└── docs/                # 検証・運用の文書
+scripts/                 # ルートのスクリプト（init・文書の対チェック・エージェントのミラー）
+.agents/                 # エージェントのスキル・サブエージェント（正本）
+.github/workflows/       # GitHub Actions（lint / typecheck / test / smoke / mutation / deploy）
 ```
 
 ---
@@ -272,12 +229,10 @@ scripts/                 # セットアップ / 保守用スクリプト
 ## 🙏 Acknowledgments
 
 - [Tiptap](https://tiptap.dev/) — エディタフレームワーク（ProseMirror）
-- [shadcn/ui](https://ui.shadcn.com/) / [Radix UI](https://www.radix-ui.com/) — UI コンポーネント
 - [Y.js](https://yjs.dev/) / [PartyServer](https://github.com/cloudflare/partykit) — リアルタイム共同編集
 - [Better Auth](https://better-auth.com/) — 認証（OAuth / セッション cookie）
 - [Hono](https://hono.dev/) — API フレームワーク（Cloudflare Workers 上）
 - [Drizzle ORM](https://orm.drizzle.team/) — TypeScript ORM
-- [Polar](https://polar.sh/) — Pro プランの課金基盤
 - [Cloudflare](https://www.cloudflare.com/) — ホスティング
 
 ---

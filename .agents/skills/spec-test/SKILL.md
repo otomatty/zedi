@@ -5,7 +5,7 @@ description: >
   実装コードを読まずに仕様だけからテストを書き、写し絵テストを防ぐ。未導入プロジェクトでは先に test-inventory を実行。
   Spec-driven test pipeline — spec extraction, blind test design, mutation or assertion review.
   Use for adding tests to existing code or TDD. Args - target path or feature; optional project-profile
-  from test-inventory (e.g. /spec-test src/lib/foo.ts).
+  from test-inventory (e.g. /spec-test app/src/client/lib/foo.ts).
 ---
 
 # spec-test — 仕様駆動テスト作成パイプライン

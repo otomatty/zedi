@@ -24,7 +24,7 @@ Environment: headless Chromium in a container against local workerd / D1 (`wrang
 
 Offline support added 1.5 KB gzip to the initial JS and 1.7 KB to the editor.
 
-For reference, the current React app's initial JS is 4.46 MB raw / 1.31 MB gzip.
+For reference, the earlier React app's initial JS is 4.46 MB raw / 1.31 MB gzip.
 
 ### D1 (10,000 pages seeded; totals per request)
 
@@ -62,7 +62,7 @@ For reference, the current React app's initial JS is 4.46 MB raw / 1.31 MB gzip.
 | Markdown `md-naive` (re-parse and re-render everything each frame) | 60 / 51 fps              | 31–32 fps       | **16–17 fps** (22–24 s of long tasks)    |
 | Markdown `md-blocks` (freeze completed blocks)                     | 60 / 60 fps              | 50–54 fps       | **49–53 fps** (0.15–0.3 s of long tasks) |
 
-The 4x Markdown figures are the range over three runs. The current React app's `react-markdown` re-parses the whole message on every update, the same approach as `md-naive`.
+The 4x Markdown figures are the range over three runs. The earlier React app's `react-markdown` re-parses the whole message on every update, the same approach as `md-naive`.
 
 Note: during these runs the mock stream (`mockMarkdownTokens`) had a PRNG bug and produced almost only one-character tokens (1–4 was intended). Token (event) counts were right, but the text was shorter than intended. With the fix the same token count yields about 2.5 times the text, which should make `md-naive` (whole text every frame) slower still, so the gap should widen. The runs have not been repeated with the fixed workload.
 
@@ -125,7 +125,7 @@ On the final build, which also writes every update to IndexedDB, two runs gave 6
 ### Streaming AI output
 
 8. **The cost comes from "processing the whole answer every time", not from how the framework renders.** For both plain text and Markdown, re-rendering everything degrades as the answer grows, down to 15–17 fps at 4x with 10,000 tokens.
-9. **`md-blocks` holds about 50 fps at 4x regardless of length**, because it renders each completed block once and only parses and renders the open tail. The production AI chat should use this approach; the current `react-markdown`-based chat should degrade the same way on long answers.
+9. **`md-blocks` holds about 50 fps at 4x regardless of length**, because it renders each completed block once and only parses and renders the open tail. The production AI chat should use this approach; the earlier `react-markdown`-based chat should degrade the same way on long answers.
 10. **Building DOM straight from tokens renders Markdown safely without a sanitizer.** The AI chat chunk is 16.6 KB gzip including `marked`'s lexer. Because blocks are split only where CommonMark also splits them, completed blocks never need re-rendering.
 
 ### Large documents

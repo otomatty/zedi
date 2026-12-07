@@ -25,15 +25,18 @@ Zedi は **TDD を徹底**する。実装を先に書いてテストを後付け
 | 指標                           | 方針                                                                                                                                                                                                                                                                                     |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Mutation score（第一指標）** | Stryker の対象は `app/`。PR では変わった対象ファイルだけを実行し、Job Summary に結果を出す。目標は 85% 以上（`thresholds.high`）。スコアでは失敗させない。                                                                                                                               |
-| **行カバレッジ**               | 80% 以上を目標。単体テストが読み込まないファイル（`app/scripts/mutation/targets.mjs` の `INTEGRATION_ONLY`）と `src/`・`admin/`・`packages/*` は coverage + 強いアサーションで担保。                                                                                                     |
+| **行カバレッジ**               | 80% 以上を目標。単体テストが読み込まないファイル（`app/scripts/mutation/targets.mjs` の `INTEGRATION_ONLY`）は、workerd の統合テストかブラウザのスモークテスト（`bun run smoke`）と強いアサーションで担保。                                                                              |
 | **CI**                         | PR の `app-mutation` は変わった対象ファイルを実行する。対象がなければスキップし、必須チェックにはしない（`continue-on-error`）。毎週金曜に `nightly-mutation.yml` で対象全体を実行し、Job Summary と artifact に結果を出す。どちらもスコアでは失敗させない（`thresholds.break: null`）。 |
 
 ### コマンド / Commands
 
+アプリのコマンドは `app/` で実行する（`cd app && bun install` が先）。
+
 ```bash
-bun run test:run                 # ワークスペース横断の Vitest
-bun run test:coverage            # カバレッジ
-bun run test:e2e                 # Playwright
+(cd app && bun run typecheck)   # client / worker / Node テストの型チェック
+(cd app && bun run test)        # 単体（Node・happy-dom）+ workerd の統合テスト
+(cd app && bun run build)       # SPA のビルド
+(cd app && bun run smoke)       # ブラウザのスモークテスト（ビルド後。空の D1 でサインインからサインアウトまで）
 
 (cd app && bun run test:mutation)                  # 対象全体（4 コアで約 10 分）
 (cd app && bun run test:mutation:changed)          # 変更された対象のみ。対象がなければ正常終了
@@ -44,8 +47,17 @@ bun run test:e2e                 # Playwright
 (cd app && bunx stryker run --mutate src/client/lib/outbox.ts) # 1 ファイルだけ試す
 ```
 
+ルートのコマンド（Lint・整形・文書・リポジトリ運用）:
+
+```bash
+bun run lint            # Oxlint
+bun run format:check    # Oxfmt（整形は bun run format）
+bun run docs:check-pairs
+bun run test:scripts    # scripts/ の Node テスト
+```
+
 - Mutation は `app/` のみ。差分実行は [`stryker-mutation-diff`](.agents/skills/stryker-mutation-diff/SKILL.md) を参照。
-- `INTEGRATION_ONLY` のファイルは workerd の統合テストかブラウザのスモークテストで確かめ、`src/` とともに coverage とアサーション強度で検証する。
+- `INTEGRATION_ONLY` のファイルは workerd の統合テストかブラウザのスモークテストで確かめ、アサーション強度で検証する。
 
 ### エージェント用パイプライン / Agent test pipeline
 
@@ -62,80 +74,70 @@ _Overlay: `.agents/skills/spec-test/references/overlays/zedi.md`._
 
 ### テスト配置 / Test placement
 
-| スコープ                       | 配置                                                                                                    |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `src/`, `admin/`, `packages/*` | 実装と同階層（`foo.ts` → `foo.test.ts`）                                                                |
-| `app/`                         | 実装と同階層。workerd 上の統合テストは `*.worker.test.ts`、Node でしか動かないテストは `*.node.test.ts` |
-| E2E                            | `e2e/*.spec.ts`（Playwright）                                                                           |
+| スコープ             | 配置                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| `app/`               | 実装と同階層。workerd 上の統合テストは `*.worker.test.ts`、Node でしか動かないテストは `*.node.test.ts` |
+| ブラウザ             | `app/scripts/smoke.mjs`（`bun run smoke`）                                                              |
+| `scripts/`（ルート） | `scripts/*.test.mjs`（`bun run test:scripts`）                                                          |
 
 ---
 
 ## 技術スタック / Stack
 
-- **新アプリ（作り直し中）**: `app/`。`hono/jsx/dom` のクライアント、Hono の API、Better Auth、D1、Durable Objects（共同編集）を Cloudflare Worker 1 本で配信する。現行の `src/`・`admin/` の機能をここへ移し、揃ったらドメインを切り替えてリポジトリ直下へ移す（本番データはないので移行なし）。詳細は [`app/README.ja.md`](app/README.ja.md)、構成を決めた検証は [`app/docs/verification.ja.md`](app/docs/verification.ja.md)
-- **フロント（現行）**: React, TypeScript, Vite（`src/`）
+- **アプリ本体**: `app/`。`hono/jsx/dom` のクライアント、Hono の API、Better Auth、D1、Durable Objects（共同編集）を Cloudflare Worker 1 本で配信する。詳細は [`app/README.ja.md`](app/README.ja.md)、構成を決めた検証は [`app/docs/verification.ja.md`](app/docs/verification.ja.md)
 - **ランタイム**: Bun（Node ≥ 24 / Bun ≥ 1）
-- **旧バックエンド**: `server/api`・`server/hocuspocus`・`server/mcp` は削除済み。API・認証・共同編集は `app/` の Worker が持つ。現行の `src/`・`admin/` は接続先がなく、作り直しの参照用に残している
-- **管理画面**: `admin/`
-- **共有パッケージ**: `packages/ui`（`@zedi/ui`）、`packages/shared`（`@zedi/shared`）
 - **対応プラットフォーム**: Web アプリ（PWA）のみ。Tauri のデスクトップ版は廃止済み
-- **Lint / Format**: Oxlint, Oxfmt
-- **テスト**: Vitest, Playwright, Stryker
-- **インフラ（方針）**: **Cloudflare へ完全移行予定**（Workers / Static Assets / R2 / D1・KV 等。Issue [#1088](https://github.com/otomatty/zedi/issues/1088)）。構成の正本は `app/wrangler.jsonc`。**Railway・Terraform は使用しない**（どちらも削除済み）。品質ゲートは GitHub Actions、デプロイは `wrangler deploy` へ寄せる。詳細は [`.agents/skills/cloudflare-zedi/SKILL.md`](.agents/skills/cloudflare-zedi/SKILL.md)。
+- **Lint / Format**: Oxlint（`.oxlintrc.json`）, Oxfmt（`.oxfmtrc.json`）
+- **テスト**: Vitest（単体と workerd の統合）, Playwright（`app/scripts/smoke.mjs` のスモークテスト）, Stryker
+- **インフラ**: **Cloudflare**（Workers / Static Assets / R2 / D1・KV 等。Issue [#1088](https://github.com/otomatty/zedi/issues/1088)）。構成の正本は `app/wrangler.jsonc`。**Railway・Terraform は使用しない**（どちらも削除済み）。品質ゲートは GitHub Actions、デプロイは `wrangler deploy`。詳細は [`.agents/skills/cloudflare-zedi/SKILL.md`](.agents/skills/cloudflare-zedi/SKILL.md)。
 
 ---
 
 ## ディレクトリ構成 / Layout
 
 ```
-app/                 # 作り直し中のアプリ（Worker 1 本。ルート workspace 外、独自の bun.lock）
-src/                 # フロントエンド（現行）
-admin/               # 管理画面
-packages/
-  ui/                # @zedi/ui
-  shared/            # @zedi/shared（ピュア TS 定数）
-e2e/                 # Playwright
+app/                 # アプリ本体（Worker 1 本。独自の bun.lock）
+  src/client/        # hono/jsx/dom のクライアント（pages/ ui/ editor/ lib/ markdown/ sw/）
+  src/worker/        # Hono の API・Durable Objects・認証（db/ services/ secondFactor/ realtime/ など）
+  src/shared/        # client と worker が共有するコード
+  src/testIdp/       # Google の代わりになるテスト用 IdP の Worker
+  scripts/           # smoke・measure・mutation など
+  migrations/        # D1 のマイグレーション（SQL）
+  docs/              # 検証・運用の文書
+scripts/             # ルートのスクリプト（init・文書の対チェック・エージェントのミラー）
 .agents/             # Agent Skills / サブエージェント正本（`bun run init` でミラー）
 ```
 
+ルートにアプリのコードはない。ルートの `package.json` は Lint・整形・コミット規約・Git フックの道具だけを持つ。
+
 ### 命名規則 / Naming
 
-- **機能・ドメインディレクトリ**: camelCase（例: `src/lib/aiChat/`）。kebab-case 禁止。
-- **単一コンポーネント束**: PascalCase（例: `src/components/editor/PageEditor/`）。
-- **`src/pages/` 直下**: PascalCase（例: `NoteSettings/`）。
-- **例外**: `packages/ui/src/components/` は shadcn の kebab-case を維持。
-- ファイル: コンポーネント `PascalCase.tsx`、フック `use*.ts(x)`、それ以外 `camelCase.ts`。
+`app/` で守られている規則（ほかは作らない）:
 
-### 配置規則 / Placement
-
-- `src/hooks/` は **`use*` のみ**。非フックは `src/lib/`。
-- `src/pages/` にフックを置かない。ページ専用フックも `src/hooks/`。
-- 同一ドメインのフックが **2 つ以上** → `src/hooks/<domain>/`。汎用フックは `src/hooks/` 直下。テストは同居。
-- フック関連の import は相対パスではなく `@/`。
-- `src/lib/` も同一ドメインが 2 つ以上ならサブディレクトリ化。
+- ファイル: コンポーネント `PascalCase.tsx`（`app/src/client/ui/`・`app/src/client/pages/`）、フック `use*.ts(x)`（例: `usePopover.ts`）、それ以外 `camelCase.ts`。
+- ページのコンポーネントは `*Page.tsx`。
+- テストは実装と同階層（`foo.ts` → `foo.test.ts`）。接尾辞は上の「テスト配置」。
+- 同一ドメインのファイルが増えたら `camelCase` のサブディレクトリにまとめる（例: `app/src/worker/secondFactor/`、`app/src/client/lib/authScene/`）。
 
 ---
 
 ## ワークスペースとデプロイ / Workspaces & deploy
 
-### 移行方針 / Migration target（Cloudflare）
+### 方針 / Policy（Cloudflare）
 
-- **目標**: `app/` の Worker 1 本（Static Assets + API + D1 + Durable Objects）で配信する。Pages は使わない（Railway・Terraform は削除済み）。
+- **配信**: `app/` の Worker 1 本（Static Assets + API + D1 + Durable Objects）。Pages は使わない（Railway・Terraform は削除済み）。
 - **構成の正本**: `app/wrangler.jsonc`。DNS とドメインも Worker の `custom_domain` で管理する。
 - **CI/CD**: lint / test / typecheck は GitHub Actions。デプロイは [`deploy.yml`](.github/workflows/deploy.yml) を手動で実行し、`staging` または `production` を選ぶ。
-- **カットオーバー**: 本番データがないので移行はせず、ドメインを `app/` の Worker に切り替える。手順は `cloudflare-zedi` スキルと [#1088](https://github.com/otomatty/zedi/issues/1088) を正とする。
+- **ドメインの切り替え**: 本番データがないので移行はせず、ドメインを `app/` の Worker に切り替える。手順は `cloudflare-zedi` スキルと [#1088](https://github.com/otomatty/zedi/issues/1088) を正とする。
 - Cloudflare 作業時は汎用 Cloudflare 知識より **[`.agents/skills/cloudflare-zedi/SKILL.md`](.agents/skills/cloudflare-zedi/SKILL.md)** を先に読む。
 
-### 現状（移行中） / Current (transitional)
+### 現状 / Current
 
-- ルート `workspaces` は **`packages/*` と `admin` のみ**。`app/` は **workspace 外**（独自の `bun.lock`）→ `cd app && bun install`。
-- CI: ルートは lint / typecheck / test / build / E2E。`app/` は `app-test`（型チェック・単体・workerd 統合・ビルド）と `app-smoke`（ブラウザのスモークテスト）。
-- **デプロイ**: staging・本番ともに `main` から `deploy.yml` を手動で実行して `app/` をデプロイする。本番は同じコミットの staging デプロイが成功済みで、GitHub の Environment `production` の承認を受けた場合だけ実行できる。旧バックエンドとそのデプロイ（Railway・dev の API / MCP Worker）、現行フロント / admin のデプロイ（`deploy-dev.yml` / `deploy-prod.yml`）は削除済み。
-
-### `@zedi/shared` / Shared constants
-
-- `packages/shared` は React / Node 専用 API に依存しないピュア TS。
-- フロント・admin は `import { … } from "@zedi/shared/…"`。
+- **ルート**は Lint・整形・文書・リポジトリ運用だけ（workspace なし）。`bun install` はコミット規約・Git フック・Oxlint・Oxfmt を入れる。**アプリは `app/`**（独自の `bun.lock`）→ `cd app && bun install`。
+- 現行アプリ（`src/`・`admin/`・`packages/*`・`e2e/` と旧バックエンド）は削除済み。以前のコードはコミット `d523a97` で読める。
+- `app/` をリポジトリ直下へ移す予定がある（まだ移していない）。
+- CI: ルートの `lint` ジョブ（整形・文書の対・Oxlint）、`app-test`（型チェック・単体・workerd 統合・ビルド）、`app-smoke`（ブラウザのスモークテスト）、`app-mutation`（PR で変わった対象だけ）、`security`。
+- **デプロイ**: staging・本番ともに `main` から `deploy.yml` を手動で実行して `app/` をデプロイする。本番は同じコミットの staging デプロイが成功済みで、GitHub の Environment `production` の承認を受けた場合だけ実行できる。
 
 ---
 
