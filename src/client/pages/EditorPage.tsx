@@ -21,7 +21,14 @@ import {
   setPagePinned,
   uploadImage,
 } from "../api";
-import { createEditor, insertImages, type LinkTarget } from "../editor/createEditor";
+import {
+  createEditor,
+  imageTargetValid,
+  insertImages,
+  trackImage,
+  untrackImage,
+  type LinkTarget,
+} from "../editor/createEditor";
 import { ImageInsertDialog } from "../editor/ImageInsertDialog";
 import { canInsertImages, type ImageHost } from "../editor/imageUpload";
 import { isLongPage, watchPageSize } from "../editor/pageSize";
@@ -40,6 +47,8 @@ import { StatusPill } from "../ui/StatusPill";
 import { Toast } from "../ui/Toast";
 import { useToast } from "../ui/useToast";
 import "./EditorPage.css";
+
+const IMAGE_GONE_MESSAGE = "置き換える画像が見つかりませんでした";
 
 const STATUS_LABEL = {
   connecting: "接続中",
@@ -163,9 +172,15 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
   const [textblocks, setTextblocks] = useState(0);
   const [pinUpdating, setPinUpdating] = useState(false);
   const [pinFailed, setPinFailed] = useState(false);
-  const [imageDialog, setImageDialog] = useState<{ replacePos?: number } | null>(null);
+  const [imageDialog, setImageDialog] = useState<{ replaceId?: number } | null>(null);
   const [draggingImages, setDraggingImages] = useState(false);
   const toast = useToast();
+  const closeImageDialog = () => {
+    const replaceId = imageDialog?.replaceId;
+    const editor = editorRef.current;
+    if (replaceId !== undefined && editor) untrackImage(editor, replaceId);
+    setImageDialog(null);
+  };
   const showToastRef = useRef(toast.show);
   const noteId = page.data?.noteId ?? defaultNoteId;
   const readOnly = page.data?.role === "viewer";
@@ -197,7 +212,13 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
         notify: (messages) => showToastRef.current(messages),
         upload: uploadImage,
         openInsertDialog: (replacePos) => {
-          if (canInsertImages(images)) setImageDialog({ replacePos });
+          if (!canInsertImages(images)) return;
+          if (replacePos === undefined) {
+            setImageDialog({});
+            return;
+          }
+          const replaceId = trackImage(editor, replacePos);
+          if (replaceId !== null) setImageDialog({ replaceId });
         },
         onDragChange: setDraggingImages,
       };
@@ -442,14 +463,21 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
       </section>
       {imageDialog && (
         <ImageInsertDialog
-          mode={imageDialog.replacePos === undefined ? "insert" : "replace"}
-          onClose={() => setImageDialog(null)}
+          mode={imageDialog.replaceId === undefined ? "insert" : "replace"}
+          onClose={closeImageDialog}
           onSubmit={(input) => {
-            const { replacePos } = imageDialog;
-            setImageDialog(null);
+            const { replaceId } = imageDialog;
             const editor = editorRef.current;
+            setImageDialog(null);
             if (!editor) return;
-            insertImages(editor, [input], replacePos === undefined ? undefined : { replacePos });
+            if (replaceId === undefined) {
+              insertImages(editor, [input]);
+              return;
+            }
+            const found = imageTargetValid(editor, replaceId);
+            if (found) insertImages(editor, [input], { replaceId });
+            untrackImage(editor, replaceId);
+            if (!found) toast.show([IMAGE_GONE_MESSAGE]);
           }}
         />
       )}

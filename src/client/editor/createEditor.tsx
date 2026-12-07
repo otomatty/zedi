@@ -146,22 +146,30 @@ function applySlash(chain: ChainedCommands, id: SlashItem["id"]): ChainedCommand
   }
 }
 
-const ImageUpload = Extension.create<
-  { host: ImageHost | null },
-  { insert: (inputs: readonly ImageInput[], target?: ImageTarget) => void }
->({
+interface ImageUploadApi {
+  insert: (inputs: readonly ImageInput[], target?: ImageTarget) => boolean;
+  track: (pos: number) => number | null;
+  untrack: (id: number) => void;
+  isTracked: (id: number) => boolean;
+}
+
+const ImageUpload = Extension.create<{ host: ImageHost | null }, ImageUploadApi>({
   name: "imageUpload",
   addOptions() {
     return { host: null };
   },
   addStorage() {
-    return { insert: () => {} };
+    return { insert: () => true, track: () => null, untrack: () => {}, isTracked: () => false };
   },
   addProseMirrorPlugins() {
     const { host } = this.options;
     if (!host) return [];
-    const { plugin, insert } = createImageUpload(host);
-    this.storage.insert = (inputs, target) => insert(this.editor.view, inputs, target);
+    const upload = createImageUpload(host);
+    const { plugin } = upload;
+    this.storage.insert = (inputs, target) => upload.insert(this.editor.view, inputs, target);
+    this.storage.track = (pos) => upload.track(this.editor.view, pos);
+    this.storage.untrack = (id) => upload.untrack(this.editor.view, id);
+    this.storage.isTracked = (id) => upload.isTracked(this.editor.view, id);
     return [plugin];
   },
 });
@@ -197,15 +205,26 @@ const SlashCommand = Extension.create<{ openImageDialog: () => void }>({
   },
 });
 
+const imageUploadOf = (editor: Editor) =>
+  (editor.storage as unknown as { imageUpload?: ImageUploadApi }).imageUpload;
+
+// 置き換えのダイアログを開いている間も、画像の位置を追う。閉じたら untrackImage で外す。
+export const trackImage = (editor: Editor, pos: number): number | null =>
+  imageUploadOf(editor)?.track(pos) ?? null;
+
+export const untrackImage = (editor: Editor, id: number): void =>
+  imageUploadOf(editor)?.untrack(id);
+
+export const imageTargetValid = (editor: Editor, id: number): boolean =>
+  imageUploadOf(editor)?.isTracked(id) ?? false;
+
+// 置き換え先が見つからないときだけ false。
 export function insertImages(
   editor: Editor,
   inputs: readonly ImageInput[],
   target?: ImageTarget,
-): void {
-  const storage = editor.storage as unknown as {
-    imageUpload?: { insert: (inputs: readonly ImageInput[], target?: ImageTarget) => void };
-  };
-  storage.imageUpload?.insert(inputs, target);
+): boolean {
+  return imageUploadOf(editor)?.insert(inputs, target) ?? true;
 }
 
 export function createEditor(options: {

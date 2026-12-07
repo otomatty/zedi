@@ -503,20 +503,21 @@ describe("EditorPage images", () => {
   });
 });
 
+const start = async () => {
+  const editor = mount({ currentPage: { ...page, role: "editor" } });
+  editor.render(<EditorPage id="p1" defaultNoteId="n1" />);
+  const instance = await waitFor(() => {
+    const mounted = window.__zediApp?.editor;
+    if (!mounted) throw new Error("Expected the editor to mount");
+    return mounted;
+  });
+  instance.commands.setContent(
+    '<p>a</p><img src="https://images.example.com/old.jpg" alt="残す"><p>b</p>',
+  );
+  return { ...editor, instance };
+};
+
 describe("EditorPage images, in detail", () => {
-  const start = async () => {
-    const editor = mount({ currentPage: { ...page, role: "editor" } });
-    editor.render(<EditorPage id="p1" defaultNoteId="n1" />);
-    const instance = await waitFor(() => {
-      const mounted = window.__zediApp?.editor;
-      if (!mounted) throw new Error("Expected the editor to mount");
-      return mounted;
-    });
-    instance.commands.setContent(
-      '<p>a</p><img src="https://images.example.com/old.jpg" alt="残す"><p>b</p>',
-    );
-    return { ...editor, instance };
-  };
   const dragEnter = (instance: NonNullable<typeof window.__zediApp>["editor"]) =>
     instance?.view.dom.dispatchEvent(
       Object.assign(new Event("dragenter", { bubbles: true, cancelable: true }), {
@@ -616,6 +617,62 @@ describe("EditorPage images, in detail", () => {
     fireEvent.click(submit);
     await waitFor(() => expect(instance.getHTML()).toContain("/api/images/up1"));
     expect(opened).toEqual(["/api/notes/n1/images"]);
+  });
+});
+
+describe("EditorPage image replacing", () => {
+  const openReplaceDialog = async (instance: NonNullable<typeof window.__zediApp>["editor"]) => {
+    instance?.commands.setNodeSelection(3);
+    const button = await waitFor(() => {
+      const found = instance?.view.dom.querySelector<HTMLElement>('button[aria-label="置き換え"]');
+      if (!found) throw new Error("no replace button");
+      return found;
+    });
+    fireEvent.click(button);
+    return screen().findByRole("dialog");
+  };
+  const submitUrl = async (dialog: HTMLElement, url: string) => {
+    fireEvent.click(within(dialog).getByRole("button", { name: "URL" }));
+    const field = await within(dialog).findByLabelText("画像の URL");
+    (field as HTMLInputElement).value = url;
+    fireEvent.input(field);
+    const submit = within(dialog).getByRole("button", { name: "置き換え" }) as HTMLButtonElement;
+    await waitFor(() => expect(submit.disabled).toBe(false));
+    fireEvent.click(submit);
+  };
+  const srcs = (instance: NonNullable<typeof window.__zediApp>["editor"]) => {
+    const found: unknown[] = [];
+    instance?.state.doc.descendants((node) => {
+      if (node.type.name === "image") found.push(node.attrs.src);
+    });
+    return found;
+  };
+
+  it("replaces the right image when text was added before it while the dialog was open", async () => {
+    const { instance } = await start();
+    instance.commands.insertContentAt(4, {
+      type: "image",
+      attrs: { src: "https://images.example.com/z.jpg" },
+    });
+    const dialog = await openReplaceDialog(instance);
+    instance.commands.insertContentAt(1, "共同編集");
+    await submitUrl(dialog, "https://images.example.com/new.jpg");
+    await waitFor(() =>
+      expect(srcs(instance)).toEqual([
+        "https://images.example.com/new.jpg",
+        "https://images.example.com/z.jpg",
+      ]),
+    );
+  });
+
+  it("changes nothing and says so when the image was deleted while the dialog was open", async () => {
+    const { instance } = await start();
+    const dialog = await openReplaceDialog(instance);
+    instance.commands.deleteRange({ from: 3, to: 4 });
+    await submitUrl(dialog, "https://images.example.com/new.jpg");
+    await screen().findByText("置き換える画像が見つかりませんでした");
+    expect(srcs(instance)).toEqual([]);
+    await waitFor(() => expect(queryByRole(document.body, "dialog", { hidden: true })).toBeNull());
   });
 });
 

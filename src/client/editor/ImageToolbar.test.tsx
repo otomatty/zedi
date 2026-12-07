@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { fireEvent, getByRole, queryByRole } from "@testing-library/dom";
-import { flushSync, render } from "hono/jsx/dom";
+import { flushSync, render, useState } from "hono/jsx/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ImageToolbar } from "./ImageToolbar";
 
@@ -62,6 +62,39 @@ describe("ImageToolbar", () => {
     flushSync(() => fireEvent.input(field));
     flushSync(() => fireEvent.blur(field));
     expect(onSaveAlt).toHaveBeenCalledExactlyOnceWith("変えた");
+  });
+
+  it("ignores Enter that confirms an IME conversion, then saves on a plain Enter", () => {
+    const { root, onSaveAlt } = mount();
+    flushSync(() => fireEvent.click(getByRole(root, "button", { name: "代替テキスト" })));
+    const field = altField(root);
+    field.value = "変換中";
+    flushSync(() => fireEvent.input(field));
+    flushSync(() => fireEvent.keyDown(field, { key: "Enter", isComposing: true }));
+    expect(onSaveAlt).not.toHaveBeenCalled();
+    expect(altField(root)).toBeTruthy();
+    flushSync(() => fireEvent.keyDown(field, { key: "Enter" }));
+    expect(onSaveAlt).toHaveBeenCalledExactlyOnceWith("変換中");
+  });
+
+  it("leaves a collaborator's newer alt text alone when the field was not edited", () => {
+    const root = document.createElement("div");
+    document.body.append(root);
+    const onSaveAlt = vi.fn();
+    let remote: (alt: string) => void = () => {};
+    function Harness() {
+      const [alt, setAlt] = useState("古い");
+      remote = setAlt;
+      return (
+        <ImageToolbar alt={alt} onSaveAlt={onSaveAlt} onReplace={vi.fn()} onDelete={vi.fn()} />
+      );
+    }
+    render(<Harness />, root);
+    flushSync(() => fireEvent.click(getByRole(root, "button", { name: "代替テキスト" })));
+    flushSync(() => remote("共同編集の新しい値"));
+    flushSync(() => fireEvent.blur(altField(root)));
+    flushSync(() => fireEvent.keyDown(altField(root), { key: "Enter" }));
+    expect(onSaveAlt).not.toHaveBeenCalled();
   });
 
   it("can clear the alt text", () => {

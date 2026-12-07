@@ -1,4 +1,4 @@
-import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorProps, type EditorView } from "@tiptap/pm/view";
 import { createRoot } from "hono/jsx/dom/client";
 import { ImageUploading } from "./ImageUploading";
@@ -24,20 +24,36 @@ export type ImageInput =
 export interface ImageTarget {
   pos?: number;
   replacePos?: number;
+  // trackImage で登録した置き換え先。ダイアログを開いている間も位置を追う。
+  replaceId?: number;
 }
 
 export const UPLOAD_FAILED_MESSAGE =
   "画像をアップロードできませんでした。時間をおいて再度お試しください";
 
+// 置き換え先の画像ノードの範囲(from..pos)。pos は終了位置。
+interface Followed {
+  id: number;
+  from: number;
+  pos: number;
+  invalid: boolean;
+}
+
 interface Holder {
   id: number;
   pos: number;
-  mode: "insert" | "replace";
   // 挿入位置が空の段落だったとき、入れる画像で置き換える。
-  replaceEmpty: boolean;
+  replaceEmpty?: boolean;
+  // 置き換えのときだけ、元の画像の範囲を追う。
+  range?: Followed;
 }
 
-type Meta = { add: Holder } | { remove: number };
+interface UploadState {
+  holders: Holder[];
+  targets: Followed[];
+}
+
+type Meta = { add: Holder } | { remove: number } | { track: Followed } | { untrack: number };
 
 interface Pending {
   previewUrl: string;
@@ -47,7 +63,8 @@ interface Pending {
   repaint?: () => void;
 }
 
-const key = new PluginKey<Holder[]>("imageUpload");
+let nextId = 0;
+const key = new PluginKey<UploadState>("imageUpload");
 
 export function canInsertImages(host: Pick<ImageHost, "isOnline" | "notify">): boolean {
   if (host.isOnline()) return true;
@@ -56,7 +73,7 @@ export function canInsertImages(host: Pick<ImageHost, "isOnline" | "notify">): b
 }
 
 // 画像はブロックなので、カーソルのある段落の直後に入れる。
-function anchor(state: EditorState, requested: number): Pick<Holder, "pos" | "replaceEmpty"> {
+function anchor(state: EditorState, requested: number): { pos: number; replaceEmpty: boolean } {
   const $pos = state.doc.resolve(Math.min(Math.max(requested, 0), state.doc.content.size));
   if ($pos.depth > 0 && $pos.parent.isTextblock) {
     return { pos: $pos.after(), replaceEmpty: $pos.parent.content.size === 0 };
@@ -65,7 +82,24 @@ function anchor(state: EditorState, requested: number): Pick<Holder, "pos" | "re
 }
 
 const holderOf = (state: EditorState, id: number) =>
-  key.getState(state)?.find((holder) => holder.id === id);
+  key.getState(state)?.holders.find((holder) => holder.id === id);
+
+const targetOf = (state: EditorState, id: number) =>
+  key.getState(state)?.targets.find((target) => target.id === id);
+
+const isImageRange = (doc: EditorState["doc"], from: number, to: number) => {
+  const node = doc.nodeAt(from);
+  return node?.type.name === "image" && from + node.nodeSize === to;
+};
+
+// 開始は右寄せ、終了は左寄せで写す。画像の前後に何が入っても範囲が広がらず、
+// 画像が消えたり別物になったら無効にする(setNodeMarkup も deleted を返すので範囲で確かめる)。
+function follow(tr: Transaction, doc: EditorState["doc"], range: Followed): Followed {
+  if (range.invalid) return range;
+  const from = tr.mapping.map(range.from, 1);
+  const pos = tr.mapping.map(range.pos, -1);
+  return { ...range, from, pos, invalid: !isImageRange(doc, from, pos) };
+}
 
 function removeHolder(view: EditorView, id: number): void {
   if (!view.isDestroyed && holderOf(view.state, id)) {
@@ -80,10 +114,12 @@ function commit(view: EditorView, id: number, src: string, alt: string): void {
   const { image, paragraph } = state.schema.nodes;
   if (!image || !paragraph) return;
   const tr = state.tr.setMeta(key, { remove: id } satisfies Meta);
-  if (holder.mode === "replace") {
-    const at = holder.pos - 1;
-    const target = state.doc.nodeAt(at);
-    if (target?.type === image) tr.setNodeMarkup(at, undefined, { ...target.attrs, src });
+  if (holder.range) {
+    // 範囲は更新のたびに確かめているので、無効でなければ画像ノードに当たる。
+    if (!holder.range.invalid) {
+      const { from } = holder.range;
+      tr.setNodeMarkup(from, undefined, { ...state.doc.nodeAt(from)?.attrs, src });
+    }
   } else {
     const before = state.doc.resolve(holder.pos).nodeBefore;
     const from =
@@ -117,7 +153,12 @@ function draggingImages(transfer: DataTransfer | null): boolean {
 
 const unmounts = new WeakMap<Node, () => void>();
 
-function placeholderDom(view: EditorView, id: number, pending: Map<number, Pending>): HTMLElement {
+function placeholderDom(
+  view: EditorView,
+  id: number,
+  pending: Map<number, Pending>,
+  release: (id: number) => void,
+): HTMLElement {
   const dom = document.createElement("div");
   dom.className = "editor-image";
   dom.setAttribute("data-uploading", "");
@@ -134,6 +175,8 @@ function placeholderDom(view: EditorView, id: number, pending: Map<number, Pendi
           current.cancelled = true;
           current.abort.abort();
           removeHolder(view, id);
+          // 前の画像の完了待ちで後ろに並んでいても、プレビューをすぐ手放す。
+          release(id);
         }}
       />,
     );
@@ -195,12 +238,41 @@ function transferProps(host: ImageHost, insert: InsertFn): Partial<EditorProps> 
   };
 }
 
+function track(view: EditorView, pos: number): number | null {
+  const node = view.state.doc.nodeAt(pos);
+  if (node?.type.name !== "image") return null;
+  const range = { id: (nextId += 1), from: pos, pos: pos + node.nodeSize, invalid: false };
+  view.dispatch(view.state.tr.setMeta(key, { track: range } satisfies Meta));
+  return range.id;
+}
+
+function untrack(view: EditorView, id: number): void {
+  view.dispatch(view.state.tr.setMeta(key, { untrack: id } satisfies Meta));
+}
+
+const isTracked = (view: EditorView, id: number) => targetOf(view.state, id)?.invalid === false;
+
+// 置き換えでなければ undefined、置き換え先が見つからなければ null。
+function replaceSource(state: EditorState, target: ImageTarget): Followed | null | undefined {
+  if (target.replaceId !== undefined) {
+    const found = targetOf(state, target.replaceId);
+    return found && !found.invalid ? found : null;
+  }
+  if (target.replacePos === undefined) return undefined;
+  const node = state.doc.nodeAt(target.replacePos);
+  if (node?.type.name !== "image") return null;
+  return { id: 0, from: target.replacePos, pos: target.replacePos + node.nodeSize, invalid: false };
+}
+
 export function createImageUpload(host: ImageHost): {
-  plugin: Plugin<Holder[]>;
-  insert: (view: EditorView, inputs: readonly ImageInput[], target?: ImageTarget) => void;
+  plugin: Plugin<UploadState>;
+  // 置き換え先が見つからないときだけ false。
+  insert: (view: EditorView, inputs: readonly ImageInput[], target?: ImageTarget) => boolean;
+  track: (view: EditorView, pos: number) => number | null;
+  untrack: (view: EditorView, id: number) => void;
+  isTracked: (view: EditorView, id: number) => boolean;
 } {
   const pending = new Map<number, Pending>();
-  let counter = 0;
 
   const release = (id: number) => {
     const item = pending.get(id);
@@ -209,8 +281,14 @@ export function createImageUpload(host: ImageHost): {
     pending.delete(id);
   };
 
-  function insert(view: EditorView, inputs: readonly ImageInput[], target: ImageTarget = {}): void {
-    if (inputs.length === 0 || !canInsertImages(host)) return;
+  function insert(
+    view: EditorView,
+    inputs: readonly ImageInput[],
+    target: ImageTarget = {},
+  ): boolean {
+    const source = replaceSource(view.state, target);
+    if (source === null) return false;
+    if (inputs.length === 0 || !view.editable || !canInsertImages(host)) return true;
     const errors: string[] = [];
     const accepted: ImageInput[] = [];
     for (const input of inputs) {
@@ -220,18 +298,13 @@ export function createImageUpload(host: ImageHost): {
     }
     if (errors.length > 0) host.notify(errors);
 
-    const replacing = target.replacePos !== undefined;
-    const base = anchor(
-      view.state,
-      replacing ? (target.replacePos ?? 0) + 1 : (target.pos ?? view.state.selection.from),
-    );
+    const at = target.pos ?? view.state.selection.from;
     let chain = Promise.resolve();
     for (const input of accepted) {
-      const holder: Holder = {
-        id: (counter += 1),
-        mode: replacing ? "replace" : "insert",
-        ...base,
-      };
+      const id = (nextId += 1);
+      const holder: Holder = source
+        ? { id, pos: source.pos, range: { ...source, id } }
+        : { id, ...anchor(view.state, at) };
       if (input.kind === "url") {
         view.dispatch(view.state.tr.setMeta(key, { add: holder } satisfies Meta));
         chain = chain.then(() => {
@@ -274,34 +347,52 @@ export function createImageUpload(host: ImageHost): {
         commit(view, holder.id, src, input.alt);
       });
     }
+    return true;
   }
 
-  const plugin = new Plugin<Holder[]>({
+  const plugin = new Plugin<UploadState>({
     key,
     state: {
-      init: () => [],
-      apply(tr, holders) {
-        const mapped = holders.map((holder) => ({ ...holder, pos: tr.mapping.map(holder.pos) }));
+      init: () => ({ holders: [], targets: [] }),
+      apply(tr, { holders, targets }, _old, next) {
+        const mapped = {
+          holders: holders.map((holder) => {
+            if (!holder.range) return { ...holder, pos: tr.mapping.map(holder.pos) };
+            const range = follow(tr, next.doc, holder.range);
+            return { ...holder, pos: range.pos, range };
+          }),
+          targets: targets.map((target) => follow(tr, next.doc, target)),
+        };
         const meta = tr.getMeta(key) as Meta | undefined;
         if (!meta) return mapped;
-        if ("add" in meta) return [...mapped, meta.add];
-        return mapped.filter((holder) => holder.id !== meta.remove);
+        if ("add" in meta) return { ...mapped, holders: [...mapped.holders, meta.add] };
+        if ("track" in meta) return { ...mapped, targets: [...mapped.targets, meta.track] };
+        if ("untrack" in meta) {
+          return { ...mapped, targets: mapped.targets.filter((t) => t.id !== meta.untrack) };
+        }
+        return { ...mapped, holders: mapped.holders.filter((h) => h.id !== meta.remove) };
       },
     },
     props: {
       decorations(state) {
-        const holders = (key.getState(state) ?? []).filter((holder) => pending.has(holder.id));
+        const holders = (key.getState(state)?.holders ?? []).filter(
+          (holder) => pending.has(holder.id) && !holder.range?.invalid,
+        );
         if (holders.length === 0) return DecorationSet.empty;
         return DecorationSet.create(
           state.doc,
           holders.map((holder) =>
-            Decoration.widget(holder.pos, (view) => placeholderDom(view, holder.id, pending), {
-              key: `image-upload-${holder.id}`,
-              side: holder.id,
-              ignoreSelection: true,
-              stopEvent: () => true,
-              destroy: (node) => unmounts.get(node)?.(),
-            }),
+            Decoration.widget(
+              holder.pos,
+              (view) => placeholderDom(view, holder.id, pending, release),
+              {
+                key: `image-upload-${holder.id}`,
+                side: holder.id,
+                ignoreSelection: true,
+                stopEvent: () => true,
+                destroy: (node) => unmounts.get(node)?.(),
+              },
+            ),
           ),
         );
       },
@@ -318,5 +409,5 @@ export function createImageUpload(host: ImageHost): {
     }),
   });
 
-  return { plugin, insert };
+  return { plugin, insert, track, untrack, isTracked };
 }

@@ -328,6 +328,11 @@ describe("ImageInsertDialog details", () => {
 });
 
 describe("ImageInsertDialog file picking", () => {
+  it("picks one file at a time, since only one can be inserted from the dialog", () => {
+    const { dialog } = mount();
+    expect((getByLabelText(dialog, "画像ファイル") as HTMLInputElement).multiple).toBe(false);
+  });
+
   const dropZone = (dialog: HTMLElement) =>
     within(dialog).getByText("画像をここにドロップ").parentElement as HTMLElement;
 

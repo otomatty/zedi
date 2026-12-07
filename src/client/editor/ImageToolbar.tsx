@@ -1,5 +1,5 @@
 import type { JSX } from "hono/jsx/dom/jsx-runtime";
-import { useState } from "hono/jsx/dom";
+import { useRef, useState } from "hono/jsx/dom";
 import { Icon } from "../ui/Icon";
 import { usePopover } from "../ui/usePopover";
 
@@ -18,11 +18,13 @@ export function ImageToolbar({
 }: ImageToolbarProps): JSX.Element {
   const popover = usePopover();
   const [draft, setDraft] = useState(alt);
+  // 開いたときの値。手を入れていない欄は、共同編集で変わった alt を上書きしない。
+  const openedRef = useRef(alt);
 
   // 描画を待たず、入力欄の今の値を読む(入力直後の Enter でも取りこぼさない)。
   const commit = (field: HTMLInputElement) => {
     const next = field.value.trim();
-    if (next !== alt) onSaveAlt(next);
+    if (next !== openedRef.current.trim() && next !== alt) onSaveAlt(next);
   };
 
   return (
@@ -33,7 +35,10 @@ export function ImageToolbar({
           aria-label="代替テキスト"
           aria-expanded={popover.open ? "true" : "false"}
           onClick={() => {
-            if (!popover.open) setDraft(alt);
+            if (!popover.open) {
+              openedRef.current = alt;
+              setDraft(alt);
+            }
             popover.toggle();
           }}
         >
@@ -62,7 +67,8 @@ export function ImageToolbar({
             autocomplete="off"
             onInput={(event: Event) => setDraft((event.currentTarget as HTMLInputElement).value)}
             onKeyDown={(event: KeyboardEvent) => {
-              if (event.key !== "Enter") return;
+              // 日本語変換の確定の Enter では保存も閉じるのもしない。
+              if (event.key !== "Enter" || event.isComposing) return;
               event.preventDefault();
               commit(event.currentTarget as HTMLInputElement);
               popover.close();

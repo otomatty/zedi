@@ -2,7 +2,13 @@
 import type { Editor } from "@tiptap/core";
 import { fireEvent, waitFor } from "@testing-library/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEditor, insertImages } from "./createEditor";
+import {
+  createEditor,
+  imageTargetValid,
+  insertImages,
+  trackImage,
+  untrackImage,
+} from "./createEditor";
 import { OFFLINE_IMAGE_MESSAGE } from "./imageRules";
 import { UPLOAD_FAILED_MESSAGE, type ImageHost } from "./imageUpload";
 
@@ -183,11 +189,43 @@ describe("inserting an uploaded image", () => {
     expect(host.notify).not.toHaveBeenCalled();
   });
 
+  it("releases the preview of a cancelled upload at once, even behind one still running", async () => {
+    const { editor, insert, uploads } = setup();
+    const urls = ["blob:a", "blob:b"];
+    URL.createObjectURL = vi.fn(() => urls.shift() ?? "blob:x");
+    insert([fileInput(png("a.png")), fileInput(png("b.png"))]);
+    await waitFor(() => expect(placeholders(editor)).toBe(2));
+    const cancel = editor.view.dom.querySelectorAll<HTMLElement>(
+      'button[aria-label="アップロードをやめる"]',
+    );
+    fireEvent.click(nth(Array.from(cancel), 1));
+    expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:b");
+    nth(uploads, 0).resolve("/api/images/a");
+    nth(uploads, 1).reject(new DOMException("aborted", "AbortError"));
+    await waitFor(() =>
+      expect(blocks(editor).filter((block) => block.startsWith("image:"))).toEqual([
+        "image:/api/images/a:",
+      ]),
+    );
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
+  });
+
   it("aborts uploads still running when the editor goes away", async () => {
     const { editor, insert, uploads } = setup();
     insert([fileInput(png())]);
     editor.destroy();
     expect(nth(uploads, 0).signal.aborted).toBe(true);
+  });
+});
+
+describe("a read-only editor", () => {
+  it("takes nothing from the dialog and shows no offline notice", () => {
+    const { editor, insert, host } = setup("<p>先頭</p>", { isOnline: () => false });
+    editor.setEditable(false);
+    insert([{ kind: "url", url: "https://images.example.com/a.jpg", alt: "" }]);
+    expect(blocks(editor)).toEqual(["先頭"]);
+    expect(host.notify).not.toHaveBeenCalled();
+    expect(host.upload).not.toHaveBeenCalled();
   });
 });
 
@@ -370,6 +408,102 @@ describe("where the image goes", () => {
     nth(uploads, 0).resolve("/api/images/new");
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(blocks(editor)).toEqual(["a", "b"]);
+  });
+});
+
+describe("replacing while the document changes", () => {
+  const OLD = '<p>a</p><img src="/api/images/old" alt="古い"><p>b</p>';
+  const NEW = { type: "image", attrs: { src: "/api/images/other", alt: "別" } };
+
+  it("replaces only the original image when another image lands right after it", async () => {
+    const { editor, insert, uploads } = setup(OLD);
+    insert([fileInput(png())], { replacePos: 3 });
+    editor.commands.insertContentAt(4, NEW);
+    expect(blocks(editor)).toEqual([
+      "a",
+      "image:/api/images/old:古い",
+      "image:/api/images/other:別",
+      "b",
+    ]);
+    nth(uploads, 0).resolve("/api/images/new");
+    await waitFor(() => expect(blocks(editor)[1]).toBe("image:/api/images/new:古い"));
+    expect(blocks(editor)).toEqual([
+      "a",
+      "image:/api/images/new:古い",
+      "image:/api/images/other:別",
+      "b",
+    ]);
+  });
+
+  it("adds nothing, and drops the preview, when the original image is deleted mid-upload", async () => {
+    const { editor, insert, uploads } = setup(OLD);
+    insert([fileInput(png())], { replacePos: 3 });
+    await waitFor(() => expect(placeholders(editor)).toBe(1));
+    editor.commands.deleteRange({ from: 3, to: 4 });
+    await waitFor(() => expect(placeholders(editor)).toBe(0));
+    nth(uploads, 0).resolve("/api/images/new");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(blocks(editor)).toEqual(["a", "b"]);
+  });
+
+  it("follows a tracked image through edits before it, and stops when it is deleted", () => {
+    const { editor } = setup(OLD);
+    const id = must(trackImage(editor, 3));
+    editor.commands.insertContentAt(1, "xx");
+    expect(imageTargetValid(editor, id)).toBe(true);
+    editor.commands.deleteRange({ from: 5, to: 6 });
+    expect(imageTargetValid(editor, id)).toBe(false);
+    untrackImage(editor, id);
+  });
+
+  it("replaces the tracked image, wherever it moved to", async () => {
+    const { editor, insert, uploads } = setup(OLD);
+    const id = must(trackImage(editor, 3));
+    editor.commands.insertContentAt(1, "xx");
+    expect(insert([fileInput(png())], { replaceId: id })).toBe(true);
+    nth(uploads, 0).resolve("/api/images/new");
+    await waitFor(() => expect(blocks(editor)[1]).toBe("image:/api/images/new:古い"));
+  });
+
+  it("keeps tracking the other image after one is released", () => {
+    const { editor, insert } = setup(
+      '<p>a</p><img src="/api/images/old" alt="古い"><img src="/api/images/two" alt="二">',
+    );
+    const first = must(trackImage(editor, 3));
+    const second = must(trackImage(editor, 4));
+    expect(second).not.toBe(first);
+    untrackImage(editor, first);
+    expect(imageTargetValid(editor, first)).toBe(false);
+    expect(imageTargetValid(editor, second)).toBe(true);
+    expect(insert([fileInput(png())], { replaceId: first })).toBe(false);
+  });
+
+  it("does not track anything but an image", () => {
+    const { editor, insert } = setup(OLD);
+    expect(trackImage(editor, 0)).toBeNull();
+    expect(trackImage(editor, editor.state.doc.content.size)).toBeNull();
+    expect(insert([fileInput(png())], { replacePos: 0 })).toBe(false);
+  });
+
+  it("stays valid when only the image's own attributes change", () => {
+    const { editor } = setup(OLD);
+    const id = must(trackImage(editor, 3));
+    editor.view.dispatch(editor.state.tr.setNodeMarkup(3, undefined, { src: "/api/images/x" }));
+    expect(imageTargetValid(editor, id)).toBe(true);
+  });
+
+  it("reports an empty or offline insert as handled", () => {
+    const { insert } = setup(OLD, { isOnline: () => false });
+    expect(insert([fileInput(png())], { replacePos: 3 })).toBe(true);
+    expect(insert([])).toBe(true);
+  });
+
+  it("does nothing when the tracked image is already gone", () => {
+    const { editor, insert, host } = setup(OLD);
+    const id = must(trackImage(editor, 3));
+    editor.commands.deleteRange({ from: 3, to: 4 });
+    expect(insert([fileInput(png())], { replaceId: id })).toBe(false);
+    expect(host.upload).not.toHaveBeenCalled();
   });
 });
 

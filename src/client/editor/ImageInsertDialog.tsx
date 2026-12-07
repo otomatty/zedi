@@ -213,7 +213,6 @@ function FileTab({ chosen, previewUrl, errors, onTake, onReset }: FileTabProps):
         class="z-visually-hidden"
         aria-label="画像ファイル"
         accept={IMAGE_ACCEPT}
-        multiple
         tabindex={-1}
         onInput={(event: Event) => {
           const input = event.currentTarget as HTMLInputElement;
