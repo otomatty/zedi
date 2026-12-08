@@ -495,6 +495,39 @@ describe("replacing while the document changes", () => {
     expect(blocks(editor)).toEqual(["a", "b", "image:/api/images/old:古い", ""]);
   });
 
+  it("replaces the image at its destination when the tracked image is dragged elsewhere", async () => {
+    const { editor, insert, uploads } = setup(OLD);
+    const id = must(trackImage(editor, 3));
+    const image = must(editor.state.doc.nodeAt(3));
+    expect(insert([fileInput(png())], { replaceId: id })).toBe(true);
+
+    const tr = editor.state.tr.delete(3, 4);
+    tr.insert(tr.doc.content.size, image).setMeta("uiEvent", "drop");
+    editor.view.dispatch(tr);
+    expect(blocks(editor)).toEqual(["a", "b", "image:/api/images/old:古い", ""]);
+    expect(imageTargetValid(editor, id)).toBe(true);
+
+    nth(uploads, 0).resolve("/api/images/new");
+    await waitFor(() =>
+      expect(blocks(editor)).toEqual(["a", "b", "image:/api/images/new:古い", ""]),
+    );
+  });
+
+  it("does not replace anything when the original is deleted after a paste of the same image", async () => {
+    const { editor, insert, uploads } = setup(OLD);
+    const id = must(trackImage(editor, 3));
+    const image = must(editor.state.doc.nodeAt(3));
+    const end = editor.state.doc.content.size;
+    editor.view.dispatch(editor.state.tr.insert(end, image).setMeta("uiEvent", "paste"));
+    expect(insert([fileInput(png())], { replaceId: id })).toBe(true);
+
+    editor.view.dispatch(editor.state.tr.delete(3, 4));
+    expect(imageTargetValid(editor, id)).toBe(false);
+    nth(uploads, 0).resolve("/api/images/new");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(blocks(editor)).toEqual(["a", "b", "image:/api/images/old:古い", ""]);
+  });
+
   it("does not track anything but an image", () => {
     const { editor, insert } = setup(OLD);
     expect(trackImage(editor, 0)).toBeNull();

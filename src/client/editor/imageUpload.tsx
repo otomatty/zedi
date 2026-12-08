@@ -100,7 +100,8 @@ const isImageRange = (doc: EditorState["doc"], from: number, to: number) => {
 // 画像が消えたり別物になったら無効にする(setNodeMarkup も deleted を返すので範囲で確かめる)。
 // y-tiptap は変わった子の最初から最後までを 1 つの ReplaceStep で入れ直すが、
 // 変わらない子の Node は使い回すので、共同編集の更新で写しが外れたら同じオブジェクトを探して取り直す。
-// 自分の編集では探さない(画像のコピーは元と同じ Node になり、元を消すとコピーへ移ってしまう)。
+// 自分の編集では、ドラッグ移動(uiEvent が drop)のときだけ探す。移動は削除と挿入で範囲がつぶれるが、
+// 同じ Node が移った先に残る。貼り付けなどのコピーは元と同じ Node になり、元を消すとコピーへ移ってしまうので探さない。
 function follow(tr: Transaction, doc: EditorState["doc"], range: Followed): Followed {
   if (range.invalid) return range;
   const from = tr.mapping.map(range.from, 1);
@@ -108,8 +109,9 @@ function follow(tr: Transaction, doc: EditorState["doc"], range: Followed): Foll
   if (isImageRange(doc, from, pos)) {
     return { ...range, from, pos, node: doc.nodeAt(from) ?? range.node };
   }
-  const remote = tr.getMeta(ySyncPluginKey)?.isChangeOrigin === true;
-  const found = remote && range.node && locate(doc, range.node);
+  const relocate =
+    tr.getMeta(ySyncPluginKey)?.isChangeOrigin === true || tr.getMeta("uiEvent") === "drop";
+  const found = relocate && range.node && locate(doc, range.node);
   if (found) return { ...range, ...found };
   return { ...range, from, pos, invalid: true };
 }
