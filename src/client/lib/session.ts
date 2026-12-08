@@ -12,7 +12,10 @@ export type SessionState =
   // `/api/me` に届かず、キャッシュもない(初回訪問前のオフライン)。
   | { status: "unavailable" };
 
-export function createSessionStore(fetchMe: () => Promise<Me | null | "secondFactor">): {
+export function createSessionStore(
+  fetchMe: () => Promise<Me | null | "secondFactor">,
+  { onSignInEnded }: { onSignInEnded?: () => void } = {},
+): {
   get: () => SessionState;
   subscribe(listener: () => void): () => boolean;
   refresh(): Promise<void>;
@@ -33,6 +36,8 @@ export function createSessionStore(fetchMe: () => Promise<Me | null | "secondFac
     async refresh() {
       try {
         const me = await fetchMe();
+        // 利用者自身のサインアウトは `signOut()` を通るので、ここには来ない。画面が切り替わる前に案内の印を付ける。
+        if (state.status === "signedIn" && me === null) onSignInEnded?.();
         if (me === "secondFactor") set({ status: "secondFactor" });
         else set(me ? { status: "signedIn", me } : { status: "signedOut" });
       } catch {

@@ -43,6 +43,7 @@ function fakeApi(overrides: Partial<SecondFactorApi> = {}): SecondFactorApi {
     methods: vi.fn(async () => methodsOf()),
     deletePasskey: vi.fn(async () => ({})),
     deleteTotp: vi.fn(async () => ({})),
+    endOtherSessions: vi.fn(async () => ({})),
     newRecoveryCodes: vi.fn(async () => ({ recoveryCodes: CODES, offer: "OFFER" })),
     confirmRecoveryCodes: vi.fn(async () => ({})),
     ...overrides,
@@ -390,5 +391,147 @@ describe("SecuritySettingsPage: new recovery codes", () => {
     await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledTimes(1));
     expect(deletionApi.deleteAccount).toHaveBeenCalledWith("sato@example.com");
     expect(takeAccountDeletedNotice()).toBe(true);
+  });
+});
+
+describe("SecuritySettingsPage: ending the other sessions", () => {
+  it("warns before a removal that the other devices are signed out", async () => {
+    const { container } = mount(fakeApi());
+    await click(container, "パスキー を削除");
+    expect(
+      (await findByRole(container, "group", { name: "パスキーの削除" })).textContent,
+    ).toContain("削除すると、この端末以外はサインアウトします。");
+  });
+
+  it("says so at the top once a passkey is removed", async () => {
+    const { container } = mount(fakeApi());
+    await click(container, "パスキー を削除");
+    await click(container, "削除する");
+    const band = await findByRole(container, "status");
+    expect(band.textContent).toContain(
+      "パスキー を削除しました。この端末以外はサインアウトしました。",
+    );
+    expect(band.className).toContain("done-band");
+  });
+
+  it("says so once the authenticator app is removed", async () => {
+    const { container } = mount(fakeApi());
+    await click(container, "認証アプリを削除");
+    await click(container, "削除する");
+    expect((await findByRole(container, "status")).textContent).toContain(
+      "認証アプリを削除しました。この端末以外はサインアウトしました。",
+    );
+  });
+
+  it("drops the removal message when the next change starts", async () => {
+    const { container } = mount(fakeApi());
+    await click(container, "認証アプリを削除");
+    await click(container, "削除する");
+    await findByRole(container, "status");
+    await click(container, "復旧用コードを作り直す");
+    await waitFor(() => expect(queryByRole(container, "status")).toBeNull());
+  });
+
+  it("does not say so when the removal was refused", async () => {
+    const api = fakeApi({
+      deleteTotp: vi.fn(async () => {
+        throw new SecondFactorError("last_factor");
+      }),
+    });
+    const { container } = mount(api);
+    await click(container, "認証アプリを削除");
+    await click(container, "削除する");
+    await findByRole(container, "alert");
+    expect(queryByRole(container, "status")).toBeNull();
+  });
+
+  it("has a section for the other devices between the recovery codes and the account deletion", async () => {
+    const { container } = mount(fakeApi());
+    const headings = [...container.querySelectorAll("h2")].map((h) => h.textContent);
+    await findByRole(container, "button", { name: "ほかの端末からサインアウト" });
+    const after = [...container.querySelectorAll("h2")].map((h) => h.textContent);
+    expect(headings.length).toBeLessThanOrEqual(after.length);
+    expect(after.slice(-3)).toEqual(["復旧用コード", "ほかの端末", "アカウントを削除"]);
+    expect(container.textContent).toContain(
+      "この端末以外のサインインをすべて終えます。なくした端末や、共用の端末でサインインしたままのときに使います。",
+    );
+  });
+
+  it("asks first, and does nothing when cancelled", async () => {
+    const api = fakeApi();
+    const { container } = mount(api);
+    await click(container, "ほかの端末からサインアウト");
+    const group = await findByRole(container, "group", { name: "ほかの端末からサインアウト" });
+    expect(group.textContent).toContain("ほかの端末からサインアウトしますか？");
+    expect(group.textContent).toContain(
+      "この端末はサインインしたままです。開いている共同編集も 30 秒以内に切れます。",
+    );
+    await click(container, "やめる");
+    expect(api.endOtherSessions).not.toHaveBeenCalled();
+    await findByRole(container, "button", { name: "ほかの端末からサインアウト" });
+  });
+
+  it("signs the other devices out once and confirms it in the section", async () => {
+    const api = fakeApi();
+    const { container } = mount(api);
+    await click(container, "ほかの端末からサインアウト");
+    await click(container, "サインアウトする");
+    const band = await findByRole(container, "status");
+    expect(band.textContent).toContain("ほかの端末からサインアウトしました。");
+    expect(api.endOtherSessions).toHaveBeenCalledTimes(1);
+    expect(queryByRole(container, "group", { name: "ほかの端末からサインアウト" })).toBeNull();
+  });
+
+  it("cannot be pressed twice while it is running", async () => {
+    let finish: () => void = () => {};
+    const api = fakeApi({
+      endOtherSessions: vi.fn(
+        () => new Promise<Record<string, never>>((r) => (finish = () => r({}))),
+      ),
+    });
+    const { container } = mount(api);
+    await click(container, "ほかの端末からサインアウト");
+    const confirm = (await findByRole(container, "button", {
+      name: "サインアウトする",
+    })) as HTMLButtonElement;
+    fireEvent.click(confirm);
+    await waitFor(() => expect(confirm.disabled).toBe(true));
+    fireEvent.click(confirm);
+    expect(api.endOtherSessions).toHaveBeenCalledTimes(1);
+    finish();
+    await findByRole(container, "status");
+  });
+
+  it("shows a failure like the other changes do, without the confirmation", async () => {
+    const api = fakeApi({
+      endOtherSessions: vi.fn(async () => {
+        throw new SecondFactorError("unexpected");
+      }),
+    });
+    const { container } = mount(api);
+    await click(container, "ほかの端末からサインアウト");
+    await click(container, "サインアウトする");
+    await findByRole(container, "alert");
+    expect(queryByRole(container, "status")).toBeNull();
+  });
+
+  it("hands a session that ran out back to the app", async () => {
+    const api = fakeApi({
+      endOtherSessions: vi.fn(async () => {
+        throw new SecondFactorError("unauthorized");
+      }),
+    });
+    const { container, onSessionChange } = mount(api);
+    await click(container, "ほかの端末からサインアウト");
+    await click(container, "サインアウトする");
+    await waitFor(() => expect(onSessionChange).toHaveBeenCalledTimes(1));
+  });
+
+  it("works even when the second step was not checked in the last five minutes", async () => {
+    const api = fakeApi({ methods: vi.fn(async () => methodsOf({ recentlyVerified: false })) });
+    const { container } = mount(api);
+    await click(container, "ほかの端末からサインアウト");
+    await click(container, "サインアウトする");
+    await waitFor(() => expect(api.endOtherSessions).toHaveBeenCalledTimes(1));
   });
 });

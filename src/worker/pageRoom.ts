@@ -1,13 +1,18 @@
 import type { Connection, ConnectionContext } from "partyserver";
 import { YServer } from "y-partyserver";
 import * as Y from "yjs";
-import { ROLE_HEADER, USER_HEADER } from "./realtime/authorize";
+import { ROLE_HEADER, SESSION_HEADER, USER_HEADER } from "./realtime/authorize";
 import { extractPageIndex } from "./realtime/pageIndex";
 import { extractPlainText, toPreview } from "./realtime/plainText";
 import { REAUTHORIZE_INTERVAL_MS, planReauthorization } from "./realtime/reauthorize";
+import { liveSessionIds } from "./secondFactor/store";
 import { getPageRoles } from "./services/access";
 
-type ConnectionState = { readOnly: boolean; userId: string | null };
+type ConnectionState = {
+  readOnly: boolean;
+  userId: string | null;
+  sessionId?: string | null;
+};
 
 export class PageRoom extends YServer {
   static options = { hibernate: true };
@@ -28,6 +33,7 @@ export class PageRoom extends YServer {
     connection.setState({
       readOnly: ctx.request.headers.get(ROLE_HEADER) === "viewer",
       userId: ctx.request.headers.get(USER_HEADER),
+      sessionId: ctx.request.headers.get(SESSION_HEADER),
     });
     await this.scheduleReauthorization();
     await super.onConnect(connection, ctx);
@@ -41,6 +47,7 @@ export class PageRoom extends YServer {
     const snapshot = connections.map((connection, index) => ({
       id: String(index),
       userId: connection.state?.userId ?? null,
+      sessionId: connection.state?.sessionId ?? null,
       readOnly: this.isReadOnly(connection),
     }));
     const userIds = new Set<string>();
@@ -49,12 +56,22 @@ export class PageRoom extends YServer {
     }
 
     // Retry on the next alarm if D1 is temporarily unavailable, keeping connections intact.
-    const roles = await getPageRoles(this.env.DB, this.name, [...userIds]).catch(() => null);
-    if (roles) {
-      const plan = planReauthorization(snapshot, roles);
+    const pairs = snapshot.flatMap(({ userId, sessionId }) =>
+      userId !== null && sessionId !== null ? [{ userId, sessionId }] : [],
+    );
+    const [roles, liveSessions] = await Promise.all([
+      getPageRoles(this.env.DB, this.name, [...userIds]),
+      liveSessionIds(this.env.DB, pairs, Date.now()),
+    ]).catch(() => [null, null] as const);
+    if (roles && liveSessions) {
+      const plan = planReauthorization(snapshot, roles, liveSessions);
       for (const id of plan.close) {
         const connection = connections[Number(id)];
         if (connection?.readyState === WebSocket.OPEN) connection.close(4403, "access revoked");
+      }
+      for (const id of plan.endSession) {
+        const connection = connections[Number(id)];
+        if (connection?.readyState === WebSocket.OPEN) connection.close(4401, "session ended");
       }
       for (const { id, readOnly } of plan.setReadOnly) {
         const connection = connections[Number(id)];
@@ -72,7 +89,10 @@ export class PageRoom extends YServer {
   async resumeReauthorization(): Promise<void> {
     let hasCurrentConnection = false;
     for (const connection of this.getConnections<ConnectionState>()) {
-      if (typeof connection.state?.userId === "string") {
+      if (
+        typeof connection.state?.userId === "string" &&
+        typeof connection.state.sessionId === "string"
+      ) {
         hasCurrentConnection = true;
       } else {
         connection.close(4403, "access revoked");

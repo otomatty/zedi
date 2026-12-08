@@ -35,8 +35,10 @@ import { canInsertImages, type ImageHost } from "../editor/imageUpload";
 import { isLongPage, watchPageSize } from "../editor/pageSize";
 import { parseExcerpt } from "../lib/excerpt";
 import { personColor } from "../lib/notePresentation";
+import { watchSessionEnded } from "../lib/watchSessionEnded";
 import { QueryClientContext, useQuery } from "../lib/query";
 import type { Me } from "../lib/session";
+import { session } from "../session";
 import { pageDocName, pageOutbox, pendingPageDetail, useOnline, usePendingPages } from "../offline";
 import { AvatarStack } from "../ui/Avatar";
 import { Button } from "../ui/Button";
@@ -342,6 +344,7 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
       );
     };
     provider.on("sync", onSync);
+    const stopWatchingSession = watchSessionEnded(provider, () => void session.refresh());
     provider.on("status", onStatus);
     provider.awareness.on("change", onAwareness);
     doc.on("update", onDocumentUpdate);
@@ -352,6 +355,7 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
       doc.off("update", onDocumentUpdate);
       clearTimeout(trailingRefresh);
       clearTimeout(periodicRefresh);
+      stopWatchingSession();
       provider.off("sync", onSync);
       provider.off("status", onStatus);
       provider.awareness.off("change", onAwareness);

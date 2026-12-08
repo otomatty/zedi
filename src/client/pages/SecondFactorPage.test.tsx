@@ -44,6 +44,9 @@ function fakeApi(overrides: Partial<SecondFactorApi> = {}): SecondFactorApi {
     deleteTotp: vi.fn(async () => {
       throw new Error("not used here");
     }),
+    endOtherSessions: vi.fn(async () => {
+      throw new Error("not used here");
+    }),
     newRecoveryCodes: vi.fn(async () => {
       throw new Error("not used here");
     }),

@@ -260,29 +260,46 @@ export async function describePasskeys(db: D1Database, userId: string): Promise<
   }));
 }
 
-/** ほかの確認方法が残るときだけ消す。条件は同じ文の中で確かめるので、同時の削除で 0 件にならない。 */
-export async function deletePasskey(db: D1Database, userId: string, id: string): Promise<boolean> {
-  const result = await db
-    .prepare(
-      `DELETE FROM passkeys WHERE user_id = ?1 AND id = ?2
-         AND (EXISTS (SELECT 1 FROM passkeys WHERE user_id = ?1 AND id <> ?2)
-              OR EXISTS (SELECT 1 FROM totp_factors WHERE user_id = ?1 AND confirmed_at IS NOT NULL))`,
-    )
-    .bind(userId, id)
-    .run();
-  return result.meta.changes > 0;
+/** ほかの確認方法が残るときだけ消す。条件は同じ文の中で確かめるので、同時の削除で 0 件にならない。消せたときだけ、同じ batch で今のセッション以外を終える(`changes()` は直前の削除の件数)。 */
+export async function deletePasskey(
+  db: D1Database,
+  userId: string,
+  id: string,
+  keepSessionId: string,
+): Promise<boolean> {
+  const [result] = await db.batch([
+    db
+      .prepare(
+        `DELETE FROM passkeys WHERE user_id = ?1 AND id = ?2
+           AND (EXISTS (SELECT 1 FROM passkeys WHERE user_id = ?1 AND id <> ?2)
+                OR EXISTS (SELECT 1 FROM totp_factors WHERE user_id = ?1 AND confirmed_at IS NOT NULL))`,
+      )
+      .bind(userId, id),
+    db
+      .prepare("DELETE FROM session WHERE user_id = ?1 AND id <> ?2 AND changes() > 0")
+      .bind(userId, keepSessionId),
+  ]);
+  return (result?.meta.changes ?? 0) > 0;
 }
 
-/** パスキーが残るときだけ消す(同じ文で確かめる)。 */
-export async function deleteTotp(db: D1Database, userId: string): Promise<boolean> {
-  const result = await db
-    .prepare(
-      `DELETE FROM totp_factors WHERE user_id = ?1 AND confirmed_at IS NOT NULL
-         AND EXISTS (SELECT 1 FROM passkeys WHERE user_id = ?1)`,
-    )
-    .bind(userId)
-    .run();
-  return result.meta.changes > 0;
+/** パスキーが残るときだけ消す(同じ文で確かめる)。消せたときだけ、同じ batch で今のセッション以外を終える。 */
+export async function deleteTotp(
+  db: D1Database,
+  userId: string,
+  keepSessionId: string,
+): Promise<boolean> {
+  const [result] = await db.batch([
+    db
+      .prepare(
+        `DELETE FROM totp_factors WHERE user_id = ?1 AND confirmed_at IS NOT NULL
+           AND EXISTS (SELECT 1 FROM passkeys WHERE user_id = ?1)`,
+      )
+      .bind(userId),
+    db
+      .prepare("DELETE FROM session WHERE user_id = ?1 AND id <> ?2 AND changes() > 0")
+      .bind(userId, keepSessionId),
+  ]);
+  return (result?.meta.changes ?? 0) > 0;
 }
 
 /** 1 トランザクションで、別の batch のコードを(使用済みかを問わず)消して新しいものを足す。同じ batch での再実行は何も変えないので、再送された確認で使用済みのコードが復活しない。 */
@@ -382,4 +399,33 @@ export async function markSessionVerified(
 
 export async function deleteSession(db: D1Database, sessionId: string): Promise<void> {
   await db.prepare("DELETE FROM session WHERE id = ?1").bind(sessionId).run();
+}
+
+/** 今のセッションだけを残す。 */
+export async function endOtherSessions(
+  db: D1Database,
+  userId: string,
+  keepSessionId: string,
+): Promise<void> {
+  await db
+    .prepare("DELETE FROM session WHERE user_id = ?1 AND id <> ?2")
+    .bind(userId, keepSessionId)
+    .run();
+}
+
+/** 持ち主が合い、期限内のセッション ID だけを返す。 */
+export async function liveSessionIds(
+  db: D1Database,
+  pairs: readonly { sessionId: string; userId: string }[],
+  now: number,
+): Promise<Set<string>> {
+  if (pairs.length === 0) return new Set();
+  const { results } = await db
+    .prepare(
+      `SELECT s.id FROM session s CROSS JOIN json_each(?1) p
+       WHERE s.id = p.value ->> 0 AND s.user_id = p.value ->> 1 AND s.expires_at > ?2`,
+    )
+    .bind(JSON.stringify(pairs.map((p) => [p.sessionId, p.userId])), now)
+    .all<{ id: string }>();
+  return new Set(results.map((row) => row.id));
 }

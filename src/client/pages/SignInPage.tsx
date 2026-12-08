@@ -4,6 +4,7 @@ import { AuthLayout } from "../ui/AuthLayout";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { takeAccountDeletedNotice } from "../lib/accountDeleted";
+import { takeSignInEndedNotice } from "../lib/signInEnded";
 import { signInReturnPath } from "../lib/returnPath";
 
 export interface SignInOptions {
@@ -37,7 +38,12 @@ export function SignInPage({
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState<Provider | null>(null);
   const [startFailed, setStartFailed] = useState(false);
-  const [deletedNotice] = useState(takeAccountDeletedNotice);
+  // 両方の印を消し、アカウント削除の案内を先に出す。
+  const [notice] = useState<"deleted" | "ended" | null>(() => {
+    const deleted = takeAccountDeletedNotice();
+    const ended = takeSignInEndedNotice();
+    return deleted ? "deleted" : ended ? "ended" : null;
+  });
 
   useEffect(() => {
     let active = true;
@@ -68,10 +74,16 @@ export function SignInPage({
   return (
     <AuthLayout step="google">
       <h1>Zedi にサインイン</h1>
-      {deletedNotice && (
+      {notice === "deleted" && (
         <p class="done-band" role="status">
           <Icon name="check" />
           アカウントを削除しました。ご利用ありがとうございました。
+        </p>
+      )}
+      {notice === "ended" && (
+        <p class="done-band is-neutral" role="status">
+          <Icon name="info" />
+          サインインが終わりました。もう一度サインインしてください。
         </p>
       )}
       {options === "error" && (

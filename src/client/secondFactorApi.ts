@@ -134,6 +134,9 @@ export const secondFactorApi = {
   /** 認証アプリが最後の方法なら `last_factor` で拒否される。 */
   deleteTotp: (): Promise<Record<string, never>> =>
     call<Record<string, never>>("/totp", undefined, "DELETE"),
+  /** 今のセッション以外をすべて終える。直前の 2 段階目の確認は要らない。 */
+  endOtherSessions: (): Promise<Record<string, never>> =>
+    call<Record<string, never>>("/sessions/end-others", {}),
   /** 提示されたコードに切り替えるまでは何も変わらない。 */
   newRecoveryCodes: (): Promise<{ recoveryCodes: string[]; offer: string }> =>
     call<{ recoveryCodes: string[]; offer: string }>("/recovery-codes", {}),

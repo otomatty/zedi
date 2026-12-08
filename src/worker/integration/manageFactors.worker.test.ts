@@ -198,8 +198,8 @@ describe("managing second factors: removing the app", () => {
     const passkey = await addPasskey(jar);
     const id = await userId(email);
     const results = await Promise.all([
-      store.deletePasskey(env.DB, id, passkey.id),
-      store.deleteTotp(env.DB, id),
+      store.deletePasskey(env.DB, id, passkey.id, "keep"),
+      store.deleteTotp(env.DB, id, "keep"),
     ]);
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(await store.hasFactor(env.DB, id)).toBe(true);

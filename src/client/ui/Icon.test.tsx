@@ -17,6 +17,7 @@ describe("Icon and BrandMark", () => {
     ["download", "path", 1],
     ["face", "circle", 3],
     ["info", "circle", 1],
+    ["signOut", "path", 1],
     ["edit", "path", 1],
     ["upload", "path", 1],
     ["swap", "path", 1],

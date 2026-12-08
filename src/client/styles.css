@@ -852,6 +852,19 @@ h1 {
 .method-name {
   font-weight: 600;
 }
+.confirm small {
+  flex-basis: 100%;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.sessions-zone p {
+  color: var(--ink-2);
+  margin: 0 0 12px;
+}
+.done-band.is-neutral {
+  background: var(--paper);
+  color: var(--ink-2);
+}
 
 @media (max-width: 640px) {
   .ai-page,

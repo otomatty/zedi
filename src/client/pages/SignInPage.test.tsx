@@ -3,6 +3,7 @@ import { findByRole, fireEvent, queryByRole, waitFor } from "@testing-library/do
 import { render } from "hono/jsx/dom";
 import { describe, expect, it, vi } from "vitest";
 import { markAccountDeleted } from "../lib/accountDeleted";
+import { markSignInEnded } from "../lib/signInEnded";
 import { SignInPage, type SignInOptions } from "./SignInPage";
 
 function mount(options: SignInOptions | Error, startSignIn = vi.fn(async () => {})) {
@@ -124,6 +125,29 @@ describe("SignInPage", () => {
     expect((await findByRole(first.container, "status")).textContent).toContain(
       "アカウントを削除しました。ご利用ありがとうございました。",
     );
+    const second = mount({ google: true, testIdp: false });
+    await findByRole(second.container, "button", { name: "Google で続ける" });
+    expect(queryByRole(second.container, "status")).toBeNull();
+  });
+
+  it("tells once that the sign-in ended on another device", async () => {
+    markSignInEnded();
+    const first = mount({ google: true, testIdp: false });
+    expect((await findByRole(first.container, "status")).textContent).toContain(
+      "サインインが終わりました。もう一度サインインしてください。",
+    );
+    const second = mount({ google: true, testIdp: false });
+    await findByRole(second.container, "button", { name: "Google で続ける" });
+    expect(queryByRole(second.container, "status")).toBeNull();
+  });
+
+  it("puts the account deletion first and drops the other notice", async () => {
+    markAccountDeleted();
+    markSignInEnded();
+    const first = mount({ google: true, testIdp: false });
+    const band = await findByRole(first.container, "status");
+    expect(band.textContent).toContain("アカウントを削除しました");
+    expect(first.container.textContent).not.toContain("サインインが終わりました");
     const second = mount({ google: true, testIdp: false });
     await findByRole(second.container, "button", { name: "Google で続ける" });
     expect(queryByRole(second.container, "status")).toBeNull();

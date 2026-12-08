@@ -9,7 +9,7 @@ A user who still has a recovery code does not need this. They sign in with the c
 ## What the reset does
 
 - It removes the user's passkeys, authenticator app, recovery codes and attempt count.
-- It ends every session of the user. An old session can no longer reach the second-factor endpoints at all (they read the session from D1), so it cannot register a method in the gap. For the rest of the app, a browser that was signed in stops working within five minutes, because of the session cookie cache (otomatty/zedi#1176).
+- It ends every session of the user. An old session can no longer reach the second-factor endpoints at all (they read the session from D1), so it cannot register a method in the gap. `/api/me`, the account endpoints and the collaborative-editing handshake read D1 too, so a reload of a browser that was signed in returns to the sign-in page at once, and an open editor connection is closed within 30 seconds. The other `/api/*` calls (reading and writing notes) can still trust the five-minute session cookie cache, so a signed-in browser may keep working there for up to five minutes (otomatty/zedi#1176).
 - It keeps the account, its Google link, its notes and its pages.
 - With no method left, the next Google sign-in registers a new first method and shows ten new recovery codes, as on the very first sign-in.
 
