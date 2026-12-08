@@ -36,12 +36,26 @@ describe("renderGatePage", () => {
     const errorPage = renderGatePage("/", true);
 
     expect(normalPage).not.toMatch(/<[^>]*\s(?:role="alert"|aria-invalid\s*=)/);
+    expect(normalPage).not.toMatch(
+      /<input\b(?=[^>]*\sname="passphrase")[^>]*\saria-describedby\s*=/,
+    );
     expect(errorPage).toMatch(
       /<p\b[^>]*\brole="alert"[^>]*>\s*合言葉が違います。.*?Incorrect passphrase\./s,
     );
     expect(errorPage).toMatch(
       /<input\b(?=[^>]*\bname="passphrase")(?=[^>]*\baria-invalid="true")[^>]*>/,
     );
+  });
+
+  it("uses the error message as the password input description after an incorrect passphrase", () => {
+    const html = renderGatePage("/", true);
+    const errorId = html.match(/<p\b(?=[^>]*\srole="alert")[^>]*\sid="([^"]+)"/)?.[1];
+    const describedBy = html.match(
+      /<input\b(?=[^>]*\sname="passphrase")[^>]*\saria-describedby="([^"]+)"/,
+    )?.[1];
+
+    expect(errorId).toBe("passphrase-error");
+    expect(describedBy).toBe(errorId);
   });
 
   it("preserves a next value with HTML characters as a hidden input value", () => {

@@ -254,8 +254,9 @@ const arrowIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" s
           <path d="M5 12h14m-6-6 6 6-6 6"/>
         </svg>`;
 
-const errorMessage =
-  '<p class="gate-error" role="alert">合言葉が違います。 <span class="gate-error-en" lang="en">Incorrect passphrase.</span></p>';
+const passphraseErrorId = "passphrase-error";
+const errorMessage = `<p class="gate-error" role="alert" id="${passphraseErrorId}">合言葉が違います。 <span class="gate-error-en" lang="en">Incorrect passphrase.</span></p>`;
+const invalidPassphraseAttributes = ` aria-invalid="true" aria-describedby="${passphraseErrorId}"`;
 
 export function renderGatePage(next: string, incorrect: boolean): string {
   const escapedNext = next
@@ -298,7 +299,7 @@ export function renderGatePage(next: string, incorrect: boolean): string {
     <form class="gate-form" method="post" action="${GATE_PATH}">
       <div class="gate-field">
         <label for="passphrase">合言葉 <span lang="en">/ Passphrase</span></label>
-        <input type="password" name="passphrase" id="passphrase" autocomplete="current-password" autofocus required${incorrect ? ' aria-invalid="true"' : ""}>
+        <input type="password" name="passphrase" id="passphrase" autocomplete="current-password" autofocus required${incorrect ? invalidPassphraseAttributes : ""}>
       </div>
       <input type="hidden" name="next" value="${escapedNext}">
       <button type="submit">
