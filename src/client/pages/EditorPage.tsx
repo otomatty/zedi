@@ -35,8 +35,10 @@ import { canInsertImages, type ImageHost } from "../editor/imageUpload";
 import { isLongPage, watchPageSize } from "../editor/pageSize";
 import { parseExcerpt } from "../lib/excerpt";
 import { personColor } from "../lib/notePresentation";
+import { createSpacedRunner, watchSessionEnded } from "../lib/watchSessionEnded";
 import { QueryClientContext, useQuery } from "../lib/query";
 import type { Me } from "../lib/session";
+import { session } from "../session";
 import { pageDocName, pageOutbox, pendingPageDetail, useOnline, usePendingPages } from "../offline";
 import { AvatarStack } from "../ui/Avatar";
 import { Button } from "../ui/Button";
@@ -59,6 +61,14 @@ const STATUS_LABEL = {
 
 const CONNECTIONS_REFRESH_DELAY = 3_000;
 const CONNECTIONS_REFRESH_INTERVAL = 10_000;
+const SESSION_CONFIRM_INTERVAL = 30_000;
+// 画面をまたいで間引く。再接続の拒否が続いても /api/me を叩き続けない。
+const confirmSignedInSpaced = createSpacedRunner(
+  () => void session.confirmSignedIn(),
+  SESSION_CONFIRM_INTERVAL,
+  Date.now,
+  () => navigator.onLine,
+);
 
 type Participant = { name: string; color?: string };
 
@@ -342,6 +352,11 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
       );
     };
     provider.on("sync", onSync);
+    const stopWatchingSession = watchSessionEnded(
+      provider,
+      () => void session.refresh(),
+      confirmSignedInSpaced,
+    );
     provider.on("status", onStatus);
     provider.awareness.on("change", onAwareness);
     doc.on("update", onDocumentUpdate);
@@ -352,6 +367,7 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
       doc.off("update", onDocumentUpdate);
       clearTimeout(trailingRefresh);
       clearTimeout(periodicRefresh);
+      stopWatchingSession();
       provider.off("sync", onSync);
       provider.off("status", onStatus);
       provider.awareness.off("change", onAwareness);

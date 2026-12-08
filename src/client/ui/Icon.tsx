@@ -64,6 +64,7 @@ const glyphs = {
       <path d="m9 12 2.2 2.2L15.5 10" />
     </>
   ),
+  signOut: () => <path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10" />,
   trash: () => <path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7" />,
   link: () => (
     <>

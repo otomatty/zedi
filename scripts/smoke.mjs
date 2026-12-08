@@ -17,6 +17,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const OWNER = `owner-${Date.now()}@test.zedi-note.app`;
 const GUEST = `guest-${Date.now()}@test.zedi-note.app`;
 const STRANGER = `stranger-${Date.now()}@test.zedi-note.app`;
+const TWO_DEVICES_USER = `two-devices-${Date.now()}@test.zedi-note.app`;
 const DELETED_USER = `deleted-${Date.now()}@test.zedi-note.app`;
 const PASSKEY_USER = `passkey-${Date.now()}@test.zedi-note.app`;
 // WebAuthn does not accept an IP address as the relying party, so passkeys run on localhost.
@@ -571,7 +572,10 @@ try {
     await page.waitForSelector(".z-card");
     assert.match(await page.locator("[data-testid=page-count]").textContent(), /301 ページ/);
     await openAccount(page);
-    assert.equal(await page.getByRole("button", { name: "サインアウト" }).isDisabled(), true);
+    assert.equal(
+      await page.getByRole("button", { name: "サインアウト", exact: true }).isDisabled(),
+      true,
+    );
     await page.goto(pageUrl);
     await page.waitForFunction(
       () => document.querySelector(".prose")?.textContent.includes("スモーク検証用の本文"),
@@ -638,7 +642,7 @@ try {
   await check("sign-out returns to the sign-in page and revokes API access", async () => {
     await page.goto(`${BASE}/notes`);
     await openAccount(page);
-    await page.getByRole("button", { name: "サインアウト" }).click();
+    await page.getByRole("button", { name: "サインアウト", exact: true }).click();
     await page.waitForSelector("[data-testid=sign-in-test-idp]");
     assert.equal((await apiFrom(page, "/api/me")).status, 401);
   });
@@ -683,7 +687,7 @@ try {
     };
     const signOutHere = async () => {
       await openAccount(passkeyPage);
-      await passkeyPage.getByRole("button", { name: "サインアウト" }).click();
+      await passkeyPage.getByRole("button", { name: "サインアウト", exact: true }).click();
       await passkeyPage.waitForSelector("[data-testid=sign-in-test-idp]");
     };
 
@@ -806,6 +810,45 @@ try {
         assert.equal(replay.status, 401);
       } finally {
         await context.close();
+      }
+    },
+  );
+
+  await check(
+    "signing out the other devices sends an open editor back to sign-in and keeps this one",
+    async () => {
+      const contextA = await browser.newContext();
+      const contextB = await browser.newContext();
+      try {
+        await addSessionCookies(contextA, BASE, await signInViaApi(BASE, TWO_DEVICES_USER));
+        await addSessionCookies(contextB, BASE, await signInViaApi(BASE, TWO_DEVICES_USER));
+        const here = await contextA.newPage();
+        const there = await contextB.newPage();
+        here.on("pageerror", (e) => errors.push(e.message));
+        there.on("pageerror", (e) => errors.push(e.message));
+
+        await there.goto(`${BASE}/notes`);
+        await there.getByRole("button", { name: "新しいページ", exact: true }).click();
+        await there.waitForURL(/\/notes\/[0-9a-f-]{36}$/);
+        await there.waitForSelector("[data-status=synced]", { timeout: 10_000 });
+
+        await here.goto(`${BASE}/settings/security`);
+        await here.getByRole("button", { name: "ほかの端末からサインアウト" }).click();
+        await here.getByRole("button", { name: "サインアウトする" }).click();
+        await here.getByText("ほかの端末からサインアウトしました。").waitFor();
+
+        // The room re-checks sessions every 30 seconds.
+        await there.waitForSelector("[data-testid=sign-in-test-idp]", { timeout: 60_000 });
+        await there
+          .getByText("サインインが終わりました。もう一度サインインしてください。")
+          .waitFor();
+
+        assert.equal((await apiFrom(here, "/api/me")).status, 200);
+        await here.reload();
+        await here.getByText("セキュリティ").first().waitFor();
+      } finally {
+        await contextA.close();
+        await contextB.close();
       }
     },
   );

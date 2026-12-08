@@ -15,6 +15,7 @@ import {
 import { accountApi, type AccountApi } from "../accountApi";
 import { markAccountDeleted } from "../lib/accountDeleted";
 import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
 import { AccountDeletionDialog } from "./AccountDeletionDialog";
 import {
   PasskeyEnrollView,
@@ -28,7 +29,10 @@ type Loaded =
   | { status: "failed" }
   | { status: "loaded"; methods: SecondFactorMethods };
 
-type Confirming = { kind: "passkey"; id: string } | { kind: "totp" } | null;
+type Confirming = { kind: "passkey"; id: string } | { kind: "totp" } | { kind: "others" } | null;
+
+/** ページの上と「ほかの端末」の欄に出す、直前の操作の結果。 */
+type Notice = { kind: "removed"; subject: string } | { kind: "othersEnded" } | null;
 
 type Panel =
   | { kind: "enrollPasskey"; options: PublicKeyCredentialCreationOptionsJSON }
@@ -148,6 +152,7 @@ function ConfirmRemoval({
       <Button variant="ghost" onClick={onCancel}>
         やめる
       </Button>
+      <small>削除すると、この端末以外はサインアウトします。</small>
     </div>
   );
 }
@@ -208,7 +213,7 @@ function PasskeySection({
   passkeys: PasskeySummary[];
   supported: boolean;
   controls: Controls;
-  onRemove: (id: string) => void;
+  onRemove: (passkey: PasskeySummary) => void;
   onAdd: () => void;
 }) {
   return (
@@ -217,11 +222,7 @@ function PasskeySection({
       {passkeys.length > 0 ? (
         <ul aria-label="登録したパスキー" class="method-list">
           {passkeys.map((passkey) => (
-            <PasskeyItem
-              passkey={passkey}
-              controls={controls}
-              onRemove={() => onRemove(passkey.id)}
-            />
+            <PasskeyItem passkey={passkey} controls={controls} onRemove={() => onRemove(passkey)} />
           ))}
         </ul>
       ) : (
@@ -271,6 +272,56 @@ function TotpSection({
       {!registered && (
         <Button disabled={!canChange} onClick={onAdd}>
           認証アプリを登録
+        </Button>
+      )}
+    </section>
+  );
+}
+
+/** 確認方法は消さず、ほかの端末のサインインだけを終える。守るための操作なので、直前の 2 段階目は要らない。 */
+function OtherSessionsSection({
+  asking,
+  done,
+  busy,
+  onAsk,
+  onCancel,
+  onConfirm,
+}: {
+  asking: boolean;
+  done: boolean;
+  busy: boolean;
+  onAsk: () => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <section class="sessions-zone">
+      <h2>ほかの端末</h2>
+      <p>
+        この端末以外のサインインをすべて終えます。なくした端末や、共用の端末でサインインしたままのときに使います。
+      </p>
+      {done && (
+        <p class="done-band" role="status">
+          <Icon name="check" />
+          ほかの端末からサインアウトしました。
+        </p>
+      )}
+      {asking ? (
+        <div class="confirm" role="group" aria-label="ほかの端末からサインアウト">
+          <span>ほかの端末からサインアウトしますか？</span>
+          <Button variant="danger" disabled={busy} onClick={onConfirm}>
+            サインアウトする
+          </Button>
+          <Button variant="ghost" onClick={onCancel}>
+            やめる
+          </Button>
+          <small>
+            この端末はサインインしたままです。開いている共同編集も、30 秒ごとの確認で切れます。
+          </small>
+        </div>
+      ) : (
+        <Button icon="signOut" disabled={busy} onClick={onAsk}>
+          ほかの端末からサインアウト
         </Button>
       )}
     </section>
@@ -403,10 +454,12 @@ function useChanges(
   const [panel, setPanel] = useState<Panel>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<Notice>(null);
 
   const run = (step: () => Promise<void>, keepsPanel = retryable) => {
     setBusy(true);
     setError(null);
+    setNotice(null);
     step()
       .catch((e: unknown) => {
         if (sessionEnded(e)) return onSessionChange();
@@ -437,15 +490,23 @@ function useChanges(
         else await api.verifyRecoveryCode(code);
         reload();
       }),
-    removePasskey: (id: string) =>
+    removePasskey: (id: string, name: string) =>
       run(async () => {
         await api.deletePasskey(id);
         changed();
+        setNotice({ kind: "removed", subject: `${name} を` });
       }),
     removeTotp: () =>
       run(async () => {
         await api.deleteTotp();
         changed();
+        setNotice({ kind: "removed", subject: "認証アプリを" });
+      }),
+    endOtherSessions: () =>
+      run(async () => {
+        await api.endOtherSessions();
+        setConfirming(null);
+        setNotice({ kind: "othersEnded" });
       }),
     startPasskey: () =>
       run(async () => {
@@ -488,7 +549,7 @@ function useChanges(
     closePanel: () => setPanel(null),
   };
 
-  return { confirming, setConfirming, panel, error, busy, actions };
+  return { confirming, setConfirming, panel, error, busy, notice, actions };
 }
 
 /** 変更には直近 5 分以内の 2 段階目の確認が要る。最後の 1 つは削除できない。 */
@@ -507,7 +568,7 @@ export function SecuritySettingsPage({
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
   const [deleting, setDeleting] = useState(false);
   const { loaded, reload } = useMethods(api, onSessionChange);
-  const { confirming, setConfirming, panel, error, busy, actions } = useChanges(
+  const { confirming, setConfirming, panel, error, busy, notice, actions } = useChanges(
     api,
     webauthn,
     reload,
@@ -555,6 +616,12 @@ export function SecuritySettingsPage({
         Google のサインインのあとに使う 2 段階目の確認方法です。最後の 1 つは削除できません。
         {!canRemove && "ほかの確認方法を登録すると削除できます。"}
       </p>
+      {notice?.kind === "removed" && (
+        <p class="done-band" role="status">
+          <Icon name="check" />
+          {notice.subject}削除しました。この端末以外はサインアウトしました。
+        </p>
+      )}
       {!verified && (
         <ReverifySection
           methods={methods}
@@ -568,7 +635,7 @@ export function SecuritySettingsPage({
         passkeys={methods.passkeys}
         supported={passkeySupported}
         controls={controls}
-        onRemove={actions.removePasskey}
+        onRemove={(passkey) => actions.removePasskey(passkey.id, passkey.name)}
         onAdd={actions.startPasskey}
       />
       <TotpSection
@@ -581,6 +648,14 @@ export function SecuritySettingsPage({
         remaining={methods.recoveryCodesRemaining}
         canChange={controls.canChange}
         onRenew={actions.renewCodes}
+      />
+      <OtherSessionsSection
+        asking={confirming?.kind === "others"}
+        done={notice?.kind === "othersEnded"}
+        busy={busy}
+        onAsk={() => setConfirming({ kind: "others" })}
+        onCancel={() => setConfirming(null)}
+        onConfirm={actions.endOtherSessions}
       />
       {panel && (
         <PanelView

@@ -450,6 +450,9 @@ function Gate() {
   useEffect(() => {
     void session.refresh();
   }, []);
+  useEffect(() => {
+    if (state.status === "signedOut") queryClient.clear();
+  }, [state.status]);
   if (state.status === "loading") return <p class="muted splash">読み込み中…</p>;
   if (state.status === "unavailable") {
     return (

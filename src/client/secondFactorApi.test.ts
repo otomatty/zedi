@@ -82,6 +82,7 @@ describe("secondFactorApi", () => {
   it.each([
     ["deletePasskey", ["a/b+c"], "/api/second-factor/passkeys/a%2Fb%2Bc", "DELETE"],
     ["deleteTotp", [], "/api/second-factor/totp", "DELETE"],
+    ["endOtherSessions", [], "/api/second-factor/sessions/end-others", "POST"],
   ] as const)("%s sends %s %s and accepts an empty 204", async (method, args, url, verb) => {
     calls = [];
     vi.stubGlobal(

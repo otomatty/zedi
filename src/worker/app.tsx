@@ -153,7 +153,8 @@ export function createApp({
 
   const api = new Hono<AppEnv>();
   api.use(async (c, next) => {
-    const current = await currentSession(c.env, c.req.raw);
+    // どの画面を出すかを決める /api/me だけは、終えたセッションを 5 分待たずに見分ける。
+    const current = await currentSession(c.env, c.req.raw, { fresh: c.req.path === "/api/me" });
     if (!current || current.state === "expired") return c.json({ error: "unauthorized" }, 401);
     if (current.state === "pending") return c.json({ error: "second_factor_required" }, 403);
     c.set("user", current.user);
