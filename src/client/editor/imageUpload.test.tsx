@@ -478,6 +478,23 @@ describe("replacing while the document changes", () => {
     expect(insert([fileInput(png())], { replaceId: first })).toBe(false);
   });
 
+  it("does not move a replacement onto a copy of the same node after the original is deleted", async () => {
+    const { editor, insert, uploads } = setup(OLD);
+    const id = must(trackImage(editor, 3));
+    const original = must(editor.state.doc.nodeAt(3));
+    const end = editor.state.doc.content.size;
+    editor.view.dispatch(editor.state.tr.replace(end, end, editor.state.doc.slice(3, 4)));
+    expect(editor.state.doc.nodeAt(end)).toBe(original);
+    expect(insert([fileInput(png())], { replaceId: id })).toBe(true);
+
+    editor.commands.deleteRange({ from: 3, to: 4 });
+    expect(blocks(editor)).toEqual(["a", "b", "image:/api/images/old:古い", ""]);
+    expect(imageTargetValid(editor, id)).toBe(false);
+    nth(uploads, 0).resolve("/api/images/new");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(blocks(editor)).toEqual(["a", "b", "image:/api/images/old:古い", ""]);
+  });
+
   it("does not track anything but an image", () => {
     const { editor, insert } = setup(OLD);
     expect(trackImage(editor, 0)).toBeNull();
