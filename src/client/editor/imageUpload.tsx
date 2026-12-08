@@ -1,5 +1,11 @@
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  type EditorState,
+  type Transaction,
+} from "@tiptap/pm/state";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import { Decoration, DecorationSet, type EditorProps, type EditorView } from "@tiptap/pm/view";
 import { createRoot } from "hono/jsx/dom/client";
@@ -100,7 +106,8 @@ const isImageRange = (doc: EditorState["doc"], from: number, to: number) => {
 // 画像が消えたり別物になったら無効にする(setNodeMarkup も deleted を返すので範囲で確かめる)。
 // y-tiptap は変わった子の最初から最後までを 1 つの ReplaceStep で入れ直すが、
 // 変わらない子の Node は使い回すので、共同編集の更新で写しが外れたら同じオブジェクトを探して取り直す。
-// 自分の編集では探さない(画像のコピーは元と同じ Node になり、元を消すとコピーへ移ってしまう)。
+// 自分の編集では、ドラッグ移動(uiEvent が drop)のときだけ探す。移動は削除と挿入で範囲がつぶれるが、
+// 同じ Node が移った先に残る。貼り付けなどのコピーは元と同じ Node になり、元を消すとコピーへ移ってしまうので探さない。
 function follow(tr: Transaction, doc: EditorState["doc"], range: Followed): Followed {
   if (range.invalid) return range;
   const from = tr.mapping.map(range.from, 1);
@@ -111,7 +118,17 @@ function follow(tr: Transaction, doc: EditorState["doc"], range: Followed): Foll
   const remote = tr.getMeta(ySyncPluginKey)?.isChangeOrigin === true;
   const found = remote && range.node && locate(doc, range.node);
   if (found) return { ...range, ...found };
+  const dropped = tr.getMeta("uiEvent") === "drop" ? droppedAt(tr, range) : null;
+  if (dropped) return { ...range, ...dropped };
   return { ...range, from, pos, invalid: true };
+}
+
+// ドロップは削除と挿入に分かれて範囲がつぶれる。ProseMirror は落とした先のノードを選択するので、
+// 同じ Node が選ばれているときだけその位置を使う。同じ Node の別のコピーを探すと取り違える。
+function droppedAt(tr: Transaction, range: Followed): { from: number; pos: number } | null {
+  const { selection } = tr;
+  if (!(selection instanceof NodeSelection) || !range.node) return null;
+  return selection.node === range.node ? { from: selection.from, pos: selection.to } : null;
 }
 
 function locate(doc: EditorState["doc"], node: PMNode): { from: number; pos: number } | null {

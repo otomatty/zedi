@@ -274,3 +274,16 @@ export const webauthnChallenges = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.sessionId, t.purpose] })],
 );
+
+/** day は日本時間の日付(YYYY-MM-DD)。 */
+export const aiUsage = sqliteTable(
+  "ai_usage",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    day: text("day").notNull(),
+    count: integer("count").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
+);

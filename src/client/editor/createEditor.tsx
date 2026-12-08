@@ -14,6 +14,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Suggestion from "@tiptap/suggestion";
 import { createRoot } from "hono/jsx/dom/client";
 import type * as Y from "yjs";
+import { AiCitations, trackCursor } from "./aiCitations";
 import { ImageNode } from "./imageNode";
 import {
   createImageUpload,
@@ -240,7 +241,7 @@ export function createEditor(options: {
   images?: ImageHost;
 }): Editor {
   const collab = options.collaboration;
-  return new Editor({
+  const editor = new Editor({
     element: options.element,
     extensions: [
       ...(collab
@@ -266,7 +267,10 @@ export function createEditor(options: {
       }),
       ImageUpload.configure({ host: options.images ?? null }),
       SlashCommand.configure({ openImageDialog: () => options.images?.openInsertDialog() }),
+      AiCitations,
     ],
     editorProps: { attributes: { class: "prose", "aria-label": "本文" } },
   });
+  trackCursor(editor);
+  return editor;
 }

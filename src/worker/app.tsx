@@ -8,6 +8,8 @@ import { createSseStream, mockMarkdownTokens, mockTokens } from "./mockStream";
 import { secondFactorRoutes } from "./secondFactor/routes";
 import { currentSession } from "./secondFactor/session";
 import { canEdit, getImageAccess, getNoteAccess, getPageAccess } from "./services/access";
+import type { AiClientFactory } from "./services/aiClient";
+import { aiRoutes } from "./services/aiRoutes";
 import { IMAGE_MAX_BYTES, readBodyWithin, sniffImageType } from "./services/images";
 import {
   changeMember,
@@ -110,7 +112,8 @@ function withCost(c: Context, cost: D1Cost) {
 
 export function createApp({
   routeRealtime,
-}: { routeRealtime?: RealtimeRouter } = {}): Hono<AppEnv> {
+  createAiClient,
+}: { routeRealtime?: RealtimeRouter; createAiClient?: AiClientFactory } = {}): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
   app.get("/", (c) => c.redirect("/notes", 302));
@@ -426,6 +429,8 @@ export function createApp({
       headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache" },
     });
   });
+
+  api.route("/", aiRoutes(createAiClient));
 
   app.route("/api", api);
 

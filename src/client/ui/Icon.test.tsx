@@ -22,6 +22,14 @@ describe("Icon and BrandMark", () => {
     ["swap", "path", 1],
     ["altText", "rect", 1],
     ["altText", "path", 1],
+    ["summary", "path", 1],
+    ["draft", "path", 2],
+    ["question", "circle", 1],
+    ["offline", "circle", 1],
+    ["alert", "circle", 1],
+    ["retry", "path", 1],
+    ["stop", "rect", 1],
+    ["eye", "circle", 1],
   ] as const)("renders the expected %s geometry", (name: IconName, element, count) => {
     const container = document.createElement("div");
     render(<Icon name={name} />, container);

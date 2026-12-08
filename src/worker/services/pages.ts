@@ -251,7 +251,17 @@ export async function getConnections(
     }
   }
 
-  return { backlinks: backlinks.results.map(toPageCard), groups, missing: missing.results };
+  const outgoing: ConnectionsResponse["outgoing"] = [];
+  for (const { title, pageId: targetId } of targets.results) {
+    if (targetId && targetId !== pageId) outgoing.push({ title, pageId: targetId });
+  }
+
+  return {
+    backlinks: backlinks.results.map(toPageCard),
+    groups,
+    outgoing,
+    missing: missing.results,
+  };
 }
 
 const SUBJECTS = [
