@@ -20,6 +20,7 @@ export interface CommandPaletteProps<T extends PaletteItem> {
   noteTitle?: string;
   showPreview?: boolean;
   offline?: boolean;
+  recentOnly?: boolean;
   message?: string;
   /** `items` がサーバー側で絞り込み済み（全文検索など）なら false にする。 */
   filterLocally?: boolean;
@@ -206,6 +207,11 @@ export function CommandPalette<T extends PaletteItem>(
         </span>
         {props.offline && (
           <span class="palette-offline">オフライン · 読み込み済みページを検索</span>
+        )}
+        {!props.offline && props.recentOnly && (
+          <span class="palette-offline">
+            2 文字以下の語は、最近更新した 1,000 ページから探しています
+          </span>
         )}
       </footer>
     </dialog>

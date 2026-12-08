@@ -403,11 +403,11 @@ export function createApp({
 
   api.get("/search", async (c) => {
     const plan = buildSearchPlan(c.req.query("q") ?? "");
-    if (!plan) return c.json({ items: [] });
+    if (!plan) return c.json({ items: [], recentOnly: false });
     const cost = newCost();
-    const items = await searchPages(c.env.DB, c.get("user").id, plan, cost);
+    const result = await searchPages(c.env.DB, c.get("user").id, plan, cost);
     withCost(c, cost);
-    return c.json({ items });
+    return c.json(result);
   });
 
   api.post("/dev/seed", async (c) => {

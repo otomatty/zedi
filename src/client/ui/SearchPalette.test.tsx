@@ -16,6 +16,7 @@ import { SearchPalette, type SearchResult } from "./SearchPalette";
 const result = (titles: string[]): SearchResult => ({
   items: titles.map((title, i) => ({ id: `p${i}`, title, preview: `メモ ${title}`, updatedAt: 0 })),
   offline: false,
+  recentOnly: false,
 });
 
 interface HarnessProps {
@@ -159,5 +160,55 @@ describe("SearchPalette", () => {
     const row = await findByRole(container, "option", { name: "C++ Notes" });
     expect(row.querySelector("mark")?.textContent).toBe("C++");
     expect(container.querySelector("footer")?.textContent).toContain("オフライン");
+  });
+
+  it("tells the user the search covers only recent pages, and only for such a result", async () => {
+    const container = mount(async (query) => ({
+      ...result([`${query} page`]),
+      recentOnly: query.length <= 2,
+    }));
+    fireEvent.click(await findByRole(container, "button", { name: "open" }));
+    const input = await findByRole(container, "combobox");
+    expect(container.querySelector("footer")?.textContent).not.toContain("1,000");
+
+    fireEvent.input(input, { target: { value: "AI" } });
+    await findByRole(container, "option", { name: "AI page" });
+    const footer = container.querySelector("footer");
+    expect(footer?.textContent).toContain(
+      "2 文字以下の語は、最近更新した 1,000 ページから探しています",
+    );
+    expect(footer?.querySelector(".palette-offline")).not.toBeNull();
+
+    fireEvent.input(input, { target: { value: "AIメモ" } });
+    await findByRole(container, "option", { name: "AIメモ page" });
+    expect(container.querySelector("footer")?.textContent).not.toContain("1,000");
+  });
+
+  it("drops the notice while searching and when the search fails", async () => {
+    let fail = false;
+    const container = mount(async (query) => {
+      if (fail) throw new Error("boom");
+      return { ...result([`${query} page`]), recentOnly: true };
+    });
+    fireEvent.click(await findByRole(container, "button", { name: "open" }));
+    const input = await findByRole(container, "combobox");
+    fireEvent.input(input, { target: { value: "AI" } });
+    await findByRole(container, "option", { name: "AI page" });
+    expect(container.querySelector("footer")?.textContent).toContain("1,000");
+
+    fail = true;
+    fireEvent.input(input, { target: { value: "BI" } });
+    await waitFor(() => expect(container.textContent).toContain("検索中"));
+    expect(container.querySelector("footer")?.textContent).not.toContain("1,000");
+    await waitFor(() => expect(container.textContent).toContain("検索できませんでした"));
+    expect(container.querySelector("footer")?.textContent).not.toContain("1,000");
+  });
+
+  it("shows only the offline notice for a local search", async () => {
+    const container = mount(async () => ({ ...result(["AI"]), offline: true }));
+    fireEvent.click(await findByRole(container, "button", { name: "open" }));
+    fireEvent.input(await findByRole(container, "combobox"), { target: { value: "AI" } });
+    await findByRole(container, "option", { name: "AI" });
+    expect(container.querySelector("footer")?.textContent).not.toContain("1,000");
   });
 });

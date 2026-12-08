@@ -67,10 +67,29 @@ A Google sign-in only opens the second step: every user needs a passkey or an au
 - **Counts**: `notes.page_count` is maintained by triggers, so no `COUNT(*)` scans
 - **Deleted page ids are never reused**: a trigger on `pages` records every deleted id in `deleted_page_ids`, and page creation answers 409 for those ids. The page's Durable Object keeps its saved text, so reusing the id would expose it to whoever recreated the page
 - **Full-text search**: FTS5 with the `trigram` tokenizer, which searches Japanese without a morphological analyzer. It is external-content (no copy of the text) and kept in sync by triggers. It references `pages.seq` (an INTEGER PRIMARY KEY), which unlike an implicit rowid does not change on VACUUM
-- **Short terms**: trigram cannot match terms under 3 characters, so those terms alone are filtered with escaped `LIKE`
+- **Short terms**: trigram cannot match terms under 3 characters, so those terms alone are filtered with escaped `LIKE`. When a query has no term of 3 or more characters, only the 1,000 most recently updated pages the user can read are searched (`SHORT_SEARCH_RECENT_PAGES`; the response carries `recentOnly: true` and the palette says so). Reason: D1 bills rows read, and a `LIKE` that matches nothing would read every page. The newest 1,000 are taken per note through `pages_note_recent` and then cut across notes, so rows read never reach all pages. The cost is the sum of each note's newest pages (up to 1,000 per note) over at most 60 notes, so up to about 60,000 rows for a user with many notes. It never reads more than before. If the user can read more than 60 notes, only the 60 notes with the newest pages are searched. Any term of 3 or more characters uses FTS5 over all pages, with no limit and no notice
 
 The Drizzle schema (`src/worker/db/schema.ts`) is kept paired with the SQL; FTS5 and the triggers exist only in SQL.
 In CI, `schema.worker.test.ts` (`src/worker/db/`) checks this pairing in the `app-test` job, excluding the FTS5 virtual table and triggers.
+
+### Where tables live, and when to split
+
+| Data                                                                  | Where                                                                                                                                      |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pages, notes, members, links (`page_links`), tags (`page_tags`), pins | D1 (the same database as `pages`)                                                                                                          |
+| Page bodies                                                           | One Durable Object per page (`PageRoom`)                                                                                                   |
+| Page history and media                                                | The bytes in R2, the metadata in D1 (images today: `images` + R2 `images/<id>`; history is not built yet)                                  |
+| Invite links, domain-wide access, billing                             | D1                                                                                                                                         |
+| AI usage                                                              | A counter row in D1 (`ai_usage`, one row per user and day today). If concurrent requests miss counts, move it to a Durable Object per user |
+| Audit and error logs                                                  | Not in the app's D1; use Workers Logs or Analytics Engine first                                                                            |
+
+Follow this table when adding a table, and update it in the same PR if a placement changes.
+
+Splitting D1:
+
+- **Size**: warn at 5 GB, start splitting at 7 GB (one database is capped at 10 GB).
+- **Also watch**: query latency and the cost of rows read.
+- **Unit and method**: split by note. First consider one Durable Object (SQLite) per note.
 
 ### Images (R2)
 

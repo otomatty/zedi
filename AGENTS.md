@@ -144,6 +144,7 @@ scripts/             # smoke・measure・mutation、init・文書の対チェッ
   _Skipping this caused production 500s in PR #728（旧 API で）._
 - `src/worker/db/schema.worker.test.ts` が CI の `app-test` で照合する。FTS5 の仮想表とトリガーは比較対象外。
 - 適用済みのマイグレーションは書き換えず、新しいファイルを足す。
+- **新しい表を足すときは、置き場所を [`docs/architecture.ja.md`](docs/architecture.ja.md) の「表の置き場所と分割の基準」に従って決める。** 2 文字以下の語の検索は最近の 1,000 ページに限る（同じ節）。
 
 ---
 
