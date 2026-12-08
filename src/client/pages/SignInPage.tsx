@@ -3,6 +3,7 @@ import { useEffect, useState } from "hono/jsx/dom";
 import { AuthLayout } from "../ui/AuthLayout";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { takeAccountDeletedNotice } from "../lib/accountDeleted";
 import { signInReturnPath } from "../lib/returnPath";
 
 export interface SignInOptions {
@@ -36,6 +37,7 @@ export function SignInPage({
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState<Provider | null>(null);
   const [startFailed, setStartFailed] = useState(false);
+  const [deletedNotice] = useState(takeAccountDeletedNotice);
 
   useEffect(() => {
     let active = true;
@@ -66,6 +68,12 @@ export function SignInPage({
   return (
     <AuthLayout step="google">
       <h1>Zedi にサインイン</h1>
+      {deletedNotice && (
+        <p class="done-band" role="status">
+          <Icon name="check" />
+          アカウントを削除しました。ご利用ありがとうございました。
+        </p>
+      )}
       {options === "error" && (
         <p role="alert">
           サインインの方法を読み込めませんでした。{" "}

@@ -17,12 +17,13 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const OWNER = `owner-${Date.now()}@test.zedi-note.app`;
 const GUEST = `guest-${Date.now()}@test.zedi-note.app`;
 const STRANGER = `stranger-${Date.now()}@test.zedi-note.app`;
+const DELETED_USER = `deleted-${Date.now()}@test.zedi-note.app`;
 const PASSKEY_USER = `passkey-${Date.now()}@test.zedi-note.app`;
 // WebAuthn does not accept an IP address as the relying party, so passkeys run on localhost.
 const LOCALHOST = `http://localhost:${PORT}`;
 
 async function openAccount(page) {
-  const button = page.getByRole("button", { name: "アカウント" });
+  const button = page.getByRole("button", { name: "アカウント", exact: true });
   await button.waitFor();
   if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
 }
@@ -774,6 +775,40 @@ try {
   } finally {
     await passkeyContext.close();
   }
+
+  await check(
+    "deleting the account asks for the address, signs out and the old session is gone",
+    async () => {
+      const context = await browser.newContext();
+      try {
+        const cookie = await signInViaApi(BASE, DELETED_USER);
+        await addSessionCookies(context, BASE, cookie);
+        const deleting = await context.newPage();
+        await deleting.goto(`${BASE}/settings/security`);
+        await deleting.getByRole("button", { name: "アカウントを削除" }).click();
+        const dialog = deleting.getByRole("dialog");
+        const submit = dialog.getByRole("button", { name: "アカウントを削除する" });
+        await dialog.getByRole("textbox").waitFor();
+        assert.equal(await submit.isDisabled(), true);
+        await dialog.getByRole("textbox").fill(DELETED_USER);
+        assert.equal(await submit.isDisabled(), false);
+        await submit.click();
+        await deleting.waitForSelector("[data-testid=sign-in-test-idp]");
+        await deleting
+          .getByText("アカウントを削除しました。ご利用ありがとうございました。")
+          .waitFor();
+        // 5 分の Cookie キャッシュ(session_data)は他の端末では効き続ける(#1176)ので、キャッシュを除いて確かめる。
+        const tokenOnly = cookie
+          .split("; ")
+          .filter((pair) => !pair.includes("session_data"))
+          .join("; ");
+        const replay = await fetch(`${BASE}/api/notes`, { headers: { cookie: tokenOnly } });
+        assert.equal(replay.status, 401);
+      } finally {
+        await context.close();
+      }
+    },
+  );
 
   await check("no uncaught page errors", async () => assert.deepEqual(errors, []));
 } finally {

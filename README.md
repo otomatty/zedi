@@ -138,18 +138,19 @@ The app's local settings live in `.dev.vars` (copied from `.dev.vars.example` by
 
 ## 🛠 Tech Stack
 
-| Category          | Technology                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------------- |
-| **Frontend**      | `hono/jsx/dom` + TypeScript / in-house router / Vite / Bun                                   |
-| **Editor**        | Tiptap 3 (ProseMirror) core + Y.js collaboration                                             |
-| **Data (client)** | TanStack Query core + TanStack Virtual core / IndexedDB (`y-indexeddb`) / PWA service worker |
-| **Auth**          | [Better Auth](https://better-auth.com/) (Google sign-in + passkey / TOTP second factor)      |
-| **Backend**       | One Cloudflare Worker: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)            |
-| **Database**      | D1 (migrations: `migrations/`) / IndexedDB (local browser)                                   |
-| **Deploy**        | GitHub Actions: auto-deploys `staging` on push to `main`; `production` is manual             |
-| **CI/CD**         | GitHub Actions (lint / typecheck / test / smoke / mutation)                                  |
-| **Testing**       | Vitest (unit and workerd integration) / Playwright (browser smoke test) / Stryker (mutation) |
-| **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint                                            |
+| Category          | Technology                                                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Frontend**      | `hono/jsx/dom` + TypeScript / in-house router / Vite / Bun                                                              |
+| **Editor**        | Tiptap 3 (ProseMirror) core + Y.js collaboration                                                                        |
+| **Data (client)** | TanStack Query core + TanStack Virtual core / IndexedDB (`y-indexeddb`) / PWA service worker                            |
+| **Auth**          | [Better Auth](https://better-auth.com/) (Google sign-in + passkey / TOTP second factor)                                 |
+| **Backend**       | One Cloudflare Worker: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)                                       |
+| **Account**       | Deletable from the security page (email re-entry + a fresh second step); leftovers are purged by a Cron every 5 minutes |
+| **Database**      | D1 (migrations: `migrations/`) / IndexedDB (local browser)                                                              |
+| **Deploy**        | GitHub Actions: auto-deploys `staging` on push to `main`; `production` is manual                                        |
+| **CI/CD**         | GitHub Actions (lint / typecheck / test / smoke / mutation)                                                             |
+| **Testing**       | Vitest (unit and workerd integration) / Playwright (browser smoke test) / Stryker (mutation)                            |
+| **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint                                                                       |
 
 ---
 

@@ -44,9 +44,10 @@ const EditorPage = lazyPage<{
   onShare?: (noteId: string) => void;
 }>(() => import("./pages/EditorPage"));
 const AiChatPage = lazyPage<Record<string, never>>(() => import("./pages/AiChatPage"));
-const SecuritySettingsPage = lazyPage<{ onSessionChange: () => void }>(
-  () => import("./pages/SecuritySettingsPage"),
-);
+const SecuritySettingsPage = lazyPage<{
+  onSessionChange: () => void;
+  onAccountDeleted: () => void;
+}>(() => import("./pages/SecuritySettingsPage"));
 const SecondFactorPage = lazyPage<{
   onSessionChange: () => void;
   onSignOut: () => Promise<boolean>;
@@ -103,6 +104,14 @@ const signOutEverywhere = () =>
     clearQueries: () => queryClient.clear(),
     endLocalSession: () => session.signOut(),
   });
+
+// サーバーのセッションはもう無い。端末に残るオフラインのデータと問い合わせの結果を捨て、サインイン画面へ移る。
+const endDeletedAccount = () => {
+  void clearOfflineData().catch(() => {});
+  queryClient.clear();
+  session.signOut();
+  router.navigate("/notes", { replace: true });
+};
 
 // 同一オリジンの `<a href>` だけが対象。API リンク(OAuth コールバックなど)は触らない。
 function useLinkInterception() {
@@ -385,7 +394,10 @@ function Shell({ me }: { me: Me }) {
         )}
         {route?.value === "ai" && <AiChatPage />}
         {route?.value === "security" && (
-          <SecuritySettingsPage onSessionChange={() => void session.refresh()} />
+          <SecuritySettingsPage
+            onSessionChange={() => void session.refresh()}
+            onAccountDeleted={endDeletedAccount}
+          />
         )}
         {!route && <p class="muted">ページが見つかりません。</p>}
       </main>

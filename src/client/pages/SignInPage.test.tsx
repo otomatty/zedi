@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { findByRole, fireEvent, waitFor } from "@testing-library/dom";
+import { findByRole, fireEvent, queryByRole, waitFor } from "@testing-library/dom";
 import { render } from "hono/jsx/dom";
 import { describe, expect, it, vi } from "vitest";
+import { markAccountDeleted } from "../lib/accountDeleted";
 import { SignInPage, type SignInOptions } from "./SignInPage";
 
 function mount(options: SignInOptions | Error, startSignIn = vi.fn(async () => {})) {
@@ -115,5 +116,16 @@ describe("SignInPage", () => {
     const without = mount({ google: true, testIdp: false });
     await findByRole(without.container, "button", { name: "Google で続ける" });
     expect(without.container.textContent).not.toContain("開発用");
+  });
+
+  it("tells once that the account was deleted", async () => {
+    markAccountDeleted();
+    const first = mount({ google: true, testIdp: false });
+    expect((await findByRole(first.container, "status")).textContent).toContain(
+      "アカウントを削除しました。ご利用ありがとうございました。",
+    );
+    const second = mount({ google: true, testIdp: false });
+    await findByRole(second.container, "button", { name: "Google で続ける" });
+    expect(queryByRole(second.container, "status")).toBeNull();
   });
 });

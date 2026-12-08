@@ -17,6 +17,8 @@
   "durable_objects": {
     "bindings": [{ "name": "PageRoom", "class_name": "PageRoom" }],
   },
+  // アカウント削除で残ったページの本文と画像を少しずつ消す(purge_queue)。triggers は env に継承されるので、ここだけに書く。
+  "triggers": { "crons": ["*/5 * * * *"] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PageRoom"] }],
   // Local only for now (`wrangler d1 migrations apply DB --local`); the id is a placeholder.
   "d1_databases": [

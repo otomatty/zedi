@@ -13,6 +13,16 @@ export class PageRoom extends YServer {
   static options = { hibernate: true };
   static callbackOptions = { debounceWait: 2_000, debounceMaxWait: 10_000 };
   private saving: Promise<void> = Promise.resolve();
+  // 消したあとにデバウンス中の保存が走ると、空にした保存領域へ本文が書き戻される。
+  private purged = false;
+
+  /** アカウント削除後の掃除用。Worker 内部(Cron)の RPC だけで、HTTP の経路は無い。 */
+  async purgeStorage(): Promise<void> {
+    this.purged = true;
+    for (const connection of this.getConnections()) connection.close(4403, "account deleted");
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+  }
 
   async onConnect(connection: Connection<ConnectionState>, ctx: ConnectionContext): Promise<void> {
     connection.setState({
@@ -96,6 +106,7 @@ export class PageRoom extends YServer {
   }
 
   async onSave(): Promise<void> {
+    if (this.purged) return;
     this.ctx.storage.sql.exec(
       "INSERT OR REPLACE INTO ydoc (id, state) VALUES (1, ?)",
       Y.encodeStateAsUpdate(this.document),

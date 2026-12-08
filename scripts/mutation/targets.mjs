@@ -4,6 +4,7 @@
 // 新しいファイルのミュータントがすべて NoCoverage なら、単体テストを書くか一覧に足す。
 export const INTEGRATION_ONLY = [
   "src/client/App.tsx",
+  "src/client/accountApi.ts",
   "src/client/editor/SuggestionList.tsx",
   "src/client/editor/WikiLinkChip.tsx",
   "src/client/main.tsx",
@@ -11,6 +12,7 @@ export const INTEGRATION_ONLY = [
   "src/client/session.ts",
   "src/client/sw/sw.ts",
   "src/testIdp/index.ts",
+  "src/worker/accountRoutes.ts",
   "src/worker/app.tsx",
   "src/worker/auth.ts",
   "src/worker/db/d1Schema.ts",
@@ -25,12 +27,14 @@ export const INTEGRATION_ONLY = [
   "src/worker/secondFactor/session.ts",
   "src/worker/secondFactor/store.ts",
   "src/worker/services/access.ts",
+  "src/worker/services/accountDeletion.ts",
   "src/worker/services/aiClient.ts",
   "src/worker/services/aiRoutes.ts",
   "src/worker/services/aiUsage.ts",
   "src/worker/services/cost.ts",
   "src/worker/services/notes.ts",
   "src/worker/services/pages.ts",
+  "src/worker/services/purgeQueue.ts",
 ];
 
 // Type-only files leave no runtime code. Exclude them because Stryker fails when it finds no tests that load them.

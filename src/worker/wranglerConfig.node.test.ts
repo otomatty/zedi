@@ -48,6 +48,15 @@ describe("development mode in the Worker config", () => {
 });
 
 describe("deployment environments in the Worker config", () => {
+  it("runs the purge job every five minutes, inherited by every environment", () => {
+    // triggers は継承される設定なので、環境ごとに書き直さない(書くと食い違いの元になる)。
+    const config = readWranglerConfig();
+    expect(config.triggers).toEqual({ crons: ["*/5 * * * *"] });
+    for (const scope of Object.values(config.env as Record<string, Record<string, unknown>>)) {
+      expect(scope).not.toHaveProperty("triggers");
+    }
+  });
+
   it("keeps the Worker route list in sync with Wrangler", () => {
     const { assets } = readWranglerConfig();
     expect(assets).toMatchObject({ run_worker_first: WORKER_ROUTES });
