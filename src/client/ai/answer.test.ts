@@ -4,6 +4,8 @@ import {
   MARK_CLOSE,
   MARK_OPEN,
   citedLines,
+  cutUnits,
+  previousTurn,
   composeText,
   draftBody,
   draftInfo,
@@ -99,12 +101,56 @@ describe("draftInfo", () => {
     expect(draftInfo("題 #タグ").title).toBe("題 #タグ");
   });
 
-  it("タイトルは 200 文字までに切る", () => {
-    expect([...draftInfo(`# ${"あ".repeat(300)}`).title]).toHaveLength(200);
+  it("タイトルは UTF-16 で 200 単位までに切る。ちょうど 200 はそのまま、ペアは割らない", () => {
+    expect(draftInfo(`# ${"あ".repeat(300)}`).title).toBe("あ".repeat(200));
+    expect(draftInfo(`# ${"あ".repeat(200)}`).title).toBe("あ".repeat(200));
+    const title = draftInfo(`# ${"😀".repeat(150)}`).title;
+    expect(title).toBe("😀".repeat(100));
+    expect(title.length).toBe(200);
+    expect(draftInfo(`# ${"a".repeat(199)}😀`).title).toBe("a".repeat(199));
   });
 
   it("タイトルから引用の印を除く", () => {
     expect(draftInfo(`# 題${mark(1)}\n本文`).title).toBe("題");
+  });
+});
+
+describe("cutUnits", () => {
+  it("単位数以内なら変えず、超えるときは文字の境目で切る", () => {
+    expect(cutUnits("abc", 3)).toBe("abc");
+    expect(cutUnits("ab😀", 3)).toBe("ab");
+    expect(cutUnits("ab😀", 4)).toBe("ab😀");
+  });
+});
+
+describe("previousTurn", () => {
+  const turn = (request: string, ...parts: ({ text: string } | { ns: number[] })[]) => ({
+    request,
+    parts,
+  });
+
+  it("依頼と答え(下書きを含む)を渡し、引用の印は除く", () => {
+    const previous = previousTurn(
+      turn("まとめて", { text: `返事\n${DRAFT_MARKER}\n# 題` }, { ns: [1] }, { text: "本文" }),
+    );
+    expect(previous).toEqual({ request: "まとめて", answer: `返事\n${DRAFT_MARKER}\n# 題本文` });
+  });
+
+  it("答えが空(失敗したターンなど)なら付けない", () => {
+    expect(previousTurn(turn("x"))).toBeUndefined();
+    expect(previousTurn(turn("x", { text: "  \n" }, { ns: [1] }))).toBeUndefined();
+  });
+
+  it("答えは 8,000 文字までで、長いときは末尾側を残す。ペアは割らない", () => {
+    const long = `${"あ".repeat(100)}${"い".repeat(8000)}`;
+    expect(previousTurn(turn("x", { text: long }))?.answer).toBe("い".repeat(8000));
+    expect(previousTurn(turn("x", { text: "あ".repeat(8000) }))?.answer).toHaveLength(8000);
+    const emoji = previousTurn(turn("x", { text: "😀".repeat(5000) }))?.answer ?? "";
+    expect(emoji).toBe("😀".repeat(4000));
+  });
+
+  it("依頼は 2,000 文字まで", () => {
+    expect(previousTurn(turn("あ".repeat(2500), { text: "a" }))?.request).toHaveLength(2000);
   });
 });
 

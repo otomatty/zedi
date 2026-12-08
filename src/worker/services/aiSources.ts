@@ -1,4 +1,6 @@
-export const SOURCE_CHAR_BUDGET = 20_000;
+import { SOURCE_CHAR_BUDGET, cutHead } from "../../shared/aiBudget";
+
+export { SOURCE_CHAR_BUDGET };
 
 export interface SourceDoc {
   pageId: string | null;
@@ -20,7 +22,17 @@ export function toBlocks(lines: readonly string[]): Pick<SourceDoc, "blocks" | "
   return { blocks, lineIndex };
 }
 
-function take(doc: SourceDoc, room: number): { doc: SourceDoc; used: number } {
+function take(doc: SourceDoc, room: number, partial: boolean): { doc: SourceDoc; used: number } {
+  const [head] = doc.blocks;
+  // 今のページの最初のブロックだけは、入りきらなくても先頭を残す(行番号は変えない)。
+  if (partial && head !== undefined && head.length > room) {
+    const cut = cutHead(head, room);
+    const lineIndex = doc.lineIndex.slice(0, 1);
+    return {
+      doc: { ...doc, blocks: cut === "" ? [] : [cut], lineIndex: cut === "" ? [] : lineIndex },
+      used: cut.length,
+    };
+  }
   let used = 0;
   let count = 0;
   for (const block of doc.blocks) {
@@ -42,7 +54,7 @@ export function fitSources(
   const fitted: SourceDoc[] = [];
   let room = budget;
   for (const doc of [current, ...connected]) {
-    const { doc: kept, used } = take(doc, room);
+    const { doc: kept, used } = take(doc, room, doc === current);
     room -= used;
     if (kept.blocks.length > 0) fitted.push(kept);
   }

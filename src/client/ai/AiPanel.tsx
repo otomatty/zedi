@@ -247,11 +247,12 @@ export function AiPanel(props: AiPanelProps): JSX.Element {
   useEffect(() => {
     if (chat.restored) setInput(chat.restored.text);
   }, [chat.restored]);
-  const lastParts = chat.turns.at(-1)?.parts.length;
+  // 答えは同じパーツに文字が足されて伸びるので、パーツの数ではなく更新のたびに追う。
+  const lastTurn = chat.turns.at(-1);
   useLayoutEffect(() => {
     const body = bodyRef.current;
     if (body) body.scrollTop = body.scrollHeight;
-  }, [chat.turns.length, lastParts]);
+  }, [chat.turns.length, lastTurn]);
 
   return (
     <aside class="ai-panel" aria-label="AI と書く" ref={asideRef}>

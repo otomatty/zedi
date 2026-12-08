@@ -11,7 +11,16 @@ export const SYSTEM_PROMPT = `あなたは、利用者のノートを読んで�
 - 答えは短くしてください。
 - 下書きを求められたら、短い返事を書いたあとに、${DRAFT_MARKER} だけの行を置き、その後に Markdown の下書きを書いてください。下書きの 1 行目は「# タイトル」にし、つながる別のページに触れるときは [[ページ名]] の形で書いてください。`;
 
-export function buildParams(docs: readonly SourceDoc[], request: string): BetaMessageStreamParams {
+export interface PreviousTurn {
+  request: string;
+  answer: string;
+}
+
+export function buildParams(
+  docs: readonly SourceDoc[],
+  request: string,
+  previous?: PreviousTurn,
+): BetaMessageStreamParams {
   return {
     model: AI_MODEL,
     // 費用の上限として意図的に抑えている。
@@ -22,6 +31,13 @@ export function buildParams(docs: readonly SourceDoc[], request: string): BetaMe
     output_config: { effort: "low" },
     system: SYSTEM_PROMPT,
     messages: [
+      // 文書は最後の依頼にだけ付ける。最後が user なので prefill にならない。
+      ...(previous
+        ? [
+            { role: "user" as const, content: previous.request },
+            { role: "assistant" as const, content: previous.answer },
+          ]
+        : []),
       {
         role: "user",
         content: [

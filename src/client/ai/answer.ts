@@ -42,13 +42,40 @@ export function splitAnswer(
   return { reply: text, draft: null };
 }
 
+/** UTF-16 で max 単位以内に切る。サロゲートペアは割らない。 */
+export function cutUnits(text: string, max: number): string {
+  let out = "";
+  for (const char of text) {
+    if (out.length + char.length > max) break;
+    out += char;
+  }
+  return out;
+}
+
+const PREVIOUS_REQUEST_MAX = 2_000;
+const PREVIOUS_ANSWER_MAX = 8_000;
+
+/** 続けての依頼に付ける直前のターン。引用の印は除き、長い答えは末尾側を残す。 */
+export function previousTurn(turn: {
+  request: string;
+  parts: readonly AnswerPart[];
+}): { request: string; answer: string } | undefined {
+  const answer = stripMarks(composeText(turn.parts)).trim();
+  const request = turn.request.trim();
+  if (answer === "" || request === "") return undefined;
+  let tail = answer.slice(-PREVIOUS_ANSWER_MAX);
+  const code = tail.charCodeAt(0);
+  if (tail.length < answer.length && code >= 0xdc00 && code <= 0xdfff) tail = tail.slice(1);
+  return { request: cutUnits(request, PREVIOUS_REQUEST_MAX), answer: tail };
+}
+
 export function draftInfo(draft: string): { title: string; lines: number; links: number } {
   const plain = stripMarks(draft);
   const lines = plain.split(/\r?\n/).filter((line) => line.trim() !== "");
   const first = lines[0]?.replace(/^#+\s*/, "").trim();
   const links = new Set([...plain.matchAll(/\[\[([^[\]\n]+)\]\]/g)].map((m) => m[1]));
   return {
-    title: first ? [...first].slice(0, TITLE_MAX).join("") : "無題",
+    title: first ? cutUnits(first, TITLE_MAX) : "無題",
     lines: lines.length,
     links: links.size,
   };

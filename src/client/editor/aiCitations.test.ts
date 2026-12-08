@@ -107,6 +107,32 @@ describe("highlightLines", () => {
     expect(() => highlightLines(closed, [{ line: 0, ns: [1] }])).not.toThrow();
   });
 
+  it("点滅を外すときは、編集で動いた先の印から外す(依頼のときの行番号では作り直さない)", () => {
+    vi.useFakeTimers();
+    editor.commands.setContent("<p>a</p><p>b</p>");
+    highlightLines(editor, [{ line: 1, ns: [4] }], 1);
+    editor.commands.insertContentAt(0, "<p>新</p>");
+    vi.advanceTimersByTime(2000);
+    const marked = [...editor.view.dom.children].map((el) => [
+      el.classList.contains("cited"),
+      el.classList.contains("flash"),
+      el.getAttribute("data-cite"),
+    ]);
+    expect(marked).toEqual([
+      [false, false, null],
+      [false, false, null],
+      [true, false, "4"],
+    ]);
+  });
+
+  it("点滅を外す前にエディタを閉じても落ちない", () => {
+    vi.useFakeTimers();
+    editor.commands.setContent("<p>a</p>");
+    highlightLines(editor, [{ line: 0, ns: [1] }], 0);
+    editor.destroy();
+    expect(() => vi.advanceTimersByTime(2000)).not.toThrow();
+  });
+
   it("文章を編集しても印は同じブロックについていく", () => {
     editor.commands.setContent("<p>a</p><p>b</p>");
     highlightLines(editor, [{ line: 1, ns: [1] }]);

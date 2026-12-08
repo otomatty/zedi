@@ -37,6 +37,18 @@ describe("askAi", () => {
     });
   });
 
+  it("前のターンがあれば、本文に previous として付ける", async () => {
+    const fetchImpl = vi.fn(async () => new Response(streamOf(sse(["done", { remaining: 3 }]))));
+    const previous = { request: "前", answer: "答え" };
+    await askAi(
+      { pageId: "p", request: "続き", lines: [], previous, signal: new AbortController().signal },
+      handlers(),
+      fetchImpl as never,
+    );
+    const init = (fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(JSON.parse(init.body as string)).toEqual({ request: "続き", lines: [], previous });
+  });
+
   it("イベントを種類ごとのハンドラーに渡す。チャンクの切れ目をまたいでもよい", async () => {
     const body = sse(
       ["text", { text: "答え" }],

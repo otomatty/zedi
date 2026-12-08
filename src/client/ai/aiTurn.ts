@@ -12,6 +12,7 @@ export interface Turn {
   created?: { id: string; title: string };
   inserted?: boolean;
   copied?: boolean;
+  copyFailed?: boolean;
 }
 
 export type TurnOutcome =

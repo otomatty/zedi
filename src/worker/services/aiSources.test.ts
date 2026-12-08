@@ -50,6 +50,34 @@ describe("fitSources", () => {
     expect(docs.map((d) => [d.title, d.blocks])).toEqual([["now", ["aaa", "bbb"]]]);
   });
 
+  it("今のページの最初のブロックが予算より大きいときは、その先頭を予算分だけ残す(元の行番号のまま)", () => {
+    const current = { ...doc("now", ["abcdefghij", "k"]), lineIndex: [3, 4] };
+    const [kept] = fitSources(current, [doc("x", ["zz"])], 4);
+    expect(kept?.blocks).toEqual(["abcd"]);
+    expect(kept?.lineIndex).toEqual([3]);
+  });
+
+  it("切るときにサロゲートペアを割らない。つながるページの大きな行は、残さない", () => {
+    const [kept] = fitSources(doc("now", ["a😀b"]), [], 2);
+    expect(kept?.blocks).toEqual(["a"]);
+    expect(fitSources(doc("now", ["a"]), [doc("x", ["bbbbbb"])], 3).map((d) => d.title)).toEqual([
+      "now",
+    ]);
+  });
+
+  it("切り口がサロゲートの前半だけになるときは、その 1 文字を落とす。ほかの文字は落とさない", () => {
+    expect(fitSources(doc("now", ["a\uD800b"]), [], 2)[0]?.blocks).toEqual(["a"]);
+    expect(fitSources(doc("now", ["a\uDBFFb"]), [], 2)[0]?.blocks).toEqual(["a"]);
+    expect(fitSources(doc("now", ["abc"]), [], 2)[0]?.blocks).toEqual(["ab"]);
+    expect(fitSources(doc("now", ["a\uDC00b"]), [], 2)[0]?.blocks).toEqual(["a\uDC00"]);
+  });
+
+  it("予算が 0 なら、先頭を残す余地もないので文書に含めない。切った行の番号は元のまま", () => {
+    expect(fitSources(doc("now", ["abc"]), [], 0)).toEqual([]);
+    const current = { ...doc("now", ["aa", "bb", "cc"]), lineIndex: [2, 5, 9] };
+    expect(fitSources(current, [], 4)[0]?.lineIndex).toEqual([2, 5]);
+  });
+
   it("行が 1 つも入らない文書は含めない(空の文書は API が受け付けない)", () => {
     expect(fitSources(doc("now", []), [doc("x", ["a"])], 10).map((d) => d.title)).toEqual(["x"]);
     expect(fitSources(doc("now", ["a"]), [doc("x", ["bbbb"])], 3).map((d) => d.title)).toEqual([

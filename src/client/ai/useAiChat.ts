@@ -1,16 +1,17 @@
 import type { Editor } from "@tiptap/core";
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "hono/jsx/dom";
+import { useEffect, useLayoutEffect, useRef, useState } from "hono/jsx/dom";
+import { fitLines } from "../../shared/aiBudget";
 import { connectedPageIds } from "../../shared/connectedPages";
 import type { ConnectionsResponse } from "../../shared/types";
 import { fetchAiUsage } from "../api";
 import { editorLines, highlightLines, scrollToLine } from "../editor/aiCitations";
-import { QueryClientContext } from "../lib/query";
 import { router } from "../routing";
-import { citedLines, composeText, splitAnswer, stripMarks, titleResolver } from "./answer";
+import { citedLines, previousTurn, titleResolver } from "./answer";
+import { msUntilJstMidnight } from "./jstMidnight";
 import { askAi, type AiCite } from "./askAi";
 import { runTurn, type Turn } from "./aiTurn";
-import { createDraftPage, DraftWriteError } from "./createDraftPage";
-import { createPageFromDraft, insertDraft } from "./draftActions";
+import { createDraftPage } from "./createDraftPage";
+import { useDraftOps } from "./useDraftOps";
 
 export interface AiPanelDeps {
   ask: typeof askAi;
@@ -45,9 +46,6 @@ const PHONE_QUERY = "(max-width: 760px)";
 const DEFAULT_LIMIT = 30;
 
 type Usage = { limit: number; remaining: number };
-
-const draftOf = (turn: Turn): string | null =>
-  splitAnswer(composeText(turn.parts), turn.phase === "streaming").draft;
 
 export interface AiChat {
   turns: Turn[];
@@ -94,22 +92,33 @@ function useUsage(
       current = false;
     };
   }, [online, fetchUsage]);
+  // 残りが 0 のまま日本時間の 0 時をまたいだら、回数を取り直す。
+  useEffect(() => {
+    if (usage?.remaining !== 0) return;
+    const timer = setTimeout(
+      () => {
+        fetchUsage()
+          .then(setUsage)
+          .catch(() => undefined);
+      },
+      msUntilJstMidnight(Date.now()) + 1_000,
+    );
+    return () => clearTimeout(timer);
+  }, [usage, fetchUsage]);
   return { usage, setUsage, refreshUsage };
 }
 
 export function useAiChat(options: AiChatOptions): AiChat {
   const { pageId, noteId, readOnly, online, connections, onClose } = options;
   const deps = { ...defaultDeps, ...options.deps };
-  const queryClient = useContext(QueryClientContext);
   const [turns, setTurns] = useState<Turn[]>([]);
   const { usage, setUsage, refreshUsage } = useUsage(online, deps.fetchUsage);
-  const [created, setCreated] = useState<{ id: string; title: string } | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [createFailed, setCreateFailed] = useState(false);
-  const [partial, setPartial] = useState<{ id: string; turnId: number } | null>(null);
   const [restored, setRestored] = useState<{ text: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
+  const unmountedRef = useRef(false);
+  // 引用を押して付けた強調は、パネルを閉じても残す。
+  const citeShownRef = useRef(false);
   const getEditorRef = useRef(options.getEditor);
   useLayoutEffect(() => {
     getEditorRef.current = options.getEditor;
@@ -124,50 +133,70 @@ export function useAiChat(options: AiChatOptions): AiChat {
   // 閉じるときは、続いている問い合わせを止め、エディタの強調を外す。
   useLayoutEffect(
     () => () => {
+      unmountedRef.current = true;
       abortRef.current?.abort();
       const editor = getEditorRef.current();
-      if (editor) highlightLines(editor, []);
+      if (editor && !citeShownRef.current) highlightLines(editor, []);
     },
     [],
   );
 
   const patch = (id: number, changes: Partial<Turn>) =>
     setTurns((all) => all.map((turn) => (turn.id === id ? { ...turn, ...changes } : turn)));
+  const drafts = useDraftOps({ noteId, readOnly, resolve, patch, getEditorRef, deps });
 
   const send = async (request: string, replaceId?: number) => {
     if (!online || limitReached || busy) return;
     const id = (seqRef.current += 1);
     const controller = new AbortController();
     abortRef.current = controller;
-    setCreated(null);
-    setCreateFailed(false);
-    setPartial(null);
+    drafts.reset();
+    // 書き直しは、受け付けられるまで元のターンを残せるよう、取っておく。
+    const at = replaceId === undefined ? -1 : turns.findIndex((turn) => turn.id === replaceId);
+    const replaced = at >= 0 ? turns[at] : undefined;
+    const keep = replaced && replaced.phase !== "error" ? replaced : undefined;
+    const before = at >= 0 ? turns[at - 1] : turns.at(-1);
+    const previous = before ? previousTurn(before) : undefined;
     setTurns((all) => [
       ...all.filter((turn) => turn.id !== replaceId),
       { id, request, parts: [], cites: [], phase: "streaming" },
     ]);
+    const reinstate = (all: Turn[]) => (keep ? [...all.slice(0, at), keep, ...all.slice(at)] : all);
+    let received = false;
     const editor = getEditorRef.current();
     const outcome = await runTurn({
       ask: deps.ask,
       input: {
         pageId,
         request,
-        lines: editor ? editorLines(editor) : [],
+        lines: editor ? fitLines(editorLines(editor)) : [],
+        previous,
         signal: controller.signal,
       },
       onSnapshot: (snapshot) => {
+        // 閉じたあとに、中断された問い合わせが強調を戻さないようにする。
+        if (unmountedRef.current) return;
+        if (snapshot.parts.length > 0 || snapshot.cites.length > 0) received = true;
         patch(id, snapshot);
         const current = getEditorRef.current();
-        if (current) highlightLines(current, citedLines(snapshot.cites, pageId));
+        if (current) {
+          highlightLines(current, citedLines(snapshot.cites, pageId));
+          citeShownRef.current = false;
+        }
       },
       onRemaining: (remaining) =>
         setUsage((now) => ({ limit: now?.limit ?? DEFAULT_LIMIT, remaining })),
     });
     if (outcome.kind === "limit") {
-      setTurns((all) => all.filter((turn) => turn.id !== id));
+      setTurns((all) => reinstate(all.filter((turn) => turn.id !== id)));
       setUsage((now) => ({ limit: now?.limit ?? DEFAULT_LIMIT, remaining: 0 }));
       setRestored({ text: request });
       return;
+    }
+    if (!received && outcome.kind !== "done") {
+      // 受け付けられなかった書き直しは、元のターンをそのまま戻す。
+      if (outcome.kind === "stopped") setTurns((all) => reinstate(all.filter((t) => t.id !== id)));
+      else setTurns((all) => reinstate(all));
     }
     if (outcome.kind === "error") patch(id, { phase: "error", error: outcome.error });
     else patch(id, { phase: "done" });
@@ -180,47 +209,6 @@ export function useAiChat(options: AiChatOptions): AiChat {
     void send(`${base}${REWRITE_SUFFIX}`, turn.id);
   };
 
-  const createPage = async (turn: Turn) => {
-    const draft = draftOf(turn);
-    if (draft === null || creating) return;
-    setCreating(true);
-    setCreateFailed(false);
-    setPartial(null);
-    try {
-      const page = await createPageFromDraft({
-        create: deps.createDraftPage,
-        noteId,
-        draft,
-        resolve,
-        editor: readOnly ? null : getEditorRef.current(),
-      });
-      patch(turn.id, { created: page });
-      setCreated(page);
-      void queryClient?.invalidateQueries({ queryKey: ["pages", noteId] });
-      void queryClient?.invalidateQueries({ queryKey: ["connections"] });
-    } catch (error) {
-      if (error instanceof DraftWriteError) setPartial({ id: error.pageId, turnId: turn.id });
-      else setCreateFailed(true);
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  const insert = (turn: Turn) => {
-    const draft = draftOf(turn);
-    const editor = getEditorRef.current();
-    if (draft === null || !editor) return;
-    insertDraft(editor, draft, resolve);
-    patch(turn.id, { inserted: true });
-  };
-
-  const copy = async (turn: Turn) => {
-    const draft = draftOf(turn);
-    if (draft === null) return;
-    await deps.copy(stripMarks(draft)).catch(() => undefined);
-    patch(turn.id, { copied: true });
-  };
-
   const openCite = (turn: Turn, cite: AiCite) => {
     if (cite.pageId !== null && cite.pageId !== pageId) {
       deps.navigate(`/notes/${encodeURIComponent(cite.pageId)}`);
@@ -231,16 +219,17 @@ export function useAiChat(options: AiChatOptions): AiChat {
     // スマホではパネルが本文を覆うので、閉じてから行を見せる。
     if (window.matchMedia?.(PHONE_QUERY).matches) onClose();
     highlightLines(editor, citedLines(turn.cites, pageId), cite.from);
+    citeShownRef.current = true;
     scrollToLine(editor, cite.from);
   };
 
   return {
     turns,
     usage,
-    created,
-    creating,
-    createFailed,
-    partial,
+    created: drafts.created,
+    creating: drafts.creating,
+    createFailed: drafts.createFailed,
+    partial: drafts.partial,
     restored,
     busy,
     limitReached,
@@ -251,9 +240,9 @@ export function useAiChat(options: AiChatOptions): AiChat {
       abortRef.current?.abort();
     },
     rewrite,
-    createPage,
-    insert,
-    copy,
+    createPage: drafts.createPage,
+    insert: drafts.insert,
+    copy: drafts.copy,
     openCite,
   };
 }

@@ -110,6 +110,24 @@ function ask(
   );
 }
 
+function askStreaming(
+  cookie: string,
+  pageId: string,
+  body: ReadableStream<Uint8Array>,
+  client: AiClient,
+) {
+  const app = createApp({ createAiClient: () => client });
+  return app.fetch(
+    new Request(`${BASE}/api/pages/${pageId}/ai`, {
+      method: "POST",
+      headers: { origin: BASE, "content-type": "application/json", cookie },
+      body,
+      duplex: "half",
+    } as RequestInit),
+    { ...env, ANTHROPIC_API_KEY: "sk-test" },
+  );
+}
+
 interface Sse {
   event: string;
   data: Record<string, unknown>;
@@ -167,6 +185,95 @@ describe("POST /api/pages/:id/ai の入口", () => {
     expect((await ask(owner.cookie, pageId, body, { client })).status).toBe(400);
     expect(calls).toHaveLength(0);
     expect((await usage(owner.cookie)).remaining).toBe(30);
+  });
+
+  it("本文が 256 KiB を超えると、回数を使う前に 413。Content-Length に頼らず読んだ量で決める", async () => {
+    const owner = await account("ai-413");
+    const pageId = await createPage(owner.cookie, owner.noteId, "p");
+    const { client, calls } = fakeClient(() => happy);
+    const big = { request: "x", lines: ["あ".repeat(100_000)] };
+    expect((await ask(owner.cookie, pageId, big, { client })).status).toBe(413);
+
+    const chunk = new TextEncoder().encode(" ".repeat(64 * 1024));
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < 5; i += 1) controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    const res = await askStreaming(owner.cookie, pageId, stream, client);
+    expect(res.status).toBe(413);
+    expect(calls).toHaveLength(0);
+    expect((await usage(owner.cookie)).remaining).toBe(30);
+  });
+
+  it("日本語で 20,000 文字のページと 2,000 文字の依頼は、上限に収まって通る", async () => {
+    const owner = await account("ai-big-ok");
+    const pageId = await createPage(owner.cookie, owner.noteId, "p");
+    const { client } = fakeClient(() => happy);
+    const lines = Array.from({ length: 200 }, () => "あ".repeat(100));
+    const res = await ask(owner.cookie, pageId, { request: "い".repeat(2000), lines }, { client });
+    expect(res.status).toBe(200);
+    await res.text();
+  });
+
+  it("予算いっぱいの日本語の本文と、最大の前のターンを同時に送っても 413 にならない", async () => {
+    const owner = await account("ai-max");
+    const pageId = await createPage(owner.cookie, owner.noteId, "p");
+    const { client, calls } = fakeClient(() => happy);
+    const lines = Array.from({ length: 200 }, () => "あ".repeat(100));
+    const previous = { request: "い".repeat(2000), answer: "う".repeat(8000) };
+    const res = await ask(
+      owner.cookie,
+      pageId,
+      { request: "え".repeat(2000), lines, previous },
+      { client },
+    );
+    expect(res.status).toBe(200);
+    await res.text();
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe("POST /api/pages/:id/ai の前のターン", () => {
+  it.each([
+    ["前の依頼が空", { request: " ", answer: "a" }],
+    ["前の答えが空", { request: "a", answer: "" }],
+    ["前の依頼が長すぎる", { request: "あ".repeat(2001), answer: "a" }],
+    ["前の答えが長すぎる", { request: "a", answer: "あ".repeat(8001) }],
+    ["前のターンが文字列", "x"],
+    ["前の依頼が文字列でない", { request: 1, answer: "a" }],
+  ])("%s は 400 で数えない", async (_name, previous) => {
+    const owner = await account("ai-prev-400");
+    const pageId = await createPage(owner.cookie, owner.noteId, "p");
+    const { client, calls } = fakeClient(() => happy);
+    const res = await ask(
+      owner.cookie,
+      pageId,
+      { request: "x", lines: ["a"], previous },
+      { client },
+    );
+    expect(res.status).toBe(400);
+    expect(calls).toHaveLength(0);
+    expect((await usage(owner.cookie)).remaining).toBe(30);
+  });
+
+  it("前のターンは、前の依頼と答えとして先に渡し、文書は最後の依頼にだけ付ける", async () => {
+    const owner = await account("ai-prev");
+    const pageId = await createPage(owner.cookie, owner.noteId, "p");
+    const { client, calls } = fakeClient(() => happy);
+    const previous = { request: "前の依頼", answer: "あ".repeat(8000) };
+    const res = await ask(
+      owner.cookie,
+      pageId,
+      { request: "続き", lines: ["a"], previous },
+      { client },
+    );
+    await res.text();
+    const messages = calls[0]?.messages ?? [];
+    expect(messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(messages[0]?.content).toBe("前の依頼");
+    expect(messages[1]?.content).toBe(previous.answer);
   });
 
   it("2,000 文字ちょうどの依頼は通り、前後の空白は除いて渡す", async () => {
@@ -234,6 +341,18 @@ describe("POST /api/pages/:id/ai の根拠と返事", () => {
       { event: "done", data: { remaining: 29 } },
     ]);
     expect(await usage(owner.cookie)).toEqual({ limit: 30, remaining: 29 });
+  });
+
+  it("done の残りは、予約のときの数ではなく、終わりに読み直した数", async () => {
+    const owner = await account("ai-remaining");
+    const pageId = await createPage(owner.cookie, owner.noteId, "今のページ");
+    const { client } = fakeClient(() => {
+      void reserve(env.DB, owner.id, Date.now());
+      return happy;
+    });
+    const res = await ask(owner.cookie, pageId, { request: "x", lines: ["本文"] }, { client });
+    const events = parseSse(await res.text());
+    expect(events.at(-1)).toEqual({ event: "done", data: { remaining: 28 } });
   });
 
   it("文書 0 は今のページの行、続いて出ているリンク先、バックリンクの順(最大 5 ページ)", async () => {

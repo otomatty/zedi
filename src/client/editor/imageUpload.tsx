@@ -1,5 +1,11 @@
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  type EditorState,
+  type Transaction,
+} from "@tiptap/pm/state";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import { Decoration, DecorationSet, type EditorProps, type EditorView } from "@tiptap/pm/view";
 import { createRoot } from "hono/jsx/dom/client";
@@ -109,11 +115,20 @@ function follow(tr: Transaction, doc: EditorState["doc"], range: Followed): Foll
   if (isImageRange(doc, from, pos)) {
     return { ...range, from, pos, node: doc.nodeAt(from) ?? range.node };
   }
-  const relocate =
-    tr.getMeta(ySyncPluginKey)?.isChangeOrigin === true || tr.getMeta("uiEvent") === "drop";
-  const found = relocate && range.node && locate(doc, range.node);
+  const remote = tr.getMeta(ySyncPluginKey)?.isChangeOrigin === true;
+  const found = remote && range.node && locate(doc, range.node);
   if (found) return { ...range, ...found };
+  const dropped = tr.getMeta("uiEvent") === "drop" ? droppedAt(tr, range) : null;
+  if (dropped) return { ...range, ...dropped };
   return { ...range, from, pos, invalid: true };
+}
+
+// ドロップは削除と挿入に分かれて範囲がつぶれる。ProseMirror は落とした先のノードを選択するので、
+// 同じ Node が選ばれているときだけその位置を使う。同じ Node の別のコピーを探すと取り違える。
+function droppedAt(tr: Transaction, range: Followed): { from: number; pos: number } | null {
+  const { selection } = tr;
+  if (!(selection instanceof NodeSelection) || !range.node) return null;
+  return selection.node === range.node ? { from: selection.from, pos: selection.to } : null;
 }
 
 function locate(doc: EditorState["doc"], node: PMNode): { from: number; pos: number } | null {

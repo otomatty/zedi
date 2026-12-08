@@ -14,8 +14,29 @@ interface Highlight {
   flash?: number;
 }
 
+type Meta = Highlight | "unflash";
+
 const FLASH_MS = 1_600;
 const key = new PluginKey<DecorationSet>("aiCitations");
+
+const cls = (flash: boolean) => (flash ? "cited flash" : "cited");
+
+// 点滅は、依頼のときの行番号ではなく、いま編集に追従している印からクラスだけを外す。
+function unflash(doc: PmNode, set: DecorationSet): DecorationSet {
+  return DecorationSet.create(
+    doc,
+    set
+      .find()
+      .map(({ from, to, spec }) =>
+        Decoration.node(
+          from,
+          to,
+          { class: cls(false), "data-cite": (spec as { ns: number[] }).ns.join(",") },
+          spec as { ns: number[] },
+        ),
+      ),
+  );
+}
 
 function build(doc: PmNode, { cited, flash }: Highlight): DecorationSet {
   const decorations: Decoration[] = [];
@@ -25,10 +46,12 @@ function build(doc: PmNode, { cited, flash }: Highlight): DecorationSet {
     let from = 0;
     for (let i = 0; i < line; i += 1) from += doc.child(i).nodeSize;
     decorations.push(
-      Decoration.node(from, from + node.nodeSize, {
-        class: line === flash ? "cited flash" : "cited",
-        "data-cite": ns.join(","),
-      }),
+      Decoration.node(
+        from,
+        from + node.nodeSize,
+        { class: cls(line === flash), "data-cite": ns.join(",") },
+        { ns },
+      ),
     );
   }
   return DecorationSet.create(doc, decorations);
@@ -43,7 +66,8 @@ export const AiCitations = Extension.create({
         state: {
           init: () => DecorationSet.empty,
           apply(tr, set) {
-            const next = tr.getMeta(key) as Highlight | undefined;
+            const next = tr.getMeta(key) as Meta | undefined;
+            if (next === "unflash") return unflash(tr.doc, set.map(tr.mapping, tr.doc));
             return next ? build(tr.doc, next) : set.map(tr.mapping, tr.doc);
           },
         },
@@ -63,7 +87,9 @@ export function highlightLines(editor: Editor, cited: readonly CitedLine[], flas
   if (flash === undefined) return;
   timers.set(
     editor,
-    setTimeout(() => highlightLines(editor, cited), FLASH_MS),
+    setTimeout(() => {
+      if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(key, "unflash"));
+    }, FLASH_MS),
   );
 }
 

@@ -3,24 +3,56 @@ import { connectedPageIds } from "../../shared/connectedPages";
 import type { Env } from "../env";
 import { getPageAccess } from "./access";
 import { createAnthropicClient, type AiClientFactory } from "./aiClient";
-import { buildParams } from "./aiPrompt";
+import { buildParams, type PreviousTurn } from "./aiPrompt";
 import { fitSources, toBlocks, type SourceDoc } from "./aiSources";
 import { translateStream, type AiEvent } from "./aiStream";
 import { DAILY_LIMIT, refund, remainingToday, reserve } from "./aiUsage";
+import { readBodyWithin } from "./images";
 import { getConnections, newCost } from "./pages";
 
 type AiEnv = { Bindings: Env; Variables: { user: { id: string } } };
 
 const REQUEST_MAX = 2_000;
+const ANSWER_MAX = 8_000;
+// 今のページ 20,000 文字と依頼 2,000 文字、前のターンが日本語でも収まる余裕を見た値。
+const BODY_MAX_BYTES = 256 * 1024;
 
-function parseBody(body: unknown): { request: string; lines: string[] } | null {
+interface AskBody {
+  request: string;
+  lines: string[];
+  previous?: PreviousTurn;
+}
+
+function parsePrevious(value: unknown): PreviousTurn | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { request, answer } = value as Record<string, unknown>;
+  if (typeof request !== "string" || typeof answer !== "string") return null;
+  const trimmed = request.trim();
+  if (trimmed === "" || trimmed.length > REQUEST_MAX) return null;
+  if (answer.trim() === "" || answer.length > ANSWER_MAX) return null;
+  return { request: trimmed, answer };
+}
+
+function parseBody(body: unknown): AskBody | null {
   if (typeof body !== "object" || body === null) return null;
-  const { request, lines } = body as Record<string, unknown>;
+  const { request, lines, previous } = body as Record<string, unknown>;
   if (typeof request !== "string") return null;
   const trimmed = request.trim();
   if (trimmed.length < 1 || trimmed.length > REQUEST_MAX) return null;
   if (!Array.isArray(lines) || !lines.every((line) => typeof line === "string")) return null;
-  return { request: trimmed, lines: lines as string[] };
+  if (previous === undefined) return { request: trimmed, lines: lines as string[] };
+  const parsed = parsePrevious(previous);
+  return parsed ? { request: trimmed, lines: lines as string[], previous: parsed } : null;
+}
+
+async function readJson(request: Request): Promise<{ value: unknown } | "too_large"> {
+  const bytes = await readBodyWithin(request.body, BODY_MAX_BYTES);
+  if (bytes === null) return "too_large";
+  try {
+    return { value: JSON.parse(new TextDecoder().decode(bytes)) };
+  } catch {
+    return { value: null };
+  }
 }
 
 /** 出ているリンク先、バックリンクの順。同じノートのページなので、今のページを読める人は読める。 */
@@ -62,7 +94,10 @@ export function aiRoutes(createClient: AiClientFactory = createAnthropicClient):
     const userId = c.get("user").id;
     const page = await getPageAccess(c.env.DB, userId, c.req.param("id") ?? "", newCost());
     if (!page) return c.notFound();
-    const body = parseBody(await c.req.json().catch(() => null));
+    // 回数を使う前に、読んだバイト数で上限をかける。
+    const json = await readJson(c.req.raw);
+    if (json === "too_large") return c.json({ error: "too_large" }, 413);
+    const body = parseBody(json.value);
     if (!body) return c.json({ error: "invalid request" }, 400);
     const apiKey = c.env.ANTHROPIC_API_KEY;
     if (!apiKey) return c.json({ error: "ai_unavailable" }, 503);
@@ -80,7 +115,7 @@ export function aiRoutes(createClient: AiClientFactory = createAnthropicClient):
       throw error;
     }
 
-    const stream = createClient(apiKey).stream(buildParams(docs, body.request));
+    const stream = createClient(apiKey).stream(buildParams(docs, body.request, body.previous));
     const signal = c.req.raw.signal;
     let cancelled = false;
     const cancel = () => {
@@ -109,7 +144,11 @@ export function aiRoutes(createClient: AiClientFactory = createAnthropicClient):
           await refund(c.env.DB, userId, day).catch(() => undefined);
           send({ event: "error", data: { code: failure } });
         } else {
-          send({ event: "done", data: { remaining: DAILY_LIMIT - count } });
+          // 並行する別の問い合わせも数えるため、予約のときの数ではなく今の残りを読む。
+          const remaining = await remainingToday(c.env.DB, userId, Date.now()).catch(
+            () => DAILY_LIMIT - count,
+          );
+          send({ event: "done", data: { remaining } });
         }
         signal.removeEventListener("abort", cancel);
         if (!cancelled) controller.close();

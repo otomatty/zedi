@@ -101,6 +101,11 @@ function DraftActions(props: { turn: Turn; chat: AiChat; readOnly: boolean; onli
         <span class="note">
           {turn.copied ? "コピーしました" : "閲覧のみのため、ページの作成と挿入はできません"}
         </span>
+        {turn.copyFailed && (
+          <span class="note" role="alert">
+            コピーできませんでした
+          </span>
+        )}
       </>
     );
   }
@@ -147,6 +152,11 @@ function DraftActions(props: { turn: Turn; chat: AiChat; readOnly: boolean; onli
       )}
       {turn.inserted && <span class="note">挿入しました</span>}
       {turn.copied && <span class="note">コピーしました</span>}
+      {turn.copyFailed && (
+        <span class="note" role="alert">
+          コピーできませんでした
+        </span>
+      )}
     </>
   );
 }

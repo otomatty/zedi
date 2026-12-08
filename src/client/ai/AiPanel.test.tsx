@@ -406,6 +406,371 @@ describe("下書きの操作", () => {
   });
 });
 
+describe("書き直しと、続けての依頼", () => {
+  it("書き直しが 429 で断られたら、元の答えと下書きをそのまま残す", async () => {
+    let calls = 0;
+    const { view } = setup({
+      ask: async (input, h) => {
+        calls += 1;
+        if (calls === 1) return answerWithDraft(input, h);
+        throw new AiError("limit");
+      },
+    });
+    await send(view, "下書きして");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "書き直す" }));
+    await view.findByText("今日はここまでです(30 回)。");
+    expect(view.getByText("下書き · 新しいページ")).toBeTruthy();
+    expect(view.getByText("1 日目をまとめます。", { exact: false })).toBeTruthy();
+    expect(view.getAllByText("下書きして", { selector: ".ai-ask" })).toHaveLength(1);
+  });
+
+  it("書き直しが 503 や通信失敗で受け付けられなかったときも、元の答えを残し、失敗も出す", async () => {
+    let calls = 0;
+    const { view } = setup({
+      ask: async (input, h) => {
+        calls += 1;
+        if (calls === 1) return answerWithDraft(input, h);
+        throw new AiError("unavailable");
+      },
+    });
+    await send(view, "下書きして");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "書き直す" }));
+    await view.findByRole("alert");
+    expect(view.getByText("下書き · 新しいページ")).toBeTruthy();
+  });
+
+  it("書き直しが受け付けられて答えが届けば、前の答えと置き換える", async () => {
+    const { view } = setup({ ask: answerWithDraft });
+    await send(view, "下書きして");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "書き直す" }));
+    await waitFor(() => expect(view.getAllByText("下書き · 新しいページ")).toHaveLength(1));
+    expect(
+      view.getAllByText("下書きして(前とは別の書き方で)", { selector: ".ai-ask" }),
+    ).toHaveLength(1);
+    expect(view.queryByText("下書きして", { selector: ".ai-ask" })).toBeNull();
+  });
+
+  it("続けての依頼には、直前のターンの依頼と答え(引用の印なし)を付ける。最初は付けない", async () => {
+    const { view, ask } = setup({ ask: answerWithDraft });
+    await send(view, "最初の依頼");
+    await view.findByText("下書き · 新しいページ");
+    expect(ask.mock.calls[0]?.[0].previous).toBeUndefined();
+    await send(view, "二つ目の依頼");
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+    const previous = ask.mock.calls[1]?.[0].previous;
+    expect(previous?.request).toBe("最初の依頼");
+    expect(previous?.answer).toContain("1 日目をまとめます。");
+    expect(previous?.answer).toContain(DRAFT_MARKER);
+    expect(previous?.answer).not.toContain(MARK_OPEN);
+  });
+
+  it("書き直しには、置き換える前のターンの、さらに前のターンを付ける。なければ付けない", async () => {
+    const { view, ask } = setup({ ask: answerWithDraft });
+    await send(view, "最初の依頼");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "書き直す" }));
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+    expect(ask.mock.calls[1]?.[0].previous).toBeUndefined();
+    await waitFor(() => expect(view.queryByText("考えています…")).toBeNull());
+    await send(view, "二つ目の依頼");
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(view.queryByText("考えています…")).toBeNull());
+    const rewrites = view.getAllByRole("button", { name: "書き直す" });
+    fireEvent.click(rewrites[1] as HTMLElement);
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(4));
+    expect(ask.mock.calls[3]?.[0].previous?.request).toBe("最初の依頼(前とは別の書き方で)");
+  });
+});
+
+describe("後始末と細かい動き", () => {
+  it("答えが伸びるたびに、いちばん下までスクロールする(パーツの数が同じでも)", async () => {
+    let release: () => void = () => undefined;
+    let push: (text: string) => void = () => undefined;
+    const { view, container } = setup({
+      ask: (_i, h) =>
+        new Promise<void>((resolve) => {
+          push = h.onText;
+          release = resolve;
+        }),
+    });
+    const heights = { value: 100 };
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get: () => heights.value,
+    });
+    try {
+      fireEvent.click(view.getByText("このページを 3 行にまとめて", { exact: false }));
+      await view.findByText("考えています…");
+      push("あ");
+      await waitFor(() => expect(container.querySelector(".ai-body")?.scrollTop).toBe(100));
+      heights.value = 250;
+      push("い");
+      await waitFor(() => expect(container.querySelector(".ai-body")?.scrollTop).toBe(250));
+    } finally {
+      delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
+      release();
+    }
+  });
+
+  it("残りが 0 回のまま日本時間の 0 時をまたいだら、回数を取り直して入力できるようにする", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      vi.setSystemTime(Date.UTC(2026, 0, 1, 14, 59, 0));
+      const fetchUsage = vi
+        .fn()
+        .mockResolvedValueOnce({ limit: 30, remaining: 0 })
+        .mockResolvedValue({ limit: 30, remaining: 30 });
+      const { view } = setup({ deps: { fetchUsage } });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await view.findByText("今日はここまでです(30 回)。")).toBeTruthy();
+      await vi.advanceTimersByTimeAsync(60_500);
+      expect(fetchUsage).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(fetchUsage).toHaveBeenCalledTimes(2);
+      await waitFor(() => expect(view.queryByText("今日はここまでです(30 回)。")).toBeNull());
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("パネルを閉じるとタイマーも止まる", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      const fetchUsage = vi.fn(async () => ({ limit: 30, remaining: 0 }));
+      const { unmount } = setup({ deps: { fetchUsage } });
+      await vi.advanceTimersByTimeAsync(0);
+      unmount();
+      await vi.advanceTimersByTimeAsync(2 * 86_400_000);
+      expect(fetchUsage).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("閉じたあとに、中断された問い合わせが強調を戻さない。止めるボタンなら途中の答えは残る", async () => {
+    let push: (cite: boolean) => void = () => undefined;
+    const { view, editor, unmount } = setup({
+      ask: (input, h) =>
+        new Promise<void>((_resolve, reject) => {
+          push = (cite) => {
+            h.onText("途中");
+            if (cite) h.onCite({ n: 1, pageId: "me", title: "旅行の計画", from: 0, to: 1 });
+          };
+          input.signal.addEventListener("abort", () => {
+            // 中断のあとに、遅れて届いた分が強調を付け直そうとする。
+            push(true);
+            reject(new DOMException("aborted", "AbortError"));
+          });
+        }),
+    });
+    fireEvent.click(view.getByText("このページを 3 行にまとめて", { exact: false }));
+    await view.findByText("考えています…");
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(editor.view.dom.querySelectorAll(".cited")).toHaveLength(0);
+  });
+
+  it("コピーに失敗したら「コピーしました」を出さず、失敗を伝える", async () => {
+    const copy = vi.fn(async () => {
+      throw new Error("denied");
+    });
+    const { view } = setup({ ask: answerWithDraft, props: { readOnly: true }, deps: { copy } });
+    await send(view, "x");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "コピー" }));
+    expect(await view.findByText("コピーできませんでした")).toBeTruthy();
+    expect(view.queryByText("コピーしました")).toBeNull();
+  });
+
+  it("引用を押して付けた強調は、スマホ幅でパネルが閉じて外れても消えない。閉じたとき自分が付けた強調だけ外す", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const { view, editor, unmount } = setup({ ask: answerWithDraft });
+    await send(view, "x");
+    await view.findByText("下書き · 新しいページ");
+    (editor.view.dom.children[1] as HTMLElement).scrollIntoView = vi.fn();
+    fireEvent.click(view.getByRole("button", { name: "1 旅行の計画" }));
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(editor.view.dom.querySelectorAll(".cited").length).toBeGreaterThan(0);
+  });
+
+  it("答えを流している間の強調は、閉じるときに外す", async () => {
+    const { view, editor, unmount } = setup({ ask: answerWithDraft });
+    await send(view, "x");
+    await view.findByText("下書き · 新しいページ");
+    expect(editor.view.dom.querySelectorAll(".cited").length).toBeGreaterThan(0);
+    unmount();
+    await waitFor(() => expect(editor.view.dom.querySelectorAll(".cited")).toHaveLength(0));
+  });
+});
+
+describe("操作の細かい決まり", () => {
+  it("長いページでも、送る行は 20,000 文字以内の先頭からの行で、並びは保たれる", async () => {
+    const paragraphs = Array.from(
+      { length: 1000 },
+      (_, i) => `<p>${String(i).padStart(3, "0")}${"あ".repeat(97)}</p>`,
+    );
+    const { view, ask } = setup({ ask: answerWithDraft, content: paragraphs.join("") });
+    await send(view, "x");
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+    const lines = ask.mock.calls[0]?.[0].lines ?? [];
+    expect(lines).toHaveLength(200);
+    expect(lines.join("").length).toBe(20_000);
+    expect(lines[0]?.startsWith("000")).toBe(true);
+    expect(lines.at(-1)?.startsWith("199")).toBe(true);
+  });
+
+  it("答えを流している間は、続けて送らない", async () => {
+    const { view, ask } = setup({ ask: () => new Promise<void>(() => undefined) });
+    fireEvent.click(view.getByText("このページを 3 行にまとめて", { exact: false }));
+    await view.findByText("考えています…");
+    fireEvent.keyDown(view.getByRole("textbox"), { key: "Enter" });
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("書き直しを受け付けられる前に止めると、元の答えがそのまま戻る", async () => {
+    let calls = 0;
+    const { view } = setup({
+      ask: (input, h) => {
+        calls += 1;
+        if (calls === 1) return answerWithDraft(input, h);
+        return new Promise<void>((_resolve, reject) => {
+          input.signal.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError")),
+          );
+        });
+      },
+    });
+    await send(view, "下書きして");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "書き直す" }));
+    await view.findByText("考えています…");
+    fireEvent.click(view.getByRole("button", { name: "止める" }));
+    await waitFor(() => expect(view.queryByText("考えています…")).toBeNull());
+    expect(view.getByText("下書き · 新しいページ")).toBeTruthy();
+    expect(view.getAllByText("下書きして", { selector: ".ai-ask" })).toHaveLength(1);
+    expect(view.queryByText("下書きして(前とは別の書き方で)", { selector: ".ai-ask" })).toBeNull();
+  });
+
+  it("失敗や中断のあとは、残りの回数を読み直す。成功のあとは読み直さない", async () => {
+    let fail = true;
+    const fetchUsage = vi.fn(async () => ({ limit: 30, remaining: 20 }));
+    const { view } = setup({
+      ask: async (input, h) => {
+        if (fail) throw new AiError("failed");
+        return answerWithDraft(input, h);
+      },
+      deps: { fetchUsage },
+    });
+    await view.findByText(/今日あと 20 回/);
+    await send(view, "一つ目");
+    await view.findByText("答えを作れませんでした。");
+    await waitFor(() => expect(fetchUsage).toHaveBeenCalledTimes(2));
+    fail = false;
+    await send(view, "二つ目");
+    await view.findByText("下書き · 新しいページ");
+    expect(fetchUsage).toHaveBeenCalledTimes(2);
+  });
+
+  it("ページを作ったあと、ページ一覧とつながりを取り直す。新しい依頼で作成の表示は消える", async () => {
+    const { view, invalidate } = setup({ ask: answerWithDraft });
+    await send(view, "一つ目");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "ページとして作る" }));
+    await view.findByText("「1日目の行程」を作り、このページからリンクしました");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["connections"] });
+    await send(view, "二つ目");
+    await waitFor(() =>
+      expect(view.queryByText("「1日目の行程」を作り、このページからリンクしました")).toBeNull(),
+    );
+  });
+
+  it("作る処理の途中は、押し直しても 2 回作らない", async () => {
+    let finish: (page: { id: string }) => void = () => undefined;
+    const createDraftPage = vi.fn(
+      () => new Promise<{ id: string }>((resolve) => (finish = resolve)),
+    );
+    const { view } = setup({ ask: answerWithDraft, deps: { createDraftPage } });
+    await send(view, "x");
+    await view.findByText("下書き · 新しいページ");
+    const button = view.getByRole("button", { name: "ページとして作る" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(createDraftPage).toHaveBeenCalledTimes(1));
+    finish({ id: "p" });
+    await view.findByText("「1日目の行程」を作り、このページからリンクしました");
+  });
+
+  it("作れなかった表示は、新しい依頼で消える。コピーが失敗したあと成功したら失敗の表示は消える", async () => {
+    const copy = vi.fn().mockRejectedValueOnce(new Error("x")).mockResolvedValue(undefined);
+    const createDraftPage = vi.fn().mockRejectedValue(new Error("x"));
+    const { view } = setup({
+      ask: answerWithDraft,
+      props: { readOnly: false },
+      deps: { copy, createDraftPage },
+    });
+    await send(view, "一つ目");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "ページとして作る" }));
+    await view.findByText("ページを作れませんでした。");
+    await send(view, "二つ目");
+    await waitFor(() => expect(view.queryByText("ページを作れませんでした。")).toBeNull());
+  });
+
+  it("コピーが失敗したあとに成功したら、失敗の表示は消える", async () => {
+    const copy = vi.fn().mockRejectedValueOnce(new Error("x")).mockResolvedValue(undefined);
+    const { view } = setup({ ask: answerWithDraft, props: { readOnly: true }, deps: { copy } });
+    await send(view, "x");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "コピー" }));
+    await view.findByText("コピーできませんでした");
+    fireEvent.click(view.getByRole("button", { name: "コピー" }));
+    await view.findByText("コピーしました");
+    expect(view.queryByText("コピーできませんでした")).toBeNull();
+  });
+});
+
+describe("操作の細かい決まり(続き)", () => {
+  it("パネルを閉じると、続いている問い合わせを止める", async () => {
+    let aborted = false;
+    const { view, unmount } = setup({
+      ask: (input) =>
+        new Promise<void>((_resolve, reject) => {
+          input.signal.addEventListener("abort", () => {
+            aborted = true;
+            reject(new DOMException("aborted", "AbortError"));
+          });
+        }),
+    });
+    fireEvent.click(view.getByText("このページを 3 行にまとめて", { exact: false }));
+    await view.findByText("考えています…");
+    unmount();
+    await waitFor(() => expect(aborted).toBe(true));
+  });
+
+  it("PC の幅では、今のページの出典を押してもパネルは閉じない", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const { view, props, editor } = setup({ ask: answerWithDraft });
+    await send(view, "x");
+    await view.findByText("下書き · 新しいページ");
+    (editor.view.dom.children[1] as HTMLElement).scrollIntoView = vi.fn();
+    fireEvent.click(view.getByRole("button", { name: "1 旅行の計画" }));
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  it("挿入は、今のエディタの本文に入り、挿入しましたと出す", async () => {
+    const { view, editor } = setup({ ask: answerWithDraft });
+    await send(view, "x");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "このページに挿入" }));
+    await view.findByText("挿入しました");
+    expect(editorLines(editor).length).toBeGreaterThan(3);
+  });
+});
+
 describe("閲覧者", () => {
   it("質問でき、下書きは「コピー」だけで、作成と挿入はできない", async () => {
     const { view, deps, editor } = setup({ ask: answerWithDraft, props: { readOnly: true } });

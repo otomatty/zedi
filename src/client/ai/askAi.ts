@@ -26,7 +26,13 @@ export interface AiHandlers {
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
 export async function askAi(
-  input: { pageId: string; request: string; lines: string[]; signal: AbortSignal },
+  input: {
+    pageId: string;
+    request: string;
+    lines: string[];
+    previous?: { request: string; answer: string };
+    signal: AbortSignal;
+  },
   handlers: AiHandlers,
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
@@ -35,7 +41,11 @@ export async function askAi(
     res = await fetchImpl(`/api/pages/${encodeURIComponent(input.pageId)}/ai`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ request: input.request, lines: input.lines }),
+      body: JSON.stringify({
+        request: input.request,
+        lines: input.lines,
+        ...(input.previous ? { previous: input.previous } : {}),
+      }),
       signal: input.signal,
     });
   } catch (error) {

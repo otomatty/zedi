@@ -38,6 +38,15 @@ describe("buildParams", () => {
     ]);
   });
 
+  it("前のターンがあれば、前の依頼と答えを先に置き、文書は最後の依頼にだけ付ける", () => {
+    const withPrevious = buildParams(docs, "続きを", { request: "前の依頼", answer: "前の答え" });
+    expect(withPrevious.messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(withPrevious.messages[0]?.content).toBe("前の依頼");
+    expect(withPrevious.messages[1]?.content).toBe("前の答え");
+    const last = withPrevious.messages[2]?.content as { type: string }[];
+    expect(last.map((c) => c.type)).toEqual(["document", "document", "text"]);
+  });
+
   it("モデル・費用の上限・思考・努力量・フォールバックを指定する", () => {
     expect(AI_MODEL).toBe("claude-sonnet-5-5");
     expect(params).toMatchObject({
