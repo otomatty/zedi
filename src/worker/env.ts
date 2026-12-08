@@ -17,6 +17,8 @@ export interface Env {
   /** 門番を通過した後で静的ファイルを配信する。ステージングでだけ結び付ける。 */
   /** Google の代わりをするテスト用 IdP の Worker(`wrangler.test-idp.jsonc`)。本番には結び付けない。 */
   TEST_IDP?: Fetcher;
+  /** `wrangler secret put` / `.dev.vars` で設定する。未設定なら AI の API は 503 を返す。 */
+  ANTHROPIC_API_KEY?: string;
 }
 
 export const isDevelopment = (env: Pick<Env, "ENVIRONMENT">): boolean =>

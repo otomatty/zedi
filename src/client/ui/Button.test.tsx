@@ -23,6 +23,20 @@ describe("Button and LinkButton", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("appends a caller class to the variant classes", () => {
+    const container = document.createElement("div");
+    render(
+      <Button variant="primary" size="sm" class="extra">
+        追加
+      </Button>,
+      container,
+    );
+
+    expect(container.querySelector("button")?.className).toBe(
+      "z-button z-button-primary z-button-sm extra",
+    );
+  });
+
   it("honors a disabled submit button without calling its handler", () => {
     const container = document.createElement("div");
     const onClick = vi.fn();

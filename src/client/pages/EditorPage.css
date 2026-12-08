@@ -1,5 +1,27 @@
+.editor-layout {
+  display: flex;
+  align-items: flex-start;
+}
+
+.editor-layout > .editor-page {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .editor-page {
   padding: 32px 24px 0;
+}
+
+.ai-trigger[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (max-width: 760px) {
+  .ai-trigger {
+    display: none;
+  }
 }
 
 .editor-sheet {

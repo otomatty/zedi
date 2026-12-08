@@ -16,6 +16,7 @@ declare global {
       STAGING_GATE_SECRET?: string;
       ASSETS?: Fetcher;
       TEST_IDP?: Fetcher;
+      ANTHROPIC_API_KEY?: string;
     }
   }
 }

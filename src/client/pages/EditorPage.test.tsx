@@ -67,6 +67,7 @@ const connections: ConnectionsResponse = {
       pages: [{ ...card, id: "related", title: "Related page", pinned: false }],
     },
   ],
+  outgoing: [],
   missing: [{ title: "New page", usedBy: 1 }],
 };
 
@@ -84,9 +85,12 @@ function mount({
   history.replaceState(null, "", collab ? "/notes/p1?caret=0" : "/notes/p1?collab=0");
   const fetch = vi.fn(async (path: string, init?: RequestInit) => {
     if (init?.method === "PATCH") return new Response(null, { status: patchStatus });
+    if (path === "/api/ai/usage") return Response.json({ limit: 30, remaining: 12 });
     if (path.endsWith("/connections")) {
       return Response.json(
-        path.includes("/p1/") ? currentConnections : { backlinks: [], groups: [], missing: [] },
+        path.includes("/p1/")
+          ? currentConnections
+          : { backlinks: [], groups: [], outgoing: [], missing: [] },
       );
     }
     return Response.json({ ...currentPage, id: path.split("/").at(-1) });
@@ -286,6 +290,60 @@ describe("EditorPage", () => {
     fireEvent.click(pin);
     await within(container).findByRole("alert");
     expect(pin.getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("EditorPage AI panel", () => {
+  it("ヘッダーの「AI と書く」で右のパネルを開閉し、閲覧者でも使える", async () => {
+    const { render, header, container } = mount();
+    render(<EditorPage id="p1" defaultNoteId="n1" headerActions={header} />);
+
+    const trigger = await within(header).findByRole("button", {
+      name: "AI と書く",
+      pressed: false,
+    });
+    expect(queryByRole(container, "complementary", { name: "AI と書く" })).toBeNull();
+    fireEvent.click(trigger);
+    const panel = await within(container).findByRole("complementary", { name: "AI と書く" });
+    expect(trigger.getAttribute("aria-pressed")).toBe("true");
+    expect(await within(panel).findByText(/つながっている 2 ページ/)).toBeTruthy();
+    expect(await within(panel).findByText(/今日あと 12 回/)).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button", { name: "AI を閉じる" }));
+    await waitFor(() =>
+      expect(queryByRole(container, "complementary", { name: "AI と書く" })).toBeNull(),
+    );
+    expect(trigger.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("共有の前に置く", async () => {
+    const { render, header } = mount({ currentPage: { ...page, role: "owner" } });
+    render(<EditorPage id="p1" defaultNoteId="n1" headerActions={header} onShare={vi.fn()} />);
+
+    const ai = await within(header).findByRole("button", { name: "AI と書く" });
+    const share = getByRole(header, "button", { name: "共有" });
+    expect(ai.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("スマホ用の浮いたボタンからも開ける", async () => {
+    const { render, header, container } = mount({ currentPage: { ...page, role: "editor" } });
+    render(<EditorPage id="p1" defaultNoteId="n1" headerActions={header} />);
+
+    await within(header).findByRole("button", { name: "AI と書く" });
+    const fab = container.querySelector<HTMLButtonElement>(".ai-fab");
+    expect(fab?.textContent).toContain("AI と書く");
+    fireEvent.click(fab as HTMLButtonElement);
+    await within(container).findByRole("complementary", { name: "AI と書く" });
+    expect(container.querySelector(".ai-fab")).toBeNull();
+  });
+
+  it("サーバーがまだ知らないページ(オフラインで作成)には出さない", async () => {
+    const { render, header, container } = mount();
+    pageOutbox.add({ id: "local", noteId: "n1", title: "Local draft", createdAt: 1 });
+    render(<EditorPage id="local" defaultNoteId="n1" headerActions={header} />);
+
+    await within(container).findByRole("heading", { name: "Local draft" });
+    expect(queryByRole(header, "button", { name: "AI と書く" })).toBeNull();
+    expect(container.querySelector(".ai-fab")).toBeNull();
   });
 });
 

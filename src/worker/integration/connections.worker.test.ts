@@ -297,7 +297,7 @@ describe("page connections", () => {
     const note = owner.noteId;
     const start = await createPage(owner.cookie, note, "  ÄncHOR  ", 10);
     const bridge = await createPage(owner.cookie, note, "Zèbre", 20);
-    await createPage(owner.cookie, note, "Empty bridge", 30);
+    const empty = await createPage(owner.cookie, note, "Empty bridge", 30);
     const older = await createPage(owner.cookie, note, "Older backlink", 40);
     const newer = await createPage(owner.cookie, note, "Newer backlink", 50);
     const external = await createPage(outsider.cookie, outsider.noteId, "Absent");
@@ -325,6 +325,10 @@ describe("page connections", () => {
         { bridge: { title: "ZÈBRE", pageId: bridge }, pages: [newerCard, olderCard] },
         { bridge: { title: "Absent", pageId: null }, pages: [olderCard] },
         { bridge: { title: "Änchor", pageId: start }, pages: [newerCard, olderCard] },
+      ],
+      outgoing: [
+        { title: "ZÈBRE", pageId: bridge },
+        { title: "Empty bridge", pageId: empty },
       ],
       missing: [{ title: "Absent", usedBy: 2 }],
     });

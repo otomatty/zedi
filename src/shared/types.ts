@@ -57,6 +57,7 @@ export interface TagListResponse {
 }
 
 export interface ConnectionsResponse {
+  outgoing: { title: string; pageId: string }[];
   backlinks: PageCard[];
   groups: { bridge: { title: string; pageId: string | null }; pages: PageCard[] }[];
   missing: { title: string; usedBy: number }[];

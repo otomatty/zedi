@@ -122,6 +122,9 @@ export const setPagePinned = (id: string, pinned: boolean): Promise<void> =>
 export const fetchConnections = (id: string): Promise<ConnectionsResponse> =>
   request<ConnectionsResponse>(`${pageUrl(id)}/connections`);
 
+export const fetchAiUsage = (): Promise<{ limit: number; remaining: number }> =>
+  request<{ limit: number; remaining: number }>("/api/ai/usage");
+
 export const fetchPage = (id: string): Promise<PageDetail> => request<PageDetail>(pageUrl(id));
 
 export const searchPages = (q: string): Promise<SearchResponse> =>

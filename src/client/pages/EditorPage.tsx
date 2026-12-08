@@ -29,6 +29,7 @@ import {
   untrackImage,
   type LinkTarget,
 } from "../editor/createEditor";
+import { AiPanel } from "../ai/AiPanel";
 import { ImageInsertDialog } from "../editor/ImageInsertDialog";
 import { canInsertImages, type ImageHost } from "../editor/imageUpload";
 import { isLongPage, watchPageSize } from "../editor/pageSize";
@@ -174,6 +175,7 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
   const [pinFailed, setPinFailed] = useState(false);
   const [imageDialog, setImageDialog] = useState<{ replaceId?: number } | null>(null);
   const [draggingImages, setDraggingImages] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const toast = useToast();
   const closeImageDialog = () => {
     const replaceId = imageDialog?.replaceId;
@@ -189,6 +191,11 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
   const userName = user?.name || user?.email || "自分";
   const userColor = personColor(user?.id ?? userName);
   const ready = page.status === "success";
+  const aiConnections = useQuery({
+    queryKey: ["connections", id],
+    queryFn: () => fetchConnections(id),
+    enabled: aiOpen && ready && !pending,
+  }).data;
   const noteIdRef = useRef(noteId);
   const userRef = useRef({ name: userName, color: userColor });
   useLayoutEffect(() => {
@@ -407,82 +414,112 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
   }
 
   return (
-    <div class="editor-page">
-      {headerActions &&
-        page.data &&
-        createPortal(
-          <div class="editor-actions">
-            <StatusPill
-              status={shownStatus}
-              testId="sync-status"
-              label={`${STATUS_LABEL[shownStatus]}${readOnly ? " ・ 閲覧のみ" : ""}`}
-            />
-            {peers.length > 0 && <AvatarStack people={peers} />}
-            {!readOnly && !pending && (
-              <IconButton
-                icon="pin"
-                label="ピン留め"
-                pressed={pinned}
-                variant={pinned ? "filled" : "ghost"}
-                disabled={pinUpdating || !online}
-                onClick={() => void togglePinned()}
+    <div class="editor-layout">
+      <div class="editor-page">
+        {headerActions &&
+          page.data &&
+          createPortal(
+            <div class="editor-actions">
+              <StatusPill
+                status={shownStatus}
+                testId="sync-status"
+                label={`${STATUS_LABEL[shownStatus]}${readOnly ? " ・ 閲覧のみ" : ""}`}
               />
-            )}
-            {owner && onShare && (
-              <Button icon="share" onClick={() => onShare(noteId)}>
-                共有
-              </Button>
-            )}
-          </div>,
-          headerActions,
+              {peers.length > 0 && <AvatarStack people={peers} />}
+              {!readOnly && !pending && (
+                <IconButton
+                  icon="pin"
+                  label="ピン留め"
+                  pressed={pinned}
+                  variant={pinned ? "filled" : "ghost"}
+                  disabled={pinUpdating || !online}
+                  onClick={() => void togglePinned()}
+                />
+              )}
+              {!pending && (
+                <Button
+                  icon="pen"
+                  class="ai-trigger"
+                  aria-pressed={aiOpen}
+                  onClick={() => setAiOpen((open) => !open)}
+                >
+                  AI と書く
+                </Button>
+              )}
+              {owner && onShare && (
+                <Button icon="share" onClick={() => onShare(noteId)}>
+                  共有
+                </Button>
+              )}
+            </div>,
+            headerActions,
+          )}
+        <section class={draggingImages ? "editor-sheet dragging" : "editor-sheet"}>
+          <h1>{page.data?.title ?? "…"}</h1>
+          {pinFailed && (
+            <p role="alert" class="editor-warning">
+              ピン留めを更新できませんでした。
+            </p>
+          )}
+          {isLongPage(textblocks) && (
+            <p role="status" class="editor-warning" data-testid="long-page-warning">
+              このページは {textblocks.toLocaleString()} ブロックあります。
+              {LONG_PAGE_BLOCKS.toLocaleString()}{" "}
+              ブロックを超えると共同編集の入力が遅くなるため、見出しごとに別ページへ分けてください。
+            </p>
+          )}
+          <div ref={hostRef} class="editor-host" data-testid="editor" />
+          {draggingImages && (
+            <div class="drop-overlay" aria-hidden="true">
+              <span class="drop-icon">
+                <Icon name="image" size={28} />
+              </span>
+              <strong>ドロップして画像を挿入</strong>
+              <span>PNG・JPEG・GIF・WebP、10 MB まで ・ 複数まとめて入れられます</span>
+            </div>
+          )}
+        </section>
+        {imageDialog && (
+          <ImageInsertDialog
+            mode={imageDialog.replaceId === undefined ? "insert" : "replace"}
+            onClose={closeImageDialog}
+            onSubmit={(input) => {
+              const { replaceId } = imageDialog;
+              const editor = editorRef.current;
+              setImageDialog(null);
+              if (!editor) return;
+              if (replaceId === undefined) {
+                insertImages(editor, [input]);
+                return;
+              }
+              const found = imageTargetValid(editor, replaceId);
+              if (found) insertImages(editor, [input], { replaceId });
+              untrackImage(editor, replaceId);
+              if (!found) toast.show([IMAGE_GONE_MESSAGE]);
+            }}
+          />
         )}
-      <section class={draggingImages ? "editor-sheet dragging" : "editor-sheet"}>
-        <h1>{page.data?.title ?? "…"}</h1>
-        {pinFailed && (
-          <p role="alert" class="editor-warning">
-            ピン留めを更新できませんでした。
-          </p>
-        )}
-        {isLongPage(textblocks) && (
-          <p role="status" class="editor-warning" data-testid="long-page-warning">
-            このページは {textblocks.toLocaleString()} ブロックあります。
-            {LONG_PAGE_BLOCKS.toLocaleString()}{" "}
-            ブロックを超えると共同編集の入力が遅くなるため、見出しごとに別ページへ分けてください。
-          </p>
-        )}
-        <div ref={hostRef} class="editor-host" data-testid="editor" />
-        {draggingImages && (
-          <div class="drop-overlay" aria-hidden="true">
-            <span class="drop-icon">
-              <Icon name="image" size={28} />
-            </span>
-            <strong>ドロップして画像を挿入</strong>
-            <span>PNG・JPEG・GIF・WebP、10 MB まで ・ 複数まとめて入れられます</span>
-          </div>
-        )}
-      </section>
-      {imageDialog && (
-        <ImageInsertDialog
-          mode={imageDialog.replaceId === undefined ? "insert" : "replace"}
-          onClose={closeImageDialog}
-          onSubmit={(input) => {
-            const { replaceId } = imageDialog;
-            const editor = editorRef.current;
-            setImageDialog(null);
-            if (!editor) return;
-            if (replaceId === undefined) {
-              insertImages(editor, [input]);
-              return;
-            }
-            const found = imageTargetValid(editor, replaceId);
-            if (found) insertImages(editor, [input], { replaceId });
-            untrackImage(editor, replaceId);
-            if (!found) toast.show([IMAGE_GONE_MESSAGE]);
-          }}
+        <Toast messages={toast.messages} />
+        {page.status === "success" && !pending && <Connections id={id} noteId={noteId} />}
+      </div>
+      {aiOpen && page.data && !pending && (
+        <AiPanel
+          pageId={id}
+          noteId={noteId}
+          pageTitle={page.data.title}
+          readOnly={readOnly}
+          online={online}
+          connections={aiConnections}
+          getEditor={() => editorRef.current}
+          onClose={() => setAiOpen(false)}
         />
       )}
-      <Toast messages={toast.messages} />
-      {page.status === "success" && !pending && <Connections id={id} noteId={noteId} />}
+      {!aiOpen && page.data && !pending && (
+        <button type="button" class="ai-fab" onClick={() => setAiOpen(true)}>
+          <Icon name="pen" />
+          AI と書く
+        </button>
+      )}
     </div>
   );
 }
