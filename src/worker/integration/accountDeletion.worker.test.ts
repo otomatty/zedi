@@ -149,6 +149,34 @@ describe("DELETE /api/account: the guards", () => {
     expect(await count("SELECT COUNT(*) AS n FROM user WHERE id = ?", user.id)).toBe(1);
   });
 
+  it("checks the five minutes after the body is read, so a slow body cannot outlive them", async () => {
+    const user = await account("del-slow-body");
+    const encoded = new TextEncoder().encode(JSON.stringify({ email: user.email }));
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        await gate;
+        controller.enqueue(encoded);
+        controller.close();
+      },
+    });
+    const pending = SELF.fetch(`${BASE}/api/account`, {
+      method: "DELETE",
+      headers: { origin: BASE, cookie: user.cookie, "content-type": "application/json" },
+      body,
+      duplex: "half",
+    } as RequestInit);
+    // 本文の到着を待つ間に 5 分が過ぎる。
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await ageSecondFactor(user.cookie, 6);
+    release();
+    const res = await pending;
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "reverification_required" });
+    expect(await count("SELECT COUNT(*) AS n FROM user WHERE id = ?", user.id)).toBe(1);
+  });
+
   it("answers 400 email_mismatch and deletes nothing", async () => {
     const user = await account("del-mismatch");
     for (const body of [{ email: "someone@else.test" }, {}, { email: 5 }]) {
@@ -338,7 +366,7 @@ describe("the purge job (scheduled)", () => {
         },
       },
     } as unknown as Cloudflare.Env;
-    await runScheduled(failing);
+    await expect(runScheduled(failing)).rejects.toThrow();
     const row = await env.DB.prepare("SELECT attempts FROM purge_queue WHERE target = ?")
       .bind(image)
       .first<{ attempts: number }>();
@@ -348,6 +376,44 @@ describe("the purge job (scheduled)", () => {
     await runScheduled();
     expect(await count("SELECT COUNT(*) AS n FROM purge_queue WHERE target = ?", image)).toBe(0);
     expect(await env.IMAGES.get(`images/${image}`)).toBeNull();
+  });
+
+  it("keeps going when recording a failure fails, then reports it", async () => {
+    await env.DB.prepare("DELETE FROM purge_queue").run();
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO purge_queue (kind, target, created_at) VALUES ('image', 'rec-1', 1)",
+      ),
+      env.DB.prepare(
+        "INSERT INTO purge_queue (kind, target, created_at) VALUES ('image', 'rec-2', 2)",
+      ),
+    ]);
+    const realDb = env.DB;
+    const flakyDb = new Proxy(realDb, {
+      get(target, prop) {
+        if (prop !== "prepare")
+          return Reflect.get(target, prop).bind?.(target) ?? Reflect.get(target, prop);
+        return (sql: string) =>
+          sql.startsWith("UPDATE purge_queue")
+            ? { bind: () => ({ run: async () => Promise.reject(new Error("d1 down")) }) }
+            : target.prepare(sql);
+      },
+    });
+    const target = {
+      ...env,
+      DB: flakyDb,
+      IMAGES: {
+        delete: async (key: string) => {
+          if (key === "images/rec-1") throw new Error("r2 down");
+          await env.IMAGES.delete(key);
+        },
+      },
+    } as unknown as Cloudflare.Env;
+
+    await expect(runScheduled(target)).rejects.toThrow();
+
+    expect(await count("SELECT COUNT(*) AS n FROM purge_queue WHERE target = 'rec-2'")).toBe(0);
+    expect(await count("SELECT COUNT(*) AS n FROM purge_queue WHERE target = 'rec-1'")).toBe(1);
   });
 
   it("skips rows that have used up their attempts", async () => {

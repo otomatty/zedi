@@ -27,14 +27,23 @@ export async function runPurgeQueue(env: Env): Promise<void> {
   )
     .bind(PURGE_MAX_ATTEMPTS, PURGE_BATCH_SIZE)
     .all<QueuedRow>();
+  let failures = 0;
   for (const row of results) {
     try {
       await purgeOne(env, row);
       await env.DB.prepare("DELETE FROM purge_queue WHERE id = ?1").bind(row.id).run();
     } catch {
-      await env.DB.prepare("UPDATE purge_queue SET attempts = attempts + 1 WHERE id = ?1")
-        .bind(row.id)
-        .run();
+      failures += 1;
+      // 記録の更新に失敗しても、残りの行は続ける。
+      try {
+        await env.DB.prepare("UPDATE purge_queue SET attempts = attempts + 1 WHERE id = ?1")
+          .bind(row.id)
+          .run();
+      } catch {
+        // 次の回に同じ行をもう一度試す。
+      }
     }
   }
+  // Cron のログに残すため、最後にまとめて投げる(キーは含めない)。
+  if (failures > 0) throw new Error(`purge_queue: ${failures} of ${results.length} rows failed`);
 }

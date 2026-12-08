@@ -27,9 +27,10 @@ export function accountRoutes(): Hono<SecondFactorEnv> {
 
   routes.delete("/", async (c) => {
     const { user } = c.get("current");
+    // 本文を先に読む: 本文を遅らせて 5 分の確認を通り抜けられないよう、確認と削除の間に待ちを挟まない。
+    const { email } = await readJsonObject(c);
     const recent = await requireRecentSecondFactor(c);
     if (recent) return recent;
-    const { email } = await readJsonObject(c);
     if (!sameEmail(email, user.email)) return c.json({ error: "email_mismatch" }, 400);
     await deleteAccount(c.env.DB, user.id, Date.now());
     // セッションは消えているので、Better Auth に Cookie(cookieCache を含む)の消し方だけ任せる。
