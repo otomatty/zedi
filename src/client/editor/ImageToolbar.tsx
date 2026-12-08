@@ -24,11 +24,11 @@ export function ImageToolbar({
   // 描画を待たず、入力欄の今の値を読む(入力直後の Enter でも取りこぼさない)。
   const commit = (field: HTMLInputElement) => {
     const next = field.value.trim();
-    if (next !== openedRef.current.trim() && next !== alt) {
-      onSaveAlt(next);
-      // 保存した値を基準にする。欄を開いたまま元の値へ戻した編集も保存できるように。
-      openedRef.current = next;
-    }
+    if (next === openedRef.current.trim()) return;
+    // 今の値と同じなら保存は要らない。基準だけ進め、後の共同編集を上書きしないようにする。
+    if (next !== alt) onSaveAlt(next);
+    // 保存した値を基準にする。欄を開いたまま元の値へ戻した編集も保存できるように。
+    openedRef.current = next;
   };
 
   return (

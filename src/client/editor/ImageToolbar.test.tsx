@@ -220,3 +220,46 @@ describe("ImageToolbar details", () => {
     expect(root.querySelector(".image-toolbar .sep")).not.toBeNull();
   });
 });
+
+describe("ImageToolbar baseline", () => {
+  it("moves the baseline when the field returns to the current alt text without saving, so a later collaborator edit is not overwritten", () => {
+    const root = document.createElement("div");
+    document.body.append(root);
+    const onSaveAlt = vi.fn();
+    let remote: (alt: string) => void = () => {};
+    function Harness() {
+      const [alt, setAlt] = useState("A");
+      remote = setAlt;
+      return (
+        <ImageToolbar
+          alt={alt}
+          onSaveAlt={(next) => {
+            onSaveAlt(next);
+            setAlt(next);
+          }}
+          onReplace={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      );
+    }
+    render(<Harness />, root);
+    flushSync(() => fireEvent.click(getByRole(root, "button", { name: "代替テキスト" })));
+    const field = altField(root);
+    field.value = "B";
+    flushSync(() => fireEvent.input(field));
+    flushSync(() => fireEvent.blur(field));
+    expect(onSaveAlt).toHaveBeenCalledExactlyOnceWith("B");
+
+    flushSync(() => remote("A"));
+    const back = altField(root);
+    back.value = "A";
+    flushSync(() => fireEvent.input(back));
+    flushSync(() => fireEvent.blur(back));
+    expect(onSaveAlt).toHaveBeenCalledTimes(1);
+
+    flushSync(() => remote("C"));
+    flushSync(() => fireEvent.blur(altField(root)));
+    expect(onSaveAlt).toHaveBeenCalledTimes(1);
+    expect(onSaveAlt).not.toHaveBeenCalledWith("A");
+  });
+});
