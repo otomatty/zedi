@@ -287,3 +287,16 @@ export const aiUsage = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
+
+/** アカウント削除のとき `room` はページ id、`image` は画像 id を入れる。Cron が消して行も消す。 */
+export const purgeQueue = sqliteTable(
+  "purge_queue",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    kind: text("kind", { enum: ["room", "image"] }).notNull(),
+    target: text("target").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("purge_queue_kind_target").on(t.kind, t.target)],
+);

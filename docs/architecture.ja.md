@@ -59,7 +59,7 @@ Google のサインインで通るのは 1 段階目だけです。すべての�
 ### D1 のスキーマ（`migrations/`）
 
 - **Better Auth の表**: `user` / `session` / `account` / `verification`（`session.second_factor_at` はアプリが足した列）
-- **アプリの表**: `notes`（共有の単位。公開範囲を示す `visibility` の既定値は `private`、任意の色 `color` は 1〜4 で NULL なら id から決める色）、`note_members`、`pages`、`images`（アップロードした画像 1 枚ごとに 1 行。本体は R2）
+- **アプリの表**: `notes`（共有の単位。公開範囲を示す `visibility` の既定値は `private`、任意の色 `color` は 1〜4 で NULL なら id から決める色）、`note_members`、`pages`、`purge_queue`（アカウント削除のあと、消すのを待つページの本文と画像）、`images`（アップロードした画像 1 枚ごとに 1 行。本体は R2）
 - **2 段階認証**: `passkeys`（クレデンシャル ID、公開鍵、署名のカウンター）、`webauthn_challenges`（セッションと用途ごとに 1 つ）、`totp_factors`（利用者ごとに暗号化した秘密鍵 1 つと、最後に使ったステップ）、`recovery_codes`（ハッシュ）、`second_factor_attempts`
 - **一覧**: `pages_note_recent (note_id, updated_at DESC, id DESC)` 索引を使うキーセット方式で、`OFFSET` は使いません
 - **件数**: `notes.page_count` をトリガーで更新し、`COUNT(*)` で全件を数えません
@@ -78,6 +78,12 @@ CI の `app-test` で `src/worker/db/schema.worker.test.ts` が照合し、FTS5 
 - **サムネイル**: ページの最初の `image` ノードが `pages.thumbnail_url` になる。`/api/images/<id>` は同一オリジンのパスなので、既存の制約（https か同一オリジンのパスだけ）をそのまま通る。
 - **ノートを消したとき**: `images` の行は cascade で消え、画像は 404 になる。ただし R2 の物の掃除は未対応（[#1241](https://github.com/otomatty/zedi/issues/1241) と同じ扱い）。
 - **新しい環境へデプロイする前にバケットを作る**: `bunx wrangler r2 bucket create zedi-images-staging` と `bunx wrangler r2 bucket create zedi-images`。バケットがないと `wrangler deploy` は失敗する。ローカルのバケットは Wrangler が作る。
+
+### アカウントの削除
+
+- **画面**: セキュリティ画面の最後の「アカウントを削除」の欄からダイアログを開く。消えるもの(自分が持ち主のノートとページ、共有中のノートは名前・色・メンバー数つき、メンバーとして入っているだけのノートの数)を一覧にし、自分のメールアドレスを入力して一致したときだけ削除のボタンを押せる。一覧は `GET /api/account/deletion-summary` で読む。
+- **`DELETE /api/account`**(本文 `{ email }`): 5 分以内に 2 段階目を通った確認済みのセッションが要る(過ぎていれば 403 `reverification_required`。ダイアログの中で 2 段階目を確認してから戻る)。メールアドレスはアカウントのものと一致すること(前後の空白を除き、大文字小文字を区別しない。違えば 400 `email_mismatch`)。D1 の 1 回の batch で、持ち主のノートのページと画像を `purge_queue` に記録し、ほかの人のノートに自分が上げた画像をそのノートの持ち主に付け替え(しないとカスケードで消える)、`user` の行を消す。残りはカスケードで消える。猶予はない。応答でこの端末のセッションの Cookie を消す(204)。ほかの端末は最大 5 分、キャッシュされたセッションが残る([#1176](https://github.com/otomatty/zedi/issues/1176))。
+- **`purge_queue`**(`kind` は `room` か `image`、`target`、`attempts`): ページの本文(ページごとの Durable Object の保存領域)と画像のファイル(R2 の `images/<id>`)は D1 の batch では消せない。Cron Trigger(`*/5 * * * *`。`wrangler.jsonc` のトップレベルに書き、各環境が継承する)が `scheduled` を呼び、1 回に最大 50 件を `id` の順に処理する。部屋は `PageRoom` の RPC(接続を閉じ、アラームと保存領域をすべて消す)で消す。呼べるのは Worker だけで、HTTP の経路はない。失敗した行は `attempts + 1` で残して次の回にやり直し、10 回を超えたら残したまま飛ばす。
 
 ### クライアント
 

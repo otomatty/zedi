@@ -138,18 +138,19 @@ bun run dev:worker
 
 ## 🛠 Tech Stack
 
-| Category          | Technology                                                                                      |
-| ----------------- | ----------------------------------------------------------------------------------------------- |
-| **Frontend**      | `hono/jsx/dom` + TypeScript / 自作ルーター / Vite / Bun                                         |
-| **Editor**        | Tiptap 3 (ProseMirror) コア + Y.js による共同編集                                               |
-| **Data (client)** | TanStack Query core + TanStack Virtual core / IndexedDB (`y-indexeddb`) / PWA の Service Worker |
-| **Auth**          | [Better Auth](https://better-auth.com/)（Google サインイン + パスキー / TOTP の第二要素）       |
-| **Backend**       | Cloudflare Worker 1 本: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)              |
-| **Database**      | D1（マイグレーション: `migrations/`）/ IndexedDB (local・ブラウザ)                              |
-| **Deploy**        | GitHub Actions。`main` への push で `staging` に自動、`production` は手動                       |
-| **CI/CD**         | GitHub Actions（lint / typecheck / test / smoke / mutation）                                    |
-| **Testing**       | Vitest（単体と workerd の統合）/ Playwright（ブラウザのスモークテスト）/ Stryker（Mutation）    |
-| **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint                                               |
+| Category          | Technology                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------ |
+| **Frontend**      | `hono/jsx/dom` + TypeScript / 自作ルーター / Vite / Bun                                                |
+| **Editor**        | Tiptap 3 (ProseMirror) コア + Y.js による共同編集                                                      |
+| **Data (client)** | TanStack Query core + TanStack Virtual core / IndexedDB (`y-indexeddb`) / PWA の Service Worker        |
+| **Auth**          | [Better Auth](https://better-auth.com/)（Google サインイン + パスキー / TOTP の第二要素）              |
+| **Backend**       | Cloudflare Worker 1 本: Hono + Better Auth + D1 (Drizzle) + Durable Objects (Y.js)                     |
+| **Account**       | セキュリティ画面から削除できる(メールアドレスの再入力と直前の 2 段階目)。残りは Cron が 5 分ごとに掃除 |
+| **Database**      | D1（マイグレーション: `migrations/`）/ IndexedDB (local・ブラウザ)                                     |
+| **Deploy**        | GitHub Actions。`main` への push で `staging` に自動、`production` は手動                              |
+| **CI/CD**         | GitHub Actions（lint / typecheck / test / smoke / mutation）                                           |
+| **Testing**       | Vitest（単体と workerd の統合）/ Playwright（ブラウザのスモークテスト）/ Stryker（Mutation）           |
+| **Tooling**       | Oxlint / Oxfmt / Husky + lint-staged / commitlint                                                      |
 
 ---
 

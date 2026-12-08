@@ -124,6 +124,17 @@ kbd {
   color: var(--warn);
   font-size: 14px;
 }
+.done-band {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 13px;
+}
 .warn-band + .warn-band {
   margin-top: 8px;
 }

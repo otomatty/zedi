@@ -2,6 +2,7 @@ import { routePartykitRequest } from "partyserver";
 import { createApp } from "./app";
 import type { Env } from "./env";
 import { authorizeRealtime } from "./realtime/authorize";
+import { runPurgeQueue } from "./services/purgeQueue";
 import { withStagingGate } from "./stagingGate/gate";
 
 export { PageRoom } from "./pageRoom";
@@ -19,4 +20,7 @@ const app = createApp({
 
 export default {
   fetch: (request, env, ctx) => withStagingGate(request, env, () => app.fetch(request, env, ctx)),
+  scheduled: (_controller, env, ctx) => {
+    ctx.waitUntil(runPurgeQueue(env));
+  },
 } satisfies ExportedHandler<Env>;

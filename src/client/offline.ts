@@ -84,12 +84,21 @@ export function useOnline(): boolean {
 /** サインアウト時に呼び、次の利用者が読めないようにする（オフライン中はサインアウトできないので、通常キューは空）。 */
 export async function clearOfflineData(): Promise<void> {
   pageOutbox.clear();
-  if ("caches" in window) {
-    const names = await caches.keys();
-    await Promise.all(
-      names.filter((n) => n.startsWith(API_CACHE_PREFIX)).map((n) => caches.delete(n)),
-    );
-  }
+  // 手順ごとに独立させる: 片方の失敗でもう片方を飛ばさない(次の利用者に読ませない)。
+  const results = await Promise.allSettled([clearCaches(), clearPageDatabases()]);
+  const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
+  if (failed) throw failed.reason;
+}
+
+async function clearCaches(): Promise<void> {
+  if (!("caches" in window)) return;
+  const names = await caches.keys();
+  await Promise.all(
+    names.filter((n) => n.startsWith(API_CACHE_PREFIX)).map((n) => caches.delete(n)),
+  );
+}
+
+async function clearPageDatabases(): Promise<void> {
   const databases = (await indexedDB.databases?.()) ?? [];
   await Promise.all(
     databases

@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { findByLabelText, findByRole, fireEvent, queryByRole, waitFor } from "@testing-library/dom";
-import { render } from "hono/jsx/dom";
+import { flushSync, render } from "hono/jsx/dom";
 import { describe, expect, it, vi } from "vitest";
+import { takeAccountDeletedNotice } from "../lib/accountDeleted";
 import type { WebAuthnClient } from "../lib/webauthn";
 import {
   SecondFactorError,
@@ -356,5 +357,38 @@ describe("SecuritySettingsPage: new recovery codes", () => {
     await click(container, "やめる");
     expect(queryByRole(container, "list", { name: "新しい復旧用コード" })).toBeNull();
     expect(api.confirmRecoveryCodes).not.toHaveBeenCalled();
+  });
+
+  it("opens the account deletion dialog from the danger zone, and tells the app when it is done", async () => {
+    const onAccountDeleted = vi.fn();
+    const container = document.createElement("div");
+    document.body.append(container);
+    const deletionApi = {
+      deletionSummary: vi.fn(async () => ({
+        email: "sato@example.com",
+        owned: { notes: 1, pages: 0 },
+        shared: [],
+        memberOf: 0,
+      })),
+      deleteAccount: vi.fn(async () => {}),
+    };
+    render(
+      <SecuritySettingsPage
+        api={fakeApi()}
+        webauthn={fakeWebAuthn()}
+        deletionApi={deletionApi}
+        onSessionChange={vi.fn()}
+        onAccountDeleted={onAccountDeleted}
+      />,
+      container,
+    );
+    await click(container, "アカウントを削除");
+    const input = (await findByRole(container, "textbox")) as HTMLInputElement;
+    input.value = "sato@example.com";
+    flushSync(() => fireEvent.input(input));
+    await click(container, "アカウントを削除する");
+    await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledTimes(1));
+    expect(deletionApi.deleteAccount).toHaveBeenCalledWith("sato@example.com");
+    expect(takeAccountDeletedNotice()).toBe(true);
   });
 });

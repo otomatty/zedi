@@ -1,0 +1,86 @@
+.del-summary {
+  display: grid;
+  gap: 10px;
+}
+.del-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--paper);
+  font-size: 13px;
+}
+.del-row > .z-icon {
+  flex: none;
+  margin-top: 2px;
+}
+.del-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.del-row b {
+  display: block;
+}
+.del-row span {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.del-row.warn {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.del-row.warn > div > span {
+  color: var(--danger);
+}
+.del-row.keep > .z-icon {
+  color: var(--ok);
+}
+.del-notes {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--ink);
+  list-style: none;
+}
+.del-notes li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--sheet);
+}
+.del-notes .dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.del-notes em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-style: normal;
+}
+.note-dialog-input[data-ok] {
+  border-color: var(--danger);
+}
+.danger-zone {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--rule));
+}
+.security-settings .danger-zone h2 {
+  color: var(--danger);
+}
+.security-settings .danger-zone p {
+  color: var(--ink-2);
+}
+.z-button-danger-outline {
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--sheet);
+  color: var(--danger);
+}

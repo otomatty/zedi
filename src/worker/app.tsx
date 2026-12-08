@@ -1,5 +1,6 @@
 /** @jsxImportSource hono/jsx */
 import { Hono, type Context } from "hono";
+import { accountRoutes } from "./accountRoutes";
 import { getAuth, googleConfigured } from "./auth";
 import { decodeCursor, encodeCursor } from "./db/cursor";
 import { buildSearchPlan } from "./db/searchPlan";
@@ -148,6 +149,7 @@ export function createApp({
   // Registering and checking the second factor, open to sessions that have passed only Google.
   // Mounted before `api`, whose middleware would turn those sessions away.
   app.route("/api/second-factor", secondFactorRoutes());
+  app.route("/api/account", accountRoutes());
 
   const api = new Hono<AppEnv>();
   api.use(async (c, next) => {

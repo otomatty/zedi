@@ -44,6 +44,17 @@ describe("clearOfflineData", () => {
     expect(names).toEqual(["unrelated"]);
   });
 
+  it("still deletes the page databases when the cache storage fails, then rejects", async () => {
+    await createDatabase(pageDocName("c"));
+    vi.stubGlobal("caches", { keys: () => Promise.reject(new Error("caches down")) });
+    try {
+      await expect(clearOfflineData()).rejects.toThrow("caches down");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect((await indexedDB.databases()).map((db) => db.name)).not.toContain(pageDocName("c"));
+  });
+
   it("forgets the pages this device had not sent", async () => {
     pageOutbox.add({ id: "p1", noteId: "n1", title: "draft", createdAt: 1 });
 

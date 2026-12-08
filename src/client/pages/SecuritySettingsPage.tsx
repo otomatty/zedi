@@ -12,7 +12,10 @@ import {
   type SecondFactorApi,
   type SecondFactorMethods,
 } from "../secondFactorApi";
+import { accountApi, type AccountApi } from "../accountApi";
+import { markAccountDeleted } from "../lib/accountDeleted";
 import { Button } from "../ui/Button";
+import { AccountDeletionDialog } from "./AccountDeletionDialog";
 import {
   PasskeyEnrollView,
   TotpEnrollView,
@@ -492,12 +495,17 @@ function useChanges(
 export function SecuritySettingsPage({
   api = secondFactorApi,
   webauthn = browserWebAuthn,
+  deletionApi = accountApi,
   onSessionChange,
+  onAccountDeleted = onSessionChange,
 }: {
   api?: SecondFactorApi;
   webauthn?: WebAuthnClient;
+  deletionApi?: AccountApi;
   onSessionChange: () => void;
+  onAccountDeleted?: () => void;
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
+  const [deleting, setDeleting] = useState(false);
   const { loaded, reload } = useMethods(api, onSessionChange);
   const { confirming, setConfirming, panel, error, busy, actions } = useChanges(
     api,
@@ -582,6 +590,25 @@ export function SecuritySettingsPage({
           onConfirmTotp={actions.confirmTotp}
           onSwitchCodes={actions.switchCodes}
           onClose={actions.closePanel}
+        />
+      )}
+      <section class="danger-zone">
+        <h2>アカウントを削除</h2>
+        <p>アカウントと、あなたが持ち主のノートをすべて削除します。取り消せません。</p>
+        <Button class="z-button-danger-outline" icon="trash" onClick={() => setDeleting(true)}>
+          アカウントを削除
+        </Button>
+      </section>
+      {deleting && (
+        <AccountDeletionDialog
+          api={deletionApi}
+          secondFactor={api}
+          webauthn={webauthn}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => {
+            markAccountDeleted();
+            onAccountDeleted();
+          }}
         />
       )}
       {error && <p role="alert">{error}</p>}
