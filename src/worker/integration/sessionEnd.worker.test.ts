@@ -213,15 +213,24 @@ describe("an open WebSocket of an ended session", () => {
   });
 
   it("ignores a session ID the client claims for itself", async () => {
-    const { a, b } = await twoDevices("room-claim");
+    const { email, a, b } = await twoDevices("room-claim");
     const pageId = await firstPageId(a);
     const stub = await getServerByName(env.PageRoom as DurableObjectNamespace<PageRoom>, pageId);
+    // 上書きされなければ生きている A の ID と見なされ、4401 で閉じられないはず。
+    const { results } = await env.DB.prepare(
+      "SELECT id, token FROM session WHERE user_id = (SELECT id FROM user WHERE email = ?1)",
+    )
+      .bind(email)
+      .all<{ id: string; token: string }>();
+    const aCookie = decodeURIComponent(cookieHeader(a));
+    const aSession = results.find((row) => aCookie.includes(row.token));
+    if (!aSession) throw new Error("session of device A not found");
     const res = await SELF.fetch(`${BASE}/parties/page-room/${pageId}`, {
       headers: {
         upgrade: "websocket",
         origin: BASE,
         cookie: cookieHeader(b),
-        "x-zedi-session": "someone-elses-live-session",
+        "x-zedi-session": aSession.id,
       },
     });
     expect(res.status).toBe(101);

@@ -464,7 +464,7 @@ describe("SecuritySettingsPage: ending the other sessions", () => {
     const group = await findByRole(container, "group", { name: "ほかの端末からサインアウト" });
     expect(group.textContent).toContain("ほかの端末からサインアウトしますか？");
     expect(group.textContent).toContain(
-      "この端末はサインインしたままです。開いている共同編集も 30 秒以内に切れます。",
+      "この端末はサインインしたままです。開いている共同編集も、30 秒ごとの確認で切れます。",
     );
     await click(container, "やめる");
     expect(api.endOtherSessions).not.toHaveBeenCalled();

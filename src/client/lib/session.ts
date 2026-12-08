@@ -19,13 +19,20 @@ export function createSessionStore(
   get: () => SessionState;
   subscribe(listener: () => void): () => boolean;
   refresh(): Promise<void>;
+  confirmSignedIn(): Promise<void>;
   signOut(): void;
 } {
   let state: SessionState = { status: "loading" };
+  // 状態とは別に持つ。通信エラー(unavailable)を挟んでも、後から来る 401 を「終えられた」と判断できるように。
+  let wasSignedIn = false;
   const listeners = new Set<() => void>();
   const set = (next: SessionState) => {
     state = next;
     listeners.forEach((listener) => listener());
+  };
+  const endSignIn = () => {
+    wasSignedIn = false;
+    onSignInEnded?.();
   };
   return {
     get: () => state,
@@ -36,15 +43,34 @@ export function createSessionStore(
     async refresh() {
       try {
         const me = await fetchMe();
-        // 利用者自身のサインアウトは `signOut()` を通るので、ここには来ない。画面が切り替わる前に案内の印を付ける。
-        if (state.status === "signedIn" && me === null) onSignInEnded?.();
+        // 利用者自身のサインアウトは `signOut()` を通る。画面が切り替わる前に案内の印を付ける。
+        if (me === null && wasSignedIn) endSignIn();
         if (me === "secondFactor") set({ status: "secondFactor" });
-        else set(me ? { status: "signedIn", me } : { status: "signedOut" });
+        else if (me) {
+          wasSignedIn = true;
+          set({ status: "signedIn", me });
+        } else set({ status: "signedOut" });
       } catch {
         set({ status: "unavailable" });
       }
     },
+    // 再接続の拒否など、4401 を経ない終了を拾う。通信エラーや 2 段階目では状態を変えない。
+    async confirmSignedIn() {
+      if (!wasSignedIn) return;
+      try {
+        const me = await fetchMe();
+        if (me === null) {
+          endSignIn();
+          set({ status: "signedOut" });
+        } else if (me !== "secondFactor" && state.status === "signedIn") {
+          set({ status: "signedIn", me });
+        }
+      } catch {
+        // 通信エラーでは何も消さない。
+      }
+    },
     signOut() {
+      wasSignedIn = false;
       set({ status: "signedOut" });
     },
   };
