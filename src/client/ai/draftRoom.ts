@@ -16,10 +16,11 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 const clockOf = (doc: Y.Doc, clientId: number): number =>
   Y.decodeStateVector(Y.encodeStateVector(doc)).get(clientId) ?? 0;
 
-const connect = (pageId: string, doc: Y.Doc) =>
+const connect = (pageId: string, doc: Y.Doc, options: { disableBc?: boolean } = {}) =>
   new YProvider(location.host, pageId, doc, {
     party: "page-room",
     protocol: location.protocol === "https:" ? "wss" : "ws",
+    ...options,
   });
 
 function whenSynced(provider: YProvider, timeoutMs: number): Promise<void> {
@@ -44,7 +45,8 @@ function whenSynced(provider: YProvider, timeoutMs: number): Promise<void> {
 async function confirmReceived(pageId: string, written: Y.Doc): Promise<void> {
   const target = clockOf(written, written.clientID);
   const check = new Y.Doc();
-  const provider = connect(pageId, check);
+  // 同じブラウザの書き手から BroadcastChannel で状態を受け取ると、サーバーに届いていなくても確認が通ってしまう。
+  const provider = connect(pageId, check, { disableBc: true });
   try {
     await whenSynced(provider, SYNC_TIMEOUT_MS);
     const deadline = Date.now() + VERIFY_TIMEOUT_MS;

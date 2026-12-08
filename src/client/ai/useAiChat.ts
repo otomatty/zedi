@@ -44,6 +44,7 @@ const REWRITE_SUFFIX = "(前とは別の書き方で)";
 const REQUEST_MAX = 2_000;
 const PHONE_QUERY = "(max-width: 760px)";
 const DEFAULT_LIMIT = 30;
+const USAGE_RETRY_MS = 60_000;
 
 type Usage = { limit: number; remaining: number };
 
@@ -95,15 +96,21 @@ function useUsage(
   // 残りが 0 のまま日本時間の 0 時をまたいだら、回数を取り直す。
   useEffect(() => {
     if (usage?.remaining !== 0) return;
-    const timer = setTimeout(
-      () => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // 取り直しに失敗して残り 0 のままなら、間を置いてもう一度取りにいく。
+    const schedule = (ms: number) => {
+      timer = setTimeout(() => {
         fetchUsage()
           .then(setUsage)
-          .catch(() => undefined);
-      },
-      msUntilJstMidnight(Date.now()) + 1_000,
-    );
-    return () => clearTimeout(timer);
+          .catch(() => active && schedule(USAGE_RETRY_MS));
+      }, ms);
+    };
+    schedule(msUntilJstMidnight(Date.now()) + 1_000);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [usage, fetchUsage]);
   return { usage, setUsage, refreshUsage };
 }
@@ -193,10 +200,11 @@ export function useAiChat(options: AiChatOptions): AiChat {
       setRestored({ text: request });
       return;
     }
-    if (!received && outcome.kind !== "done") {
-      // 受け付けられなかった書き直しは、元のターンをそのまま戻す。
-      if (outcome.kind === "stopped") setTurns((all) => reinstate(all.filter((t) => t.id !== id)));
-      else setTurns((all) => reinstate(all));
+    // 失敗・拒否された書き直しは、途中まで流れていても元のターンを戻す。
+    // 止めたときは、何も届いていなければ元を戻し、途中まで届いていればその答えを残す。
+    if (outcome.kind === "error") setTurns((all) => reinstate(all));
+    else if (outcome.kind === "stopped" && !received) {
+      setTurns((all) => reinstate(all.filter((t) => t.id !== id)));
     }
     if (outcome.kind === "error") patch(id, { phase: "error", error: outcome.error });
     else patch(id, { phase: "done" });

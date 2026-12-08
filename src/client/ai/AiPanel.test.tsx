@@ -595,6 +595,7 @@ describe("後始末と細かい動き", () => {
     unmount();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(editor.view.dom.querySelectorAll(".cited").length).toBeGreaterThan(0);
+    expect(editor.view.dom.querySelectorAll(".flash").length).toBeGreaterThan(0);
   });
 
   it("答えを流している間の強調は、閉じるときに外す", async () => {
@@ -768,6 +769,123 @@ describe("操作の細かい決まり(続き)", () => {
     fireEvent.click(view.getByRole("button", { name: "このページに挿入" }));
     await view.findByText("挿入しました");
     expect(editorLines(editor).length).toBeGreaterThan(3);
+  });
+});
+
+describe("2 回目のレビューの指摘", () => {
+  it.each(["failed", "refused"] as const)(
+    "書き直しが途中まで流れたあとに %s になっても、元の下書きを残す",
+    async (kind) => {
+      let calls = 0;
+      const { view } = setup({
+        ask: async (input, h) => {
+          calls += 1;
+          if (calls === 1) return answerWithDraft(input, h);
+          h.onText("書き直しの途中");
+          throw new AiError(kind);
+        },
+      });
+      await send(view, "下書きして");
+      await view.findByText("下書き · 新しいページ");
+      fireEvent.click(view.getByRole("button", { name: "書き直す" }));
+      await view.findByRole("alert");
+      expect(view.getByText("下書き · 新しいページ")).toBeTruthy();
+      expect(view.getByText("1 日目をまとめます。", { exact: false })).toBeTruthy();
+    },
+  );
+
+  it("書き直しを止めるボタンで止めたとき、途中まで流れていればその答えを残す", async () => {
+    let calls = 0;
+    const { view } = setup({
+      ask: (input, h) => {
+        calls += 1;
+        if (calls === 1) return answerWithDraft(input, h);
+        return new Promise<void>((_resolve, reject) => {
+          h.onText("書き直しの途中");
+          input.signal.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError")),
+          );
+        });
+      },
+    });
+    await send(view, "下書きして");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "書き直す" }));
+    await view.findByText("書き直しの途中");
+    fireEvent.click(view.getByRole("button", { name: "止める" }));
+    await waitFor(() => expect(view.getByRole("button", { name: "送る" })).toBeTruthy());
+    expect(view.getByText("書き直しの途中")).toBeTruthy();
+    expect(view.queryByText("下書き · 新しいページ")).toBeNull();
+  });
+
+  it("0 時のあとの取り直しに失敗して残り 0 のままなら、1 分後にもう一度取りにいく。閉じれば止める", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      vi.setSystemTime(Date.UTC(2026, 0, 1, 14, 59, 0));
+      const fetchUsage = vi
+        .fn()
+        .mockResolvedValueOnce({ limit: 30, remaining: 0 })
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValue({ limit: 30, remaining: 30 });
+      const { view, unmount } = setup({ deps: { fetchUsage } });
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(61_500);
+      expect(fetchUsage).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(fetchUsage).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(fetchUsage).toHaveBeenCalledTimes(3);
+      await waitFor(() => expect(view.queryByText("今日はここまでです(30 回)。")).toBeNull());
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("取り直しの再試行の途中で閉じたら、それ以上は取りにいかない", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      vi.setSystemTime(Date.UTC(2026, 0, 1, 14, 59, 0));
+      const fetchUsage = vi
+        .fn()
+        .mockResolvedValueOnce({ limit: 30, remaining: 0 })
+        .mockRejectedValue(new Error("offline"));
+      const { unmount } = setup({ deps: { fetchUsage } });
+      await vi.advanceTimersByTimeAsync(61_500);
+      expect(fetchUsage).toHaveBeenCalledTimes(2);
+      unmount();
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(fetchUsage).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ページを作る間にエディタが破棄されても、リンク行は足さず、ページ一覧は取り直す", async () => {
+    let finish: (page: { id: string }) => void = () => undefined;
+    const createDraftPage = vi.fn(
+      () => new Promise<{ id: string }>((resolve) => (finish = resolve)),
+    );
+    const { view, editor, invalidate } = setup({ ask: answerWithDraft, deps: { createDraftPage } });
+    await send(view, "x");
+    await view.findByText("下書き · 新しいページ");
+    fireEvent.click(view.getByRole("button", { name: "ページとして作る" }));
+    await waitFor(() => expect(createDraftPage).toHaveBeenCalled());
+    editor.destroy();
+    finish({ id: "p" });
+    await view.findByText("「1日目の行程」を作り、このページからリンクしました");
+    expect(view.queryByText("ページを作れませんでした。")).toBeNull();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["pages", "note-1"] });
+  });
+
+  it("本文が大きすぎて 413 のときは、そう伝える", async () => {
+    const { view } = setup({
+      ask: async () => {
+        throw new AiError("tooLarge");
+      },
+    });
+    await send(view, "x");
+    expect(await view.findByText("このページは大きすぎて送れません。")).toBeTruthy();
   });
 });
 

@@ -68,6 +68,7 @@ describe("askAi", () => {
   it.each([
     [429, "limit"],
     [503, "unavailable"],
+    [413, "tooLarge"],
     [404, "failed"],
     [500, "failed"],
   ])("HTTP %i は %s", async (status, kind) => {

@@ -20,7 +20,8 @@ export async function createPageFromDraft(args: {
     title,
     nodes: markdownToNodes(draftBody(args.draft), args.resolve),
   });
-  if (args.editor) appendLinkLine(args.editor, title, id);
+  // 作成を待つ間にエディタが破棄されたら、リンク行は足さない。
+  if (args.editor && !args.editor.isDestroyed) appendLinkLine(args.editor, title, id);
   return { id, title };
 }
 

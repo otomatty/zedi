@@ -1,4 +1,6 @@
 export const SOURCE_CHAR_BUDGET = 20_000;
+// 空行は文字数に数えないので、行数にも上限を付けて JSON の大きさを抑える。
+export const MAX_LINES = 5_000;
 
 const isHighSurrogate = (char: string | undefined) => {
   const code = char?.charCodeAt(0) ?? 0;
@@ -13,14 +15,14 @@ export function cutHead(text: string, room: number): string {
 
 /**
  * サーバーが根拠にする量に合わせて、送る行を先頭からの接頭辞に絞る(引用の行番号がずれない)。
- * 空白だけの行は数えない。最初の本文の行が予算より大きいときだけ、その先頭を残す。
+ * 空白だけの行は数えず空文字にし、末尾の空白行は落とす。最初の本文の行が予算より大きいときだけ、その先頭を残す。
  */
 export function fitLines(lines: readonly string[], budget: number = SOURCE_CHAR_BUDGET): string[] {
   const out: string[] = [];
   let used = 0;
-  for (const line of lines) {
+  for (const line of lines.slice(0, MAX_LINES)) {
     if (line.trim() === "") {
-      out.push(line);
+      out.push("");
       continue;
     }
     if (used + line.length > budget) {
@@ -30,5 +32,6 @@ export function fitLines(lines: readonly string[], budget: number = SOURCE_CHAR_
     used += line.length;
     out.push(line);
   }
+  while (out.length > 0 && out.at(-1) === "") out.pop();
   return out;
 }

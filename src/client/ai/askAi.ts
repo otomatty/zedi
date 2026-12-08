@@ -1,6 +1,6 @@
 import { createSseParser } from "../lib/sseParser";
 
-export type AiErrorKind = "limit" | "unavailable" | "failed" | "refused";
+export type AiErrorKind = "limit" | "unavailable" | "failed" | "refused" | "tooLarge";
 
 export class AiError extends Error {
   constructor(readonly kind: AiErrorKind) {
@@ -53,6 +53,7 @@ export async function askAi(
   }
   if (res.status === 429) throw new AiError("limit");
   if (res.status === 503) throw new AiError("unavailable");
+  if (res.status === 413) throw new AiError("tooLarge");
   if (!res.ok || !res.body) throw new AiError("failed");
 
   let finished = false;

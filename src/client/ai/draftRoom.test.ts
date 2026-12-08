@@ -166,6 +166,16 @@ describe("書き込みの送信と確認", () => {
     expect(check.destroy).toHaveBeenCalled();
   });
 
+  it("確認用の接続だけ BroadcastChannel を使わない(同じブラウザの書き手の状態で通らないように)", async () => {
+    const room = openDraftRoom("page-1");
+    room.write(markdownToNodes("本文"));
+    void room.flushed().catch(() => undefined);
+    const check = await verifier();
+    expect(check.args[3]).toMatchObject({ party: "page-room", disableBc: true });
+    const writer = fake.provider as FakeProvider;
+    expect((writer.args[3] as { disableBc?: boolean }).disableBc).toBeUndefined();
+  });
+
   it("確認用の接続は、端末内の写しを使わない", async () => {
     const { IndexeddbPersistence } = await import("y-indexeddb");
     vi.mocked(IndexeddbPersistence).mockClear();
