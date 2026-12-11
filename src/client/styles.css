@@ -154,6 +154,12 @@ kbd {
 .header-page-actions:empty {
   display: none;
 }
+@media (min-width: 641px) {
+  .header-page-actions:not(:empty) {
+    border-inline-end: 1px solid var(--rule);
+    padding-inline-end: 12px;
+  }
+}
 .header-note {
   font: 800 16px/1.4 var(--font-display);
   overflow-wrap: anywhere;
@@ -1078,6 +1084,9 @@ h1 {
 .z-status-pill[data-status="synced"] {
   background: var(--ok-soft);
   color: var(--ok);
+}
+.z-status-pill[data-quiet] {
+  background: transparent;
 }
 .z-status-pill[data-status="local"] {
   background: var(--warn-soft);

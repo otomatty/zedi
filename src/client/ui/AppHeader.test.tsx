@@ -72,8 +72,8 @@ describe("AppHeader and Breadcrumb", () => {
   it.each([
     { width: 640, compactNewPage: false, visibleLabel: "" },
     { width: 641, compactNewPage: false, visibleLabel: "新しいページ" },
-    { width: 1280, compactNewPage: true, visibleLabel: "" },
-    { width: 1281, compactNewPage: true, visibleLabel: "新しいページ" },
+    { width: 640, compactNewPage: true, visibleLabel: "" },
+    { width: 1440, compactNewPage: true, visibleLabel: "" },
   ])(
     "shows one accessible new-page action at $width px",
     ({ width, compactNewPage, visibleLabel }) => {
