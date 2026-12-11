@@ -155,8 +155,9 @@ describe("EditorPage", () => {
     await waitFor(() => expect(window.__zediApp?.editor).toBeDefined());
     expect(window.__zediApp?.editor?.isEditable).toBe(false);
     const status = within(header).getByTestId("sync-status");
-    expect(status.textContent).toContain("閲覧のみ");
+    expect(status.textContent).toBe("同期済み ・ 閲覧のみ");
     expect(status.getAttribute("data-status")).toBe("synced");
+    expect(status.hasAttribute("data-quiet")).toBe(false);
     expect(queryByRole(header, "button", { name: "ピン留め" })).toBeNull();
     expect(queryByRole(header, "button", { name: "共有" })).toBeNull();
   });
@@ -166,21 +167,29 @@ describe("EditorPage", () => {
     const user = { id: "u1", name: "葵", email: "aoi@example.com" };
     render(<EditorPage id="p1" defaultNoteId="n1" headerActions={header} user={user} />);
 
-    await within(header).findByRole("img", { name: "葵" });
+    await waitFor(() => expect(room.awareness).not.toBeNull());
     const awareness = room.awareness;
     if (!awareness) throw new Error("Expected the editor to initialize room awareness");
     expect(awareness.getLocalState()?.user).toEqual({
       name: "葵",
       color: expect.stringMatching(/^#[0-9a-f]{6}$/i),
     });
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    expect(queryByRole(header, "group", { name: /^いまいる人/ })).toBeNull();
+
     const peer = { name: "直樹", color: "#0f7c8c" };
     awareness.getStates().set(2, { user: peer });
     awareness.emit("change", [{ added: [2], updated: [], removed: [] }, "remote"]);
-    await within(header).findByRole("img", { name: "直樹" });
+    const group = await within(header).findByRole("group", { name: "いまいる人: 葵、直樹" });
+    expect(
+      within(group)
+        .getAllByRole("img")
+        .map((avatar) => avatar.getAttribute("aria-label")),
+    ).toEqual(["葵", "直樹"]);
 
     awareness.getStates().delete(2);
     awareness.emit("change", [{ added: [], updated: [], removed: [2] }, "remote"]);
-    await waitFor(() => expect(queryByRole(header, "img", { name: "直樹" })).toBeNull());
+    await waitFor(() => expect(queryByRole(header, "group", { name: /^いまいる人/ })).toBeNull());
   });
 
   it("shows each distinct name and color pair once in awareness order", async () => {
@@ -188,7 +197,7 @@ describe("EditorPage", () => {
     const user = { id: "u1", name: "葵", email: "aoi@example.com" };
     render(<EditorPage id="p1" defaultNoteId="n1" headerActions={header} user={user} />);
 
-    await within(header).findByRole("img", { name: "葵" });
+    await waitFor(() => expect(room.awareness).not.toBeNull());
     const awareness = room.awareness;
     if (!awareness) throw new Error("Expected the editor to initialize room awareness");
     const self = awareness.getLocalState()?.user as { name: string; color: string };
@@ -269,6 +278,10 @@ describe("EditorPage", () => {
     render(<EditorPage id="p1" defaultNoteId="n1" headerActions={header} onShare={onShare} />);
 
     const pin = await within(header).findByRole("button", { name: "ピン留め", pressed: false });
+    const status = within(header).getByTestId("sync-status");
+    expect(status.getAttribute("data-status")).toBe("synced");
+    expect(status.hasAttribute("data-quiet")).toBe(true);
+    expect(status.textContent).toBe("同期済み");
     fireEvent.click(pin);
     await within(header).findByRole("button", { name: "ピン留め", pressed: true });
     expect(fetch).toHaveBeenCalledWith(
