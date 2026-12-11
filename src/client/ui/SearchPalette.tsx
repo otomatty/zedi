@@ -4,10 +4,11 @@ import type { PageListItem } from "../../shared/types";
 import { useQuery } from "../lib/query";
 import { CommandPalette } from "./CommandPalette";
 
-/** offline は、この端末が読み込み済みのページへのローカル一致。 */
+/** offline は、この端末が読み込み済みのページへのローカル一致。recentOnly は、サーバーが最近のページに絞って探したこと。 */
 export interface SearchResult {
   items: PageListItem[];
   offline: boolean;
+  recentOnly: boolean;
 }
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -83,6 +84,7 @@ export function SearchPalette(props: {
       noteTitle={props.noteTitle}
       showPreview
       offline={result?.offline ?? !props.online}
+      recentOnly={!failed && result?.recentOnly}
       message={failed ? "検索できませんでした。" : searching ? "検索中…" : undefined}
       onQueryChange={setQuery}
       onClose={props.onClose}

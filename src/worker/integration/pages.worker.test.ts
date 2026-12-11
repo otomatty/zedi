@@ -1,3 +1,4 @@
+import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { api, me, signIn, uniqueEmail } from "./helpers";
 
@@ -191,5 +192,101 @@ describe("request bodies", () => {
     expect((await post(`/api/notes/${defaultNoteId}/pages`)).status).toBe(400);
     expect((await post(`/api/notes/${defaultNoteId}/members`)).status).toBe(400);
     expect((await post("/api/dev/seed")).status).toBe(400);
+  });
+
+  describe("short-term search is limited to the 1,000 most recently updated pages", () => {
+    const TOTAL = 3000;
+    async function seed(noteId: string) {
+      const base = Date.now();
+      // i が小さいほど新しい。1000 未満が「最近の 1,000 件」。
+      await env.DB.prepare(
+        `INSERT INTO pages (id, note_id, title, preview, content_text, created_at, updated_at, title_key)
+         WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < ?3)
+         SELECT ?1 || i, ?2,
+           CASE WHEN i < 1000 THEN 'XK recent' ELSE 'ZQ oldpage' END || ' ' || i,
+           '', CASE WHEN i < 1000 THEN 'XK recent' ELSE 'ZQ oldpage' END || ' ' || i,
+           ?4 - i * 1000, ?4 - i * 1000, 'k' || i
+         FROM n`,
+      )
+        .bind(`seed-${noteId}-`, noteId, TOTAL - 1, base)
+        .run();
+    }
+    async function searchRaw(cookie: string, q: string) {
+      const res = await api(`/api/search?q=${encodeURIComponent(q)}`, cookie);
+      expect(res.status).toBe(200);
+      return {
+        body: (await res.json()) as { items: PageItem[]; recentOnly?: boolean },
+        rowsRead: Number(res.headers.get("x-d1-rows-read")),
+      };
+    }
+
+    it("finds a 2-char term only among the newest 1,000 pages and reports recentOnly", async () => {
+      const cookie = await signIn(uniqueEmail("recent"));
+      const { defaultNoteId } = await me(cookie);
+      await seed(defaultNoteId);
+
+      const recent = await searchRaw(cookie, "XK");
+      expect(recent.body.items).toHaveLength(20);
+      expect(recent.body.recentOnly).toBe(true);
+      const old = await searchRaw(cookie, "ZQ");
+      expect(old.body.items).toEqual([]);
+      expect(old.body.recentOnly).toBe(true);
+    });
+
+    it("applies the 1,000-page limit across all accessible notes", async () => {
+      const cookie = await signIn(uniqueEmail("multi"));
+      const { defaultNoteId } = await me(cookie);
+      const owner = await env.DB.prepare("SELECT owner_id AS id FROM notes WHERE id = ?")
+        .bind(defaultNoteId)
+        .first<{ id: string }>();
+      const second = `second-${defaultNoteId}`;
+      await env.DB.prepare(
+        "INSERT INTO notes (id, owner_id, title, created_at) VALUES (?, ?, 'b', 0)",
+      )
+        .bind(second, owner?.id)
+        .run();
+      const base = Date.now();
+      // 各ノート 600 件。更新時刻は交互にして、全体の新しい 1,000 件が両方にまたがるようにする。
+      for (const [noteId, offset] of [
+        [defaultNoteId, 0],
+        [second, 1],
+      ] as const) {
+        await env.DB.prepare(
+          `INSERT INTO pages (id, note_id, title, preview, content_text, created_at, updated_at, title_key)
+           WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 599)
+           SELECT ?1 || i, ?1, CASE WHEN i < 500 THEN 'ZQ ' ELSE 'XK ' END || i, '', '', ?2 - (i * 2 + ?3) * 1000, ?2 - (i * 2 + ?3) * 1000, 'k' || i
+           FROM n`,
+        )
+          .bind(noteId, base, offset)
+          .run();
+      }
+      expect((await searchRaw(cookie, "ZQ")).body.items).toHaveLength(20);
+      // 全体で 1,000 番目より古いのは各ノートの i >= 500 のページ。
+      expect((await searchRaw(cookie, "XK")).body.items).toEqual([]);
+    });
+
+    it("searches every page when a term has 3 or more characters", async () => {
+      const cookie = await signIn(uniqueEmail("long"));
+      const { defaultNoteId } = await me(cookie);
+      await seed(defaultNoteId);
+
+      const found = await searchRaw(cookie, "oldpage");
+      expect(found.body.items).toHaveLength(20);
+      expect(found.body.recentOnly).toBe(false);
+      const mixed = await searchRaw(cookie, "ZQ oldpage");
+      expect(mixed.body.items).toHaveLength(20);
+      expect(mixed.body.recentOnly).toBe(false);
+    });
+
+    it("caps rows read for a missing short term near 1,000 regardless of page count", async () => {
+      const cookie = await signIn(uniqueEmail("cost"));
+      const { defaultNoteId } = await me(cookie);
+      await seed(defaultNoteId);
+
+      const { rowsRead, body } = await searchRaw(cookie, "QQ");
+      expect(body.items).toEqual([]);
+      expect(rowsRead).toBeGreaterThan(0);
+      expect(rowsRead).toBeLessThan(1500);
+    });
   });
 });

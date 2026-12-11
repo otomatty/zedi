@@ -72,12 +72,17 @@ function loadedPages(noteId: string): PageListItem[] {
 
 // HTTP エラーはフォールバックせずエラーにする(ネットワークに届かないときだけ代替)。
 async function searchWithFallback(noteId: string, query: string) {
-  if (!query) return { items: [], offline: false };
+  if (!query) return { items: [], offline: false, recentOnly: false };
   try {
-    return { items: (await searchPages(query)).items, offline: false };
+    const { items, recentOnly } = await searchPages(query);
+    return { items, offline: false, recentOnly };
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    return { items: searchLoadedPages(loadedPages(noteId), query), offline: true };
+    return {
+      items: searchLoadedPages(loadedPages(noteId), query),
+      offline: true,
+      recentOnly: false,
+    };
   }
 }
 

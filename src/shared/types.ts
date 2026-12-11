@@ -31,6 +31,7 @@ export interface PageDetail extends PageListItem {
 
 export interface SearchResponse {
   items: PageListItem[];
+  recentOnly: boolean;
 }
 
 export interface NoteSummary {

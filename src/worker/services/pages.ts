@@ -93,29 +93,53 @@ export async function createPage(
   return { id, created: (insert?.meta.changes ?? 0) > 0 };
 }
 
-/** 長い語は FTS5 MATCH、短い語は LIKE。 */
+/** 2 文字以下の語しかない検索で LIKE をかける範囲。D1 は読み取り行数で課金されるため、全ページを読まない。 */
+export const SHORT_SEARCH_RECENT_PAGES = 1000;
+/** ノートごとに最大 1,000 行読むので、最悪でこの件数 × 1,000 行。D1 のバインド上限(100)にも収める。これを超えるノートは対象外。 */
+const SHORT_SEARCH_MAX_NOTES = 60;
+
+/** 長い語は FTS5 MATCH、短い語は LIKE(短い語だけのときは最近更新したページに限る)。 */
 export async function searchPages(
   db: D1Database,
   userId: string,
   plan: SearchPlan,
   cost: D1Cost,
   limit = 20,
-): Promise<PageCard[]> {
+): Promise<{ items: PageCard[]; recentOnly: boolean }> {
   const params: unknown[] = [userId];
   const like = plan.likes.map((pattern) => {
     params.push(pattern);
     const n = params.length;
     return `AND (p.title LIKE ?${n} ESCAPE '\\' OR p.content_text LIKE ?${n} ESCAPE '\\')`;
   });
-  const accessible = `p.note_id IN (SELECT id FROM notes WHERE owner_id = ?1 UNION SELECT note_id FROM note_members WHERE user_id = ?1)`;
+  const accessibleNotes = `SELECT id FROM notes WHERE owner_id = ?1 UNION SELECT note_id FROM note_members WHERE user_id = ?1`;
   let sql: string;
   if (plan.match) {
     params.push(plan.match);
     sql = `SELECT ${pageCardColumns} FROM pages_fts f JOIN pages p ON p.seq = f.rowid
-           WHERE pages_fts MATCH ?${params.length} AND ${accessible} ${like.join(" ")}
+           WHERE pages_fts MATCH ?${params.length} AND p.note_id IN (${accessibleNotes}) ${like.join(" ")}
            ORDER BY f.rank LIMIT ${limit}`;
   } else {
-    sql = `SELECT ${pageCardColumns} FROM pages p WHERE ${accessible} ${like.join(" ")}
+    // 複数ノートをまたぐ ORDER BY ... LIMIT は索引を使えず全ページを読むので、ノートごとに上位だけ取る。
+    const notes = await db
+      .prepare(
+        `SELECT a.id FROM (${accessibleNotes}) a
+         ORDER BY (SELECT MAX(r.updated_at) FROM pages r WHERE r.note_id = a.id) DESC
+         LIMIT ${SHORT_SEARCH_MAX_NOTES}`,
+      )
+      .bind(userId)
+      .all<{ id: string }>();
+    addCost(cost, notes.meta);
+    if (notes.results.length === 0) return { items: [], recentOnly: true };
+    const perNote = notes.results.map(({ id }) => {
+      params.push(id);
+      return `SELECT * FROM (SELECT * FROM pages WHERE note_id = ?${params.length}
+              ORDER BY updated_at DESC, id DESC LIMIT ${SHORT_SEARCH_RECENT_PAGES})`;
+    });
+    sql = `SELECT ${pageCardColumns}
+           FROM (SELECT * FROM (${perNote.join(" UNION ALL ")})
+                 ORDER BY updated_at DESC, id DESC LIMIT ${SHORT_SEARCH_RECENT_PAGES}) p
+           WHERE 1 = 1 ${like.join(" ")}
            ORDER BY p.updated_at DESC LIMIT ${limit}`;
   }
   const result = await db
@@ -123,7 +147,7 @@ export async function searchPages(
     .bind(...params)
     .all<PageCardRow>();
   addCost(cost, result.meta);
-  return result.results.map(toPageCard);
+  return { items: result.results.map(toPageCard), recentOnly: !plan.match };
 }
 
 export async function listTags(
