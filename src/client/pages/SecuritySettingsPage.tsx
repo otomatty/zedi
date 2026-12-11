@@ -16,6 +16,7 @@ import { accountApi, type AccountApi } from "../accountApi";
 import { markAccountDeleted } from "../lib/accountDeleted";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { RecoveryCodesActions } from "../ui/RecoveryCodesActions";
 import { AccountDeletionDialog } from "./AccountDeletionDialog";
 import {
   PasskeyEnrollView,
@@ -376,6 +377,7 @@ function NewCodesView({
       </ol>
       {!switched && (
         <>
+          <RecoveryCodesActions codes={codes} testId="new-recovery-codes" />
           <label class="checkbox">
             <input
               type="checkbox"

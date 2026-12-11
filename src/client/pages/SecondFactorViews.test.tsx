@@ -21,6 +21,7 @@ function mountView(view: unknown) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   document.body.replaceChildren();
@@ -92,20 +93,28 @@ describe("recovery codes sheet", () => {
     expect(getByTestId(c, "recovery-codes-copy").textContent).not.toContain("コピーしました");
   });
 
-  it("downloads zedi-recovery-codes.txt, releases the URL and leaves the box unticked", () => {
-    const createObjectURL = vi.fn(() => "blob:codes");
-    const revokeObjectURL = vi.fn();
-    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
-    const clicked: string[] = [];
+  it("downloads the dated recovery codes file, releases the URL and leaves the box unticked", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 0, 4, 12));
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:codes");
+    const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const clicked: { name: string; href: string }[] = [];
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
       this: HTMLAnchorElement,
     ) {
-      clicked.push(this.download);
+      clicked.push({ name: this.download, href: this.href });
     });
     const c = mount();
+    vi.setSystemTime(new Date(2026, 0, 5, 12));
     fireEvent.click(getByTestId(c, "recovery-codes-download"));
-    expect(clicked).toEqual(["zedi-recovery-codes.txt"]);
+    expect(clicked).toEqual([{ name: "zedi-recovery-codes-2026-01-05.txt", href: "blob:codes" }]);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const blob = createObjectURL.mock.calls[0]?.[0];
+    if (!(blob instanceof Blob)) throw new Error("復旧用コードのファイルがありません");
+    expect(blob.type).toBe("text/plain;charset=utf-8");
+    const text = await blob.text();
+    expect(text).toContain("Zedi の復旧用コード\n発行日: 2026-01-05\n");
+    expect(text.endsWith(`\n\n${CODES.join("\n")}\n`)).toBe(true);
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:codes");
     expect((getByTestId(c, "recovery-codes-saved") as HTMLInputElement).checked).toBe(false);
   });
