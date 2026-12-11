@@ -123,6 +123,9 @@ export const fetchPageList = (
 export const setPagePinned = (id: string, pinned: boolean): Promise<void> =>
   write(pageUrl(id), "PATCH", { pinned });
 
+export const setPageTitle = (id: string, title: string): Promise<void> =>
+  write(pageUrl(id), "PATCH", { title });
+
 export const fetchConnections = (id: string): Promise<ConnectionsResponse> =>
   request<ConnectionsResponse>(`${pageUrl(id)}/connections`);
 

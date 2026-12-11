@@ -19,6 +19,7 @@ import {
   fetchPageList,
   searchPages,
   setPagePinned,
+  setPageTitle,
   uploadImage,
 } from "../api";
 import {
@@ -183,6 +184,11 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
   const [textblocks, setTextblocks] = useState(0);
   const [pinUpdating, setPinUpdating] = useState(false);
   const [pinFailed, setPinFailed] = useState(false);
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  const titleDraftRef = useRef<string | null>(null);
+  const [titleUpdating, setTitleUpdating] = useState(false);
+  const [titleFailed, setTitleFailed] = useState(false);
+  const titleUpdatingRef = useRef(false);
   const [imageDialog, setImageDialog] = useState<{ replaceId?: number } | null>(null);
   const [draggingImages, setDraggingImages] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -195,6 +201,7 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
   };
   const showToastRef = useRef(toast.show);
   const noteId = page.data?.noteId ?? defaultNoteId;
+  const savedTitle = page.data?.title;
   const readOnly = page.data?.role === "viewer";
   const owner = page.data?.role === "owner";
   const pinned = page.data?.pinned ?? false;
@@ -424,6 +431,43 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
     }
   };
 
+  const updateTitleDraft = (draft: string | null) => {
+    titleDraftRef.current = draft;
+    setTitleDraft(draft);
+  };
+
+  const saveTitle = async (field: HTMLInputElement) => {
+    if (savedTitle === undefined || titleDraftRef.current === null || titleUpdatingRef.current)
+      return;
+    const title = titleDraftRef.current.trim();
+    if (!online || !title || title === savedTitle) {
+      field.value = savedTitle;
+      updateTitleDraft(null);
+      return;
+    }
+    titleUpdatingRef.current = true;
+    setTitleUpdating(true);
+    setTitleFailed(false);
+    const pageKey = ["page", id];
+    try {
+      await queryClient?.cancelQueries({ queryKey: pageKey });
+      await setPageTitle(id, title);
+      queryClient?.setQueryData<PageDetail>(pageKey, (data) => data && { ...data, title });
+      // ページ詳細の GET で Service Worker のオフライン用キャッシュも更新する。
+      void queryClient?.invalidateQueries({ queryKey: pageKey });
+      void queryClient?.invalidateQueries({ queryKey: ["pinned", noteId] });
+      void queryClient?.invalidateQueries({ queryKey: ["pages", noteId] });
+      void queryClient?.invalidateQueries({ queryKey: ["connections"] });
+      void queryClient?.invalidateQueries({ queryKey: ["search"] });
+    } catch {
+      setTitleFailed(true);
+    } finally {
+      updateTitleDraft(null);
+      setTitleUpdating(false);
+      titleUpdatingRef.current = false;
+    }
+  };
+
   if (page.status === "error") {
     const missing = page.error instanceof ApiError && page.error.status === 404;
     return <p role="alert">{missing ? "ページが見つかりません。" : "読み込みに失敗しました。"}</p>;
@@ -472,7 +516,42 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
             headerActions,
           )}
         <section class={draggingImages ? "editor-sheet dragging" : "editor-sheet"}>
-          <h1>{page.data?.title ?? "…"}</h1>
+          <h1>
+            {savedTitle !== undefined && !readOnly && !pending ? (
+              <input
+                class="editor-title"
+                aria-label="ページのタイトル"
+                value={titleDraft ?? savedTitle}
+                maxLength={200}
+                disabled={!online || titleUpdating}
+                onInput={(event: Event) =>
+                  updateTitleDraft((event.currentTarget as HTMLInputElement).value)
+                }
+                onBlur={(event: FocusEvent) =>
+                  void saveTitle(event.currentTarget as HTMLInputElement)
+                }
+                onKeyDown={(event: KeyboardEvent) => {
+                  if (event.isComposing) return;
+                  const field = event.currentTarget as HTMLInputElement;
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void saveTitle(field);
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    field.value = savedTitle;
+                    updateTitleDraft(null);
+                  }
+                }}
+              />
+            ) : (
+              (savedTitle ?? "…")
+            )}
+          </h1>
+          {titleFailed && (
+            <p role="alert" class="editor-warning">
+              タイトルを変更できませんでした。
+            </p>
+          )}
           {pinFailed && (
             <p role="alert" class="editor-warning">
               ピン留めを更新できませんでした。

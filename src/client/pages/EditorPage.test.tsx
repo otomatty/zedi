@@ -83,8 +83,13 @@ function mount({
   collab?: boolean;
 } = {}) {
   history.replaceState(null, "", collab ? "/notes/p1?caret=0" : "/notes/p1?collab=0");
+  let title = currentPage.title;
   const fetch = vi.fn(async (path: string, init?: RequestInit) => {
-    if (init?.method === "PATCH") return new Response(null, { status: patchStatus });
+    if (init?.method === "PATCH") {
+      const body = JSON.parse(String(init.body));
+      if (patchStatus === 204 && typeof body.title === "string") title = body.title;
+      return new Response(null, { status: patchStatus });
+    }
     if (path === "/api/ai/usage") return Response.json({ limit: 30, remaining: 12 });
     if (path.endsWith("/connections")) {
       return Response.json(
@@ -93,7 +98,7 @@ function mount({
           : { backlinks: [], groups: [], outgoing: [], missing: [] },
       );
     }
-    return Response.json({ ...currentPage, id: path.split("/").at(-1) });
+    return Response.json({ ...currentPage, title, id: path.split("/").at(-1) });
   });
   vi.stubGlobal("fetch", fetch);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -303,6 +308,141 @@ describe("EditorPage", () => {
     fireEvent.click(pin);
     await within(container).findByRole("alert");
     expect(pin.getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("EditorPage title", () => {
+  async function mountTitle(patchStatus = 204, title = page.title) {
+    const editor = mount({ currentPage: { ...page, title, role: "editor" }, patchStatus });
+    editor.render(<EditorPage id="p1" defaultNoteId="n1" />);
+    const heading = within(editor.container).getByRole("heading", { level: 1 });
+    const input = (await within(heading).findByRole("textbox", {
+      name: "ページのタイトル",
+    })) as HTMLInputElement;
+    const patches = () => editor.fetch.mock.calls.filter(([, init]) => init?.method === "PATCH");
+    return { ...editor, input, patches };
+  }
+
+  it.each(["Enter", "blur"])("saves the trimmed title once on %s", async (event) => {
+    const { client, input, patches } = await mountTitle();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    expect(input.value).toBe("Shared page");
+    expect(input.maxLength).toBe(200);
+    input.focus();
+    fireEvent.input(input, { target: { value: "  Renamed page  " } });
+
+    if (event === "Enter") fireEvent.keyDown(input, { key: "Enter" });
+    input.blur();
+
+    await waitFor(() => expect(input.value).toBe("Renamed page"));
+    expect(patches()).toEqual([
+      [
+        "/api/pages/p1",
+        expect.objectContaining({ body: JSON.stringify({ title: "Renamed page" }) }),
+      ],
+    ]);
+    expect(client.getQueryData(["page", "p1"])).toMatchObject({ title: "Renamed page" });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["pages", "n1"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["pinned", "n1"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["connections"] });
+  });
+
+  it("does not save an untouched title that contains a line break when the field blurs", async () => {
+    const { client, input, patches } = await mountTitle(204, "First\nSecond");
+    expect(input.value).toBe("FirstSecond");
+
+    input.focus();
+    input.blur();
+
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    expect(patches()).toHaveLength(0);
+    expect(client.getQueryData(["page", "p1"])).toMatchObject({ title: "First\nSecond" });
+  });
+
+  it("cancels the page query before saving and refreshes the page and search caches afterwards", async () => {
+    const { client, fetch, input } = await mountTitle();
+    const cancel = vi.spyOn(client, "cancelQueries");
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    input.focus();
+    fireEvent.input(input, { target: { value: "Renamed page" } });
+
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() =>
+      expect(client.getQueryData(["page", "p1"])).toMatchObject({
+        title: "Renamed page",
+      }),
+    );
+    expect(cancel).toHaveBeenCalledWith({ queryKey: ["page", "p1"] });
+    const patchIndex = fetch.mock.calls.findIndex(([, init]) => init?.method === "PATCH");
+    const patchOrder = fetch.mock.invocationCallOrder[patchIndex];
+    if (patchOrder === undefined) throw new Error("Expected a title PATCH request");
+    expect(cancel.mock.invocationCallOrder[0]).toBeLessThan(patchOrder);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["page", "p1"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["search"] });
+    expect(fetch.mock.calls.slice(patchIndex + 1)).toContainEqual(["/api/pages/p1", undefined]);
+  });
+
+  it("restores the previous title on Escape without saving on blur", async () => {
+    const { input, patches } = await mountTitle();
+    input.focus();
+    fireEvent.input(input, { target: { value: "Discard this title" } });
+
+    fireEvent.keyDown(input, { key: "Escape" });
+    input.blur();
+
+    await waitFor(() => expect(input.value).toBe("Shared page"));
+    expect(patches()).toHaveLength(0);
+  });
+
+  it.each(["   ", "  Shared page  "])("restores %j without saving", async (value) => {
+    const { input, patches } = await mountTitle();
+    input.focus();
+    fireEvent.input(input, { target: { value } });
+
+    input.blur();
+
+    await waitFor(() => expect(input.value).toBe("Shared page"));
+    expect(patches()).toHaveLength(0);
+  });
+
+  it("restores the previous title and shows an alert when saving fails", async () => {
+    const { container, input, patches } = await mountTitle(500);
+    input.focus();
+    fireEvent.input(input, { target: { value: "Rejected title" } });
+
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    const alert = await within(container).findByRole("alert");
+    expect(alert.textContent).toBe("タイトルを変更できませんでした。");
+    expect(input.value).toBe("Shared page");
+    expect(patches()).toHaveLength(1);
+  });
+
+  it("shows a plain heading to a viewer", async () => {
+    const { container, render } = mount();
+    render(<EditorPage id="p1" defaultNoteId="n1" />);
+
+    await within(container).findByRole("heading", { name: "Shared page", level: 1 });
+    expect(queryByRole(container, "textbox", { name: "ページのタイトル" })).toBeNull();
+  });
+
+  it("follows server titles outside editing and discards a draft when switching pages", async () => {
+    const { client, container, input, patches, render } = await mountTitle();
+    client.setQueryData(["page", "p1"], { ...page, role: "editor", title: "Server title" });
+    await waitFor(() => expect(input.value).toBe("Server title"));
+    input.focus();
+    fireEvent.input(input, { target: { value: "Local draft" } });
+
+    render(<EditorPage id="p2" defaultNoteId="n1" />);
+
+    await waitFor(() => {
+      const next = getByRole(container, "textbox", {
+        name: "ページのタイトル",
+      }) as HTMLInputElement;
+      expect(next.value).toBe("Shared page");
+    });
+    expect(patches()).toHaveLength(0);
   });
 });
 

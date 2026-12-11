@@ -39,6 +39,22 @@
   overflow-wrap: anywhere;
 }
 
+.editor-title {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  opacity: 1;
+}
+
+.editor-title:focus {
+  outline: none;
+  box-shadow: 0 1px var(--rule);
+}
+
 .editor-actions {
   display: flex;
   flex-wrap: wrap;
