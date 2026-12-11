@@ -265,8 +265,8 @@ try {
     await other.keyboard.press("End");
     await page.waitForSelector(".prose .collaboration-carets__caret", { timeout: 5_000 });
     await page.setViewportSize({ width: 1440, height: 900 });
-    // Wait for the labelled desktop button to replace the compact icon button after resizing.
-    await page.locator("[data-testid=new-page]").waitFor();
+    const create = page.getByRole("button", { name: "新しいページ", exact: true });
+    assert.equal(await create.textContent(), "");
     const centers = await page.evaluate(
       (selector) =>
         Array.from(document.querySelectorAll(selector), (control) => {

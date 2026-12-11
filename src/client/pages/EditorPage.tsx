@@ -484,8 +484,9 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
                 status={shownStatus}
                 testId="sync-status"
                 label={`${STATUS_LABEL[shownStatus]}${readOnly ? " ・ 閲覧のみ" : ""}`}
+                quiet={!readOnly}
               />
-              {peers.length > 0 && <AvatarStack people={peers} />}
+              {peers.length > 1 && <AvatarStack people={peers} />}
               {!readOnly && !pending && (
                 <IconButton
                   icon="pin"
