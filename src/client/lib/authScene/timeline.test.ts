@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildLattice } from "./lattice";
 import {
   cameraFor,
-  cycleFrame,
+  growthFrame,
   growthFront,
   levelEase,
   nodeRadius,
@@ -12,15 +12,11 @@ import {
 } from "./timeline";
 
 describe("scene timeline", () => {
-  it("grows for seven seconds, holds until ten, and eases out by twelve", () => {
-    expect(cycleFrame(-1)).toEqual({ p: 0, e: 0, fade: 1 });
-    expect(cycleFrame(1.75)).toEqual({ p: 0.25, e: 0.15625, fade: 1 });
-    expect(cycleFrame(7)).toEqual({ p: 1, e: 1, fade: 1 });
-    expect(cycleFrame(10).fade).toBe(1);
-    expect(cycleFrame(10.5).fade).toBeCloseTo(0.84375);
-    expect(cycleFrame(11.5).fade).toBeCloseTo(0.15625);
-    expect(cycleFrame(12).fade).toBe(0);
-    expect(cycleFrame(13).fade).toBe(0);
+  it("grows for seven seconds and then stays fully grown without fading", () => {
+    expect(growthFrame(-1)).toEqual({ p: 0, e: 0 });
+    expect(growthFrame(1.75)).toEqual({ p: 0.25, e: 0.15625 });
+    expect(growthFrame(7)).toEqual({ p: 1, e: 1 });
+    for (const time of [10, 12, 60, 3600]) expect(growthFrame(time)).toEqual({ p: 1, e: 1 });
   });
 
   it("moves focus to the panel center while revealing more of the lattice", () => {

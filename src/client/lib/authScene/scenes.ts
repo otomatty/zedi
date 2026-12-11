@@ -1,5 +1,5 @@
 import { hash2 } from "./lattice";
-import { clamp, GROW_TIME, smooth } from "./timeline";
+import { clamp, smooth } from "./timeline";
 
 const SCENE_IDS = ["sunrise", "tree", "galaxy"] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
@@ -14,11 +14,9 @@ export interface Scene {
   sample(u: number, v: number, time: number, out: Float32Array): void;
 }
 
-export function nextScene(previous?: SceneChoice, random: () => number = Math.random): SceneChoice {
-  const choices = SCENE_IDS.filter((id) => id !== previous?.id);
-  const id = choices[Math.floor(random() * choices.length)] as SceneId;
-  const seed = (random() * 2 ** 31) | 0;
-  return { id, seed: seed === previous?.seed ? (seed + 1) & 0x7fffffff : seed };
+export function chooseScene(random: () => number = Math.random): SceneChoice {
+  const id = SCENE_IDS[Math.floor(random() * SCENE_IDS.length)] as SceneId;
+  return { id, seed: (random() * 2 ** 31) | 0 };
 }
 
 function mulberry(seed: number): () => number {
@@ -80,7 +78,7 @@ function sunrise(seed: number, aspect: number): Scene {
   return {
     origin: { u: sunX, v: 0.44 },
     sample(u, v, time, out) {
-      const sunY = 0.47 - 0.1 * smooth(0, GROW_TIME, time);
+      const sunY = 0.47 - 0.23 * (1 - Math.exp(-time / 25));
       const k = clamp(Math.round(u * (resolution - 1)), 0, resolution - 1);
       for (let i = 3; i >= 0; i--) {
         const layer = layers[i] as (typeof layers)[number];
@@ -99,7 +97,7 @@ function sunrise(seed: number, aspect: number): Scene {
       }
       const glow = Math.exp(-(distance - 0.085) / 0.07);
       const cloud =
-        smooth(0.52, 0.75, fbm(u * 3 + time * 0.03, v * 16 + 7, 3)) * (1 - smooth(0.3, 0.5, v));
+        smooth(0.52, 0.75, fbm(u * 3 + time * 0.06, v * 16 + 7, 3)) * (1 - smooth(0.3, 0.5, v));
       out[0] = clamp(0.05 + 0.07 * v + 0.2 * glow + 0.16 * cloud);
       out[1] = glow * 0.9;
     },
@@ -237,7 +235,7 @@ function tree(seed: number, aspect: number): Scene {
         column.leaf.set(v, leaf);
       }
       const sway = 0.5 + 0.5 * Math.sin(time * 1.3 + u * 14 + v * 9);
-      const leaves = leaf * (0.62 + 0.3 * sway);
+      const leaves = leaf * (0.45 + 0.5 * sway);
       const sky = clamp(0.04 + 0.05 * (1 - v));
       out[0] = Math.max(sky, wood * 0.95, leaves);
       out[1] = wood > 0.3 ? 0 : smooth(0.62, 0.8, leaf * sway);

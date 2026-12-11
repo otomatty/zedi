@@ -1,11 +1,31 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createScene, nextScene, type Scene, type SceneId } from "./scenes";
+import { chooseScene, createScene, type Scene, type SceneId } from "./scenes";
 
 function sample(scene: Scene, u: number, v: number, time: number) {
   const out = new Float32Array(2);
   scene.sample(u, v, time, out);
   return [out[0] as number, out[1] as number] as const;
+}
+
+// 幹から離れていて葉だけが重なる点を探す。木の形は seed で決まるので、探索で見つける。
+function leafPoint(tree: Scene): readonly [number, number] {
+  let best: readonly [number, number] | undefined;
+  let bestRange = 0;
+  for (let row = 0; row < 60; row++) {
+    for (let col = 0; col < 60; col++) {
+      const u = (col + 0.5) / 60;
+      const v = (row + 0.5) / 60;
+      const tones = [0, 1.2, 2.4, 3.6, 4.8].map((time) => sample(tree, u, v, time)[0]);
+      const range = Math.max(...tones) - Math.min(...tones);
+      if (range > bestRange) {
+        bestRange = range;
+        best = [u, v];
+      }
+    }
+  }
+  if (!best) throw new Error("no leaf point found");
+  return best;
 }
 
 describe("auth scenes", () => {
@@ -14,7 +34,7 @@ describe("auth scenes", () => {
     (id) => {
       function samples(seed: number) {
         const scene = createScene(id, seed, 1.075);
-        return [0, 4, 7, 11].flatMap((time) =>
+        return [0, 4, 7, 11, 40].flatMap((time) =>
           Array.from({ length: 21 }, (_, row) =>
             Array.from({ length: 21 }, (_, col) => sample(scene, col / 20, row / 20, time)).flat(),
           ).flat(),
@@ -28,7 +48,7 @@ describe("auth scenes", () => {
     },
   );
 
-  it("raises the sun until the full view and layers darker mountains in front", () => {
+  it("keeps raising the sun after growth ends, easing toward 0.24, and layers darker mountains in front", () => {
     const scene = createScene("sunrise", 12, 1.075);
     const u = scene.origin.u;
     const sunTop = (time: number) =>
@@ -36,8 +56,13 @@ describe("auth scenes", () => {
         (v) => sample(scene, u, v, time)[1] === 1,
       ) / 1000;
     expect(sunTop(0)).toBeGreaterThan(0.3);
-    expect(sunTop(0) - sunTop(7)).toBeCloseTo(0.1, 2);
-    expect(sunTop(7)).toBe(sunTop(10));
+    const tops = [0, 7, 20, 60].map(sunTop);
+    for (const [index, top] of tops.slice(1).entries())
+      expect(top).toBeLessThan(tops[index] as number);
+    for (const time of [7, 20, 60])
+      expect(sunTop(0) - sunTop(time)).toBeCloseTo(0.23 * (1 - Math.exp(-time / 25)), 2);
+    expect(sunTop(600)).toBeLessThan(sunTop(60) + 1e-9);
+    expect(sunTop(600)).toBeGreaterThan(0.15);
     for (const [v, time] of [
       [0.47, 0],
       [0.37, 7],
@@ -81,6 +106,15 @@ describe("auth scenes", () => {
       expect(sample(tree, u, v, 2.4)).toEqual(still);
       expect(sample(tree, u, v, 5)).toEqual(still);
     }
+  });
+
+  it("sways the leaves between 0.45 and 0.95 of their full density", () => {
+    const tree = createScene("tree", 7, 1.075);
+    const [u, v] = leafPoint(tree);
+    const tones = Array.from({ length: 400 }, (_, k) => sample(tree, u, v, k * 0.02)[0]);
+    const max = Math.max(...tones);
+    const min = Math.min(...tones);
+    expect(max / min).toBeCloseTo(0.95 / 0.45, 1);
   });
 
   it("samples the same seeded tree regardless of nearby samples taken earlier", () => {
@@ -129,18 +163,22 @@ describe("auth scenes", () => {
     ).toBeGreaterThan(0.2);
   });
 
-  it("selects all three scenes initially and excludes the last one on each restart", () => {
-    const ids = [0, 0.5, 0.99].map((value) => nextScene(undefined, () => value).id);
-    expect(new Set(ids)).toEqual(new Set(["sunrise", "tree", "galaxy"]));
-    for (const id of ids) {
-      const low = nextScene({ id, seed: 1 }, () => 0);
-      const high = nextScene({ id, seed: 0 }, () => 0.99);
-      expect(new Set([low.id, high.id])).toEqual(new Set(ids.filter((other) => other !== id)));
-      expect(low.seed).toBe(0);
-      expect(high.seed).toBeGreaterThan(0);
-      expect(Number.isInteger(high.seed)).toBe(true);
-      expect(nextScene({ id, seed: 0 }, () => 0).seed).not.toBe(0);
+  it("chooses any of the three scenes uniformly, with a non-negative integer seed", () => {
+    const ids = [0, 0.33, 0.34, 0.66, 0.67, 0.99].map((value) => chooseScene(() => value).id);
+    expect(ids).toEqual(["sunrise", "sunrise", "tree", "tree", "galaxy", "galaxy"]);
+    expect(chooseScene(() => 0).seed).toBe(0);
+    for (const value of [0.1, 0.5, 0.999999]) {
+      const { seed } = chooseScene(() => value);
+      expect(Number.isInteger(seed)).toBe(true);
+      expect(seed).toBeGreaterThanOrEqual(0);
     }
+    expect(chooseScene(() => 0.5).seed).toBe(2 ** 30);
+    const draws = [0.7, 0.25];
+    expect(chooseScene(() => draws.shift() as number)).toEqual({
+      id: "galaxy",
+      seed: Math.floor(0.25 * 2 ** 31),
+    });
+    expect(["sunrise", "tree", "galaxy"]).toContain(chooseScene().id);
   });
 });
 
