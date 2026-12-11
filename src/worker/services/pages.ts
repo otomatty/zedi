@@ -215,34 +215,45 @@ export async function getConnections(
   noteId: string,
   cost: D1Cost,
 ): Promise<ConnectionsResponse> {
+  const resolvedPageId = `COALESCE(
+    (SELECT id FROM pages WHERE note_id = l.note_id AND id = l.target_id),
+    (SELECT id FROM pages WHERE note_id = l.note_id AND title_key = l.target_key ORDER BY seq LIMIT 1)
+  )`;
+  const outgoingLinks = `SELECT l.rowid, l.target_key AS key, l.target_title AS title,
+                               ${resolvedPageId} AS pageId
+                        FROM page_links l WHERE l.source_page_id = ?1 AND l.note_id = ?2`;
+  // ID とタイトルの候補をそれぞれの複合索引から取得する。
+  const candidateLinks = `
+    SELECT targets.key AS bridgeKey, targets.pageId, l.*
+    FROM targets JOIN page_links l ON l.note_id = ?2 AND l.target_id = targets.pageId
+    UNION ALL
+    SELECT targets.key, targets.pageId, l.*
+    FROM targets JOIN page_links l ON l.note_id = ?2 AND l.target_key = targets.titleKey
+  `;
   const [backlinks, targets, missing] = await Promise.all([
     db
       .prepare(
-        `SELECT ${pageCardColumns}
-         FROM pages current JOIN page_links l ON l.note_id = current.note_id AND l.target_key = current.title_key
-         JOIN pages p ON p.id = l.source_page_id AND p.note_id = current.note_id
-         WHERE current.id = ? AND p.id <> current.id
+        `WITH targets AS (
+           SELECT title_key AS key, id AS pageId, title_key AS titleKey
+           FROM pages WHERE id = ?1 AND note_id = ?2
+         ), candidates AS (${candidateLinks})
+         SELECT DISTINCT ${pageCardColumns}
+         FROM candidates l JOIN pages p ON p.id = l.source_page_id AND p.note_id = l.note_id
+         WHERE p.id <> ?1 AND ${resolvedPageId} = l.pageId
          ORDER BY p.updated_at DESC, p.id DESC LIMIT 50`,
       )
-      .bind(pageId)
+      .bind(pageId, noteId)
       .all<PageCardRow>(),
     db
-      .prepare(
-        `SELECT outgoing.target_key AS key, outgoing.target_title AS title,
-                (SELECT id FROM pages WHERE note_id = ?2 AND title_key = outgoing.target_key
-                 ORDER BY seq LIMIT 1) AS pageId
-         FROM page_links outgoing WHERE outgoing.source_page_id = ?1 AND outgoing.note_id = ?2
-         ORDER BY outgoing.rowid LIMIT 20`,
-      )
+      .prepare(`SELECT key, title, pageId FROM (${outgoingLinks}) ORDER BY rowid LIMIT 20`)
       .bind(pageId, noteId)
       .all<{ key: string; title: string; pageId: string | null }>(),
     db
       .prepare(
-        `SELECT outgoing.target_title AS title,
-                (SELECT COUNT(*) FROM page_links incoming
-                 WHERE incoming.note_id = ?2 AND incoming.target_key = outgoing.target_key) AS usedBy
-         FROM page_links outgoing WHERE outgoing.source_page_id = ?1 AND outgoing.note_id = ?2
-           AND NOT EXISTS (SELECT 1 FROM pages WHERE note_id = ?2 AND title_key = outgoing.target_key)
+        `SELECT outgoing.title,
+                (SELECT COUNT(*) FROM page_links l WHERE l.note_id = ?2 AND l.target_key = outgoing.key
+                   AND ${resolvedPageId} IS NULL) AS usedBy
+         FROM (${outgoingLinks}) outgoing WHERE outgoing.pageId IS NULL
          ORDER BY outgoing.rowid`,
       )
       .bind(pageId, noteId)
@@ -252,20 +263,27 @@ export async function getConnections(
 
   const groups: ConnectionsResponse["groups"] = [];
   if (targets.results.length > 0) {
-    const keys = targets.results.map(({ key }) => key);
     const candidates = await db
       .prepare(
-        `WITH ranked AS (
-           SELECT ${pageCardColumns}, l.target_key AS key,
-                  ROW_NUMBER() OVER (PARTITION BY l.target_key ORDER BY p.updated_at DESC, p.id DESC) AS rank
-           FROM page_links l JOIN pages p ON p.id = l.source_page_id AND p.note_id = l.note_id
-           WHERE l.note_id = ? AND l.target_key IN (${keys.map(() => "?").join(", ")})
-             AND p.id <> ? AND p.title_key <> l.target_key
+        `WITH targets AS (
+           SELECT value ->> 'key' AS key, value ->> 'pageId' AS pageId,
+                  COALESCE(bridge.title_key, value ->> 'key') AS titleKey
+           FROM json_each(?3)
+           LEFT JOIN pages bridge ON bridge.id = value ->> 'pageId' AND bridge.note_id = ?2
+         ), candidates AS (
+           ${candidateLinks}
+         ), matches AS (
+           SELECT DISTINCT ${pageCardColumns}, l.bridgeKey AS key
+           FROM candidates l JOIN pages p ON p.id = l.source_page_id AND p.note_id = l.note_id
+           WHERE p.id <> ?1 AND p.id IS NOT l.pageId AND ${resolvedPageId} IS l.pageId
+         ), ranked AS (
+           SELECT *, ROW_NUMBER() OVER (PARTITION BY key ORDER BY updatedAt DESC, id DESC) AS rank
+           FROM matches
          )
          SELECT id, title, preview, updatedAt, pinned, thumbnailUrl, key
          FROM ranked WHERE rank <= 12 ORDER BY key, rank`,
       )
-      .bind(noteId, ...keys, pageId)
+      .bind(pageId, noteId, JSON.stringify(targets.results))
       .all<PageCardRow & { key: string }>();
     addCost(cost, candidates.meta);
     const pagesByKey = new Map<string, PageCard[]>();

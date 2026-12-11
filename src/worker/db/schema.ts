@@ -177,10 +177,12 @@ export const pageLinks = sqliteTable(
       .references(() => notes.id, { onDelete: "cascade" }),
     targetKey: text("target_key").notNull(),
     targetTitle: text("target_title").notNull(),
+    targetId: text("target_id"),
   },
   (t) => [
     primaryKey({ columns: [t.sourcePageId, t.targetKey] }),
     index("page_links_note_target").on(t.noteId, t.targetKey),
+    index("page_links_note_target_id").on(t.noteId, t.targetId),
   ],
 );
 
