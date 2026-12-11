@@ -1,5 +1,7 @@
+import { STAGING_GATE_MAX_AGE_DAYS } from "../../shared/stagingGate";
+
 /** 秒。 */
-export const TOKEN_MAX_AGE = 30 * 24 * 60 * 60;
+export const TOKEN_MAX_AGE = STAGING_GATE_MAX_AGE_DAYS * 24 * 60 * 60;
 
 const encoder = new TextEncoder();
 const messagePrefix = "zedi-staging-gate:v1:";

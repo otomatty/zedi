@@ -27,7 +27,7 @@ Fetch live docs via the `cloudflare-docs` MCP rather than trusting baked-in know
   独自ドメインの設定は今後行う。`workers_dev` と `preview_urls` は両環境で `false`。
 - **D1 は両環境とも作成済み。** 本番は `zedi-app`、staging は `zedi-app-staging`。
   ID は [`wrangler.jsonc`](../../../wrangler.jsonc) にあり、最上位のローカル用 `database_id` だけがプレースホルダー。
-- **ドメインの予定** は本番が `zedi-note.app`、staging が `staging.zedi-note.app`。staging は Worker 内の門番（staging gate）で守る。実装は [`src/worker/stagingGate/`](../../../src/worker/stagingGate/) にある。
+- **ドメインの予定** は本番が `zedi-note.app`、staging が `staging.zedi-note.app`。staging は Worker 内の門番（staging gate）で守る。合言葉なしで見られるのはアプリの画面（静的アセット）だけで、API・リアルタイム・テスト用 IdP は合言葉が要る。人はサインイン画面で入れ、機械は `x-staging-gate` ヘッダーで送る。実装は [`src/worker/stagingGate/`](../../../src/worker/stagingGate/) にある。
   Preview（`<名前>.preview.zedi-note.app`）、管理用の Worker、探索的テストは #1157 の残作業。
 - **本番データはない。** カットオーバーはドメインをこの Worker に向けるだけで、データ移行や
   デュアルライトはしない。

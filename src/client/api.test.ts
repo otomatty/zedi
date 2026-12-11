@@ -45,6 +45,24 @@ describe("fetchMe", () => {
     expect(await fetchMe()).toBeNull();
   });
 
+  it("says when the staging gate has not been passed", async () => {
+    respond(401, { error: "staging_gate" });
+    expect(await fetchMe()).toBe("stagingGate");
+  });
+
+  it("treats a 401 with any other body as no session", async () => {
+    respond(401, { error: "other" });
+    expect(await fetchMe()).toBeNull();
+  });
+
+  it("treats a 401 with a non-JSON body as no session", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("<html>", { status: 401 })),
+    );
+    expect(await fetchMe()).toBeNull();
+  });
+
   it("says when the session still needs the second factor", async () => {
     respond(403, { error: "second_factor_required" });
     expect(await fetchMe()).toBe("secondFactor");

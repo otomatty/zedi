@@ -1,50 +1,43 @@
+import { STAGING_GATE_ERROR, STAGING_GATE_PATH } from "../../shared/stagingGate";
 import type { Env } from "../env";
 import { isWorkerRoute } from "../workerRoutes";
 import { readGateConfig } from "./config";
-import { GATE_PATH, renderGatePage } from "./page";
 import { issueToken, matchesPassphrase, TOKEN_MAX_AGE, verifyToken } from "./token";
 
 const COOKIE_NAME = "__Host-zedi-staging-gate";
 const gateHeaders = { "cache-control": "no-store", "x-robots-tag": "noindex" };
 
-function gatePage(next: string, incorrect = false): Response {
-  return new Response(renderGatePage(next, incorrect), {
-    status: 401,
-    headers: { ...gateHeaders, "content-type": "text/html; charset=utf-8" },
-  });
+function denied(): Response {
+  return Response.json({ error: STAGING_GATE_ERROR }, { status: 401, headers: gateHeaders });
 }
 
-function safeNext(value: string | File | null, base: URL): string {
-  if (typeof value !== "string" || !/^\/(?![/\\])/.test(value)) return "/";
-  // URL normalization can change the host or introduce a leading double slash.
-  // URL を正規化すると、ホストが変わったり先頭が二重スラッシュになったりすることがある。
-  const target = new URL(value, base);
-  if (
-    target.origin !== base.origin ||
-    target.pathname.startsWith("//") ||
-    target.pathname === GATE_PATH
-  ) {
-    return "/";
-  }
-  return value;
-}
-
-async function submit(request: Request, url: URL, secret: string, now: number): Promise<Response> {
+async function submit(request: Request, secret: string, now: number): Promise<Response> {
   const form = await request.formData().catch(() => null);
-  const next = safeNext(form?.get("next") ?? null, url);
   const passphrase = form?.get("passphrase");
   if (typeof passphrase !== "string" || !(await matchesPassphrase(passphrase, secret))) {
-    return gatePage(next, true);
+    return denied();
   }
 
   const token = await issueToken(secret, now);
   return new Response(null, {
-    status: 303,
+    status: 204,
     headers: {
       ...gateHeaders,
-      location: new URL(next, url).href.slice(url.origin.length),
       "set-cookie": `${COOKIE_NAME}=${token}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${TOKEN_MAX_AGE}`,
     },
+  });
+}
+
+// ASSETS の応答のヘッダーは変更できないことがあるので、作り直して付ける。
+async function serveAsset(assets: Pick<Fetcher, "fetch">, request: Request): Promise<Response> {
+  const response = await assets.fetch(request);
+  const headers = new Headers(response.headers);
+  headers.set("x-robots-tag", "noindex");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+    webSocket: response.webSocket,
   });
 }
 
@@ -80,18 +73,13 @@ export async function withStagingGate(
 
   const url = new URL(request.url);
   const time = now ?? Date.now() / 1000;
-  if (request.method === "POST" && url.pathname === GATE_PATH) {
-    return submit(request, url, config.secret, time);
+  if (request.method === "POST" && url.pathname === STAGING_GATE_PATH) {
+    return submit(request, config.secret, time);
   }
-  if (await hasPass(request, config.secret, time)) {
-    if (isWorkerRoute(url.pathname) || !env.ASSETS) return next();
-    return env.ASSETS.fetch(request);
+  const passed = await hasPass(request, config.secret, time);
+  if (isWorkerRoute(url.pathname)) {
+    // `/` は Worker が /notes へ飛ばすだけなので、通行証がなくても通す。
+    return passed || url.pathname === "/" ? next() : denied();
   }
-  if (
-    request.method === "GET" &&
-    request.headers.get("accept")?.toLowerCase().includes("text/html")
-  ) {
-    return gatePage(safeNext(url.pathname + url.search, url));
-  }
-  return Response.json({ error: "staging_gate" }, { status: 401, headers: gateHeaders });
+  return env.ASSETS ? serveAsset(env.ASSETS, request) : next();
 }

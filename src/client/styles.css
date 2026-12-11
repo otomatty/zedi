@@ -1677,3 +1677,23 @@ button.z-app-menu-tile {
     padding-inline: 12px;
   }
 }
+.staging-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 700;
+}
+.staging-form {
+  display: grid;
+  gap: 12px;
+}
+.auth-content .staging-note {
+  color: var(--ink-3);
+  font-size: 12px;
+}
