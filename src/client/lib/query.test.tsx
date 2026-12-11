@@ -1,15 +1,17 @@
 // @vitest-environment happy-dom
-import { QueryClient } from "@tanstack/query-core";
-import { findByText, fireEvent } from "@testing-library/dom";
+import { focusManager, QueryClient } from "@tanstack/query-core";
+import { findByText, fireEvent, waitFor } from "@testing-library/dom";
 import type { Child } from "hono/jsx";
 import { render, useState } from "hono/jsx/dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { QueryClientContext, useQuery } from "./query";
 
-function mount(node: Child) {
+function mount(
+  node: Child,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const container = document.createElement("div");
   document.body.append(container);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientContext.Provider value={client}>{node}</QueryClientContext.Provider>,
     container,
@@ -57,5 +59,42 @@ describe("useQuery (hono/jsx/dom adapter over @tanstack/query-core)", () => {
     await findByText(container, "item-1");
     fireEvent.click(await findByText(container, "next"));
     expect(await findByText(container, "item-2")).toBeTruthy();
+  });
+
+  it("does not refetch on focus when refetchOnWindowFocus is false", async () => {
+    const client = new QueryClient();
+    const fetchOnFocus = vi.fn(async () => "refreshable");
+    const keepOnFocus = vi.fn(async () => "kept");
+    const Probe = () => {
+      const refreshable = useQuery({ queryKey: ["refreshable"], queryFn: fetchOnFocus });
+      const kept = useQuery({
+        queryKey: ["kept"],
+        queryFn: keepOnFocus,
+        refetchOnWindowFocus: false,
+      });
+      return (
+        <>
+          <p>{refreshable.data}</p>
+          <p>{kept.data}</p>
+        </>
+      );
+    };
+    client.mount();
+    const container = mount(<Probe />, client);
+    try {
+      await findByText(container, "refreshable");
+      await findByText(container, "kept");
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+
+      await waitFor(() => expect(fetchOnFocus).toHaveBeenCalledTimes(2));
+      expect(keepOnFocus).toHaveBeenCalledTimes(1);
+    } finally {
+      client.unmount();
+      focusManager.setFocused(undefined);
+      render(null, container);
+      client.clear();
+      container.remove();
+    }
   });
 });

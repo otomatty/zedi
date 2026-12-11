@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { focusManager, QueryClient } from "@tanstack/query-core";
 import {
   findByLabelText,
   findByRole,
@@ -232,6 +233,37 @@ async function openApp(path = "/notes") {
   render(<Fresh />, root);
   return { root, freshRouter };
 }
+
+it("keeps the recovery banner visible without fetching the count again on focus", async () => {
+  const status = vi
+    .fn(async () => new Promise<Response>(() => {}))
+    .mockResolvedValueOnce(Response.json(recoveryStatus(2)));
+  const requests = stubApi([ownNote("n1", "日記", true)], status);
+  const getQueryCache = vi.spyOn(QueryClient.prototype, "getQueryCache");
+  const { root } = await openApp();
+  let client: QueryClient | undefined;
+  try {
+    const banner = await findByTestId(root, recoveryBannerId);
+    await findByRole(root, "heading", { name: "日記" });
+    // QueryClient のフォーカス購読を有効にし、通常のノート取得でイベントの到達を確認する。
+    client = getQueryCache.mock.contexts[0] as QueryClient;
+    client.mount();
+    const noteReads = () => requests.mock.calls.filter(([url]) => url === "/api/notes").length;
+    const before = noteReads();
+
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+
+    await waitFor(() => expect(noteReads()).toBeGreaterThan(before));
+    expect(status).toHaveBeenCalledTimes(1);
+    expect(queryByTestId(root, recoveryBannerId)).toBe(banner);
+  } finally {
+    client?.unmount();
+    focusManager.setFocused(undefined);
+    getQueryCache.mockRestore();
+    render(null, root);
+  }
+});
 
 it.each([
   [0, "復旧用コードが残っていません。"],

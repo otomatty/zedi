@@ -13,12 +13,12 @@ import {
 } from "./api";
 import { lazyPage } from "./lib/lazy";
 import { searchLoadedPages } from "./lib/localSearch";
-import { hasLowRecoveryCodes } from "./lib/lowRecoveryCodes";
 import { colorToken, noteColorToken, noteHome } from "./lib/notePresentation";
 import { QueryClientContext, useQuery } from "./lib/query";
 import { shouldInterceptClick } from "./lib/router";
 import { signOut as signOutFlow } from "./lib/signOut";
 import type { Me } from "./lib/session";
+import { useLowRecoveryCodes } from "./lib/useLowRecoveryCodes";
 import {
   clearOfflineData,
   pageOutbox,
@@ -32,7 +32,6 @@ import { NotesPage } from "./pages/NotesPage";
 import { ShareDialog } from "./pages/ShareDialog";
 import { SignInPage } from "./pages/SignInPage";
 import { router, useRoute } from "./routing";
-import { secondFactorApi } from "./secondFactorApi";
 import { session, useSession } from "./session";
 import { AppHeader, Breadcrumb } from "./ui/AppHeader";
 import { BrandMark } from "./ui/Icon";
@@ -135,6 +134,18 @@ function useLinkInterception() {
   }, []);
 }
 
+function RecoveryCodesBanner({ remaining }: { remaining: number | undefined }) {
+  if (remaining === undefined) return null;
+  return (
+    <p role="status" class="warn-band" data-testid="recovery-codes-low-banner">
+      {remaining === 0
+        ? "復旧用コードが残っていません。"
+        : `復旧用コードが残り ${remaining} 個です。`}{" "}
+      <a href="/settings/security">セキュリティの画面で作り直す</a>
+    </p>
+  );
+}
+
 function Shell({ me }: { me: Me }) {
   const route = useRoute();
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -147,27 +158,7 @@ function Shell({ me }: { me: Me }) {
   useLinkInterception();
   const { refused, sync } = usePendingPageSync();
 
-  // セキュリティ画面で残数が変わるので、画面を離れたときに取り直す。
-  const checkRecoveryCodes = online && route?.value !== "security";
-  const userId = me.user.id;
-  const recoveryStatus = useQuery({
-    queryKey: ["second-factor-status", userId],
-    enabled: checkRecoveryCodes,
-    queryFn: secondFactorApi.status,
-  });
-  useEffect(() => {
-    if (!checkRecoveryCodes) {
-      void queryClient.cancelQueries({ queryKey: ["second-factor-status", userId] });
-    }
-  }, [checkRecoveryCodes, userId]);
-  const remaining = recoveryStatus.data?.recoveryCodesRemaining;
-  const showRecoveryWarning =
-    checkRecoveryCodes &&
-    recoveryStatus.isEnabled &&
-    recoveryStatus.isSuccess &&
-    recoveryStatus.fetchStatus === "idle" &&
-    remaining !== undefined &&
-    hasLowRecoveryCodes(remaining);
+  const lowRecoveryCodes = useLowRecoveryCodes(me.user.id, online && route?.value !== "security");
 
   const pageId = route?.value === "editor" ? route.params.id : undefined;
   const pageQuery = useQuery({
@@ -360,7 +351,7 @@ function Shell({ me }: { me: Me }) {
           onSignOut: () => void signOut(),
         }}
       />
-      {(!online || signOutFailed || refused.length > 0 || showRecoveryWarning) && (
+      {(!online || signOutFailed || refused.length > 0 || lowRecoveryCodes !== undefined) && (
         <div class="shell-banners">
           {!online && (
             <p role="status" class="warn-band" data-testid="offline-banner">
@@ -377,14 +368,7 @@ function Shell({ me }: { me: Me }) {
               次のページはサーバーに作成できませんでした: {refused.join("、")}
             </p>
           )}
-          {showRecoveryWarning && (
-            <p role="status" class="warn-band" data-testid="recovery-codes-low-banner">
-              {remaining === 0
-                ? "復旧用コードが残っていません。"
-                : `復旧用コードが残り ${remaining} 個です。`}{" "}
-              <a href="/settings/security">セキュリティの画面で作り直す</a>
-            </p>
-          )}
+          <RecoveryCodesBanner remaining={lowRecoveryCodes} />
         </div>
       )}
       <main class="content">
