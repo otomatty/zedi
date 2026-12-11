@@ -8,12 +8,14 @@ export type SessionState =
   | { status: "signedOut" }
   // Google 済みで、2 段階目が未登録または未入力。
   | { status: "secondFactor" }
+  // staging の合言葉をまだ通っていない。サインインの成否とは無関係。
+  | { status: "stagingGate" }
   | { status: "signedIn"; me: Me }
   // `/api/me` に届かず、キャッシュもない(初回訪問前のオフライン)。
   | { status: "unavailable" };
 
 export function createSessionStore(
-  fetchMe: () => Promise<Me | null | "secondFactor">,
+  fetchMe: () => Promise<Me | null | "secondFactor" | "stagingGate">,
   { onSignInEnded }: { onSignInEnded?: () => void } = {},
 ): {
   get: () => SessionState;
@@ -45,7 +47,9 @@ export function createSessionStore(
         const me = await fetchMe();
         // 利用者自身のサインアウトは `signOut()` を通る。画面が切り替わる前に案内の印を付ける。
         if (me === null && wasSignedIn) endSignIn();
-        if (me === "secondFactor") set({ status: "secondFactor" });
+        // 門番の通行証が切れただけなので wasSignedIn は変えない(端末のデータを捨てない)。
+        if (me === "stagingGate") set({ status: "stagingGate" });
+        else if (me === "secondFactor") set({ status: "secondFactor" });
         else if (me) {
           wasSignedIn = true;
           set({ status: "signedIn", me });
@@ -59,7 +63,9 @@ export function createSessionStore(
       if (!wasSignedIn) return;
       try {
         const me = await fetchMe();
-        if (me === null) {
+        if (me === "stagingGate") {
+          set({ status: "stagingGate" });
+        } else if (me === null) {
           endSignIn();
           set({ status: "signedOut" });
         } else if (me !== "secondFactor" && state.status === "signedIn") {

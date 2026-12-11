@@ -2,11 +2,17 @@ import { useLayoutEffect, useRef } from "hono/jsx/dom";
 import type { JSX } from "hono/jsx/dom/jsx-runtime";
 import { buildLattice, choosePitch } from "../lib/authScene/lattice";
 import { createPainter, paint, step, type SceneColors } from "../lib/authScene/painter";
-import { createScene, nextScene, type SceneChoice } from "../lib/authScene/scenes";
-import { CYCLE_TIME } from "../lib/authScene/timeline";
+import { chooseScene, createScene, type SceneChoice } from "../lib/authScene/scenes";
 
 const STILL_TIME = 9.5;
 const MAX_FRAME_MS = 100;
+
+// 画面遷移で付け直されても同じシーンを流すため、ページ読み込みごとに 1 回だけ選ぶ。
+let pageScene: SceneChoice | undefined;
+function pageChoice(): SceneChoice {
+  pageScene ??= chooseScene();
+  return pageScene;
+}
 
 function readColors(canvas: HTMLCanvasElement): SceneColors {
   const style = getComputedStyle(canvas);
@@ -42,12 +48,13 @@ function runScene(
   canvas: HTMLCanvasElement,
   parent: HTMLElement,
   ctx: CanvasRenderingContext2D,
-  random: () => number,
+  choice: SceneChoice,
 ) {
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const theme = window.matchMedia("(prefers-color-scheme: dark)");
-  let colors: SceneColors;
-  let choice: SceneChoice | undefined;
+  // 未接続のあいだは空の配色になるので、大きさが取れて painter を作るときに読む。
+  let colors: SceneColors | undefined;
+  let built = false;
   let painter: ReturnType<typeof createPainter> | undefined;
   let timeMs = 0;
   let last: number | undefined;
@@ -68,25 +75,15 @@ function runScene(
   }
 
   function drawStill() {
-    if (painter) paint(ctx, painter, step(painter, STILL_TIME, 0, true), colors, dpr);
+    if (painter && colors) paint(ctx, painter, step(painter, STILL_TIME, 0, true), colors, dpr);
   }
 
   function tick(now: number) {
     request = undefined;
-    if (!painter || motion.matches) return;
+    if (!painter || !colors || motion.matches) return;
     const elapsed = last === undefined ? 0 : Math.min(MAX_FRAME_MS, now - last);
     last = now;
     timeMs += elapsed;
-    if (timeMs >= CYCLE_TIME * 1000) {
-      const lattice = painter.lattice;
-      choice = nextScene(choice, random);
-      painter = createPainter(
-        lattice,
-        createScene(choice.id, choice.seed, lattice.width / lattice.height),
-      );
-      colors = readColors(canvas);
-      timeMs = 0;
-    }
     paint(ctx, painter, step(painter, timeMs / 1000, elapsed / 1000), colors, dpr);
     request = requestAnimationFrame(tick);
   }
@@ -97,14 +94,12 @@ function runScene(
 
   function rebuild(width: number, height: number, pixelRatio: number, reveal: boolean) {
     dpr = pixelRatio;
+    colors ??= readColors(canvas);
     canvas.width = Math.ceil(width * dpr);
     canvas.height = Math.ceil(height * dpr);
-    if (!choice) {
-      choice = nextScene(undefined, random);
-      colors = readColors(canvas);
-    }
     const lattice = buildLattice(width, height, choosePitch(width, height));
     painter = createPainter(lattice, createScene(choice.id, choice.seed, width / height));
+    built = true;
     if (motion.matches) drawStill();
     else if (reveal) paint(ctx, painter, step(painter, timeMs / 1000, 0, true), colors, dpr);
     if (!motion.matches) start();
@@ -132,7 +127,7 @@ function runScene(
       return;
     }
     if (!painter) {
-      rebuild(width, height, pixelRatio, choice !== undefined);
+      rebuild(width, height, pixelRatio, built);
       return;
     }
     clearResizeTimer();
@@ -144,7 +139,7 @@ function runScene(
   }
 
   function updateTheme() {
-    colors = readColors(canvas);
+    if (colors) colors = readColors(canvas);
     if (motion.matches) drawStill();
   }
 
@@ -154,7 +149,7 @@ function runScene(
       drawStill();
     } else {
       timeMs = 0;
-      if (painter && choice) {
+      if (painter) {
         const { lattice } = painter;
         painter = createPainter(
           lattice,
@@ -183,14 +178,14 @@ function runScene(
   };
 }
 
-export function AuthNetwork({ random = Math.random }: { random?: () => number }): JSX.Element {
+export function AuthNetwork({ scene }: { scene?: SceneChoice }): JSX.Element {
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const element = canvas.current;
     const parent = element?.parentElement;
     const ctx = element?.getContext("2d");
-    if (element && parent && ctx) return runScene(element, parent, ctx, random);
-  }, [random]);
+    if (element && parent && ctx) return runScene(element, parent, ctx, scene ?? pageChoice());
+  }, [scene]);
   return (
     <div class="auth-network" aria-hidden="true">
       <canvas ref={canvas} />

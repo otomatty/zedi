@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { STAGING_GATE_ERROR } from "../../shared/stagingGate";
 import { networkFirst } from "./networkFirst";
 
 const CACHE = "zedi-api-test";
@@ -64,6 +65,38 @@ describe("networkFirst", () => {
 
     expect(response.status).toBe(401);
     expect(caches.delete).toHaveBeenCalledWith(CACHE);
+  });
+
+  it("keeps the cached data on a staging gate 401 and leaves the body readable", async () => {
+    // 門番の 401 はセッションの終了ではない。
+    const { caches } = fakeCaches();
+    const body = JSON.stringify({ error: STAGING_GATE_ERROR });
+    const fetch = vi.fn(async () => new Response(body, { status: 401 }));
+
+    const response = await networkFirst(request, { fetch, caches, cacheName: CACHE });
+
+    expect(response.status).toBe(401);
+    expect(caches.delete).not.toHaveBeenCalled();
+    expect(await response.text()).toBe(body);
+  });
+
+  it("drops the cached data on a 401 with another error body", async () => {
+    const { caches } = fakeCaches();
+    const fetch = vi.fn(async () => new Response('{"error":"unauthorized"}', { status: 401 }));
+
+    await networkFirst(request, { fetch, caches, cacheName: CACHE });
+
+    expect(caches.delete).toHaveBeenCalledWith(CACHE);
+  });
+
+  it("drops the cached data on a 401 whose body is not JSON", async () => {
+    const { caches } = fakeCaches();
+    const fetch = vi.fn(async () => new Response("<html>nope</html>", { status: 401 }));
+
+    const response = await networkFirst(request, { fetch, caches, cacheName: CACHE });
+
+    expect(caches.delete).toHaveBeenCalledWith(CACHE);
+    expect(await response.text()).toBe("<html>nope</html>");
   });
 
   it("drops the cached data when the session has not passed the second factor (403)", async () => {

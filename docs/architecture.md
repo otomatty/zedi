@@ -29,8 +29,8 @@ One Cloudflare Worker serves everything (`wrangler.jsonc`). The front end and th
   - The production environment (`env.production` in `wrangler.jsonc`) has no `TEST_IDP`; a unit test checks this.
 - The top level of `wrangler.jsonc` is for local runs (`zedi-app-local`). Deployed environments live under `env` and are only used with `--env`.
 - Staging is deployed automatically by [`deploy.yml`](../.github/workflows/deploy.yml) on every push to `main`. Production is manual only: run `deploy.yml` from `main` and select `production`.
-- Only people who know the passphrase can see staging.
-- A person enters the passphrase first. Machines send it in the `x-staging-gate` header.
+- Anyone can see the app screens (static assets) on staging, with `noindex`; the API, realtime, and the test IdP need the passphrase.
+- A person enters the passphrase on the app's sign-in screen. Machines send it in the `x-staging-gate` header.
 - If the passphrase is not registered, staging answers 503 to every request.
 - The implementation is in `src/worker/stagingGate/`.
 

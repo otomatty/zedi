@@ -3,7 +3,7 @@ import { flushSync, render, useState } from "hono/jsx/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  nextScene: vi.fn(),
+  chooseScene: vi.fn(),
   createScene: vi.fn(),
   createPainter: vi.fn(),
   paint: vi.fn(),
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../lib/authScene/scenes", () => ({
   createScene: mocks.createScene,
-  nextScene: mocks.nextScene,
+  chooseScene: mocks.chooseScene,
 }));
 vi.mock("../lib/authScene/painter", () => ({
   createPainter: mocks.createPainter,
@@ -20,15 +20,28 @@ vi.mock("../lib/authScene/painter", () => ({
   step: mocks.step,
 }));
 
-import { AuthNetwork } from "./AuthNetwork";
-
 const IDS = ["sunrise", "tree", "galaxy"] as const;
 let cleanup: (() => void) | undefined;
 
-function setup({ reduced = false, width = 120, height = 80, pixelRatio = 1.5 } = {}) {
+async function setup({
+  reduced = false,
+  width = 120,
+  height = 80,
+  pixelRatio = 1.5,
+  scene,
+}: {
+  reduced?: boolean;
+  width?: number;
+  height?: number;
+  pixelRatio?: number;
+  scene?: { id: "sunrise" | "tree" | "galaxy"; seed: number };
+} = {}) {
+  // シーンの選択結果はモジュール内に残るので、テストごとに読み込み直す。
+  vi.resetModules();
+  const { AuthNetwork } = await import("./AuthNetwork");
   let sceneCount = 0;
   let painterCount = 0;
-  mocks.nextScene.mockImplementation(() => {
+  mocks.chooseScene.mockImplementation(() => {
     const n = sceneCount++;
     return { id: IDS[n % 3], seed: 100 + n };
   });
@@ -111,7 +124,7 @@ function setup({ reduced = false, width = 120, height = 80, pixelRatio = 1.5 } =
   function Host() {
     const [visible, setVisible] = useState(true);
     unmount = () => flushSync(() => setVisible(false));
-    return visible ? <AuthNetwork random={() => 0.5} /> : null;
+    return visible ? <AuthNetwork scene={scene} /> : null;
   }
   render(<Host />, container);
   cleanup = () => {
@@ -167,8 +180,8 @@ afterEach(() => {
 });
 
 describe("AuthNetwork colors, theme and timing", () => {
-  it("watches the panel and asks for the reduced-motion and dark-theme preferences", () => {
-    const { queries, observe, container } = setup();
+  it("watches the panel and asks for the reduced-motion and dark-theme preferences", async () => {
+    const { queries, observe, container } = await setup();
     expect(queries).toContain("(prefers-reduced-motion: reduce)");
     expect(queries).toContain("(prefers-color-scheme: dark)");
     expect(observe).toHaveBeenCalledExactlyOnceWith(
@@ -176,8 +189,8 @@ describe("AuthNetwork colors, theme and timing", () => {
     );
   });
 
-  it("paints with the trimmed values of the five CSS variables", () => {
-    const { frame } = setup();
+  it("paints with the trimmed values of the five CSS variables", async () => {
+    const { frame } = await setup();
     expect(mocks.paint).not.toHaveBeenCalled();
     frame(0);
     expect(mocks.paint).toHaveBeenCalledTimes(1);
@@ -192,8 +205,23 @@ describe("AuthNetwork colors, theme and timing", () => {
     expect(dpr).toBe(1.5);
   });
 
-  it("re-reads colors on a theme change: from the next frame while playing, at once when still", () => {
-    const playing = setup();
+  it("reads the colors only once the panel has a size, not while it is empty", async () => {
+    const t = await setup({ width: 0, height: 0 });
+    expect(t.style).not.toHaveBeenCalled();
+    t.resize(120, 80);
+    expect(t.style).toHaveBeenCalled();
+    t.frame(0);
+    expect(mocks.paint.mock.calls[0]?.[3]).toEqual({
+      paper: "#paper",
+      ink: "#ink",
+      accent: "#accent",
+      link: "#link",
+      dot: "#dot",
+    });
+  });
+
+  it("re-reads colors on a theme change: from the next frame while playing, at once when still", async () => {
+    const playing = await setup();
     playing.frame(0);
     playing.setVars({
       "--paper": " #p2 ",
@@ -214,8 +242,8 @@ describe("AuthNetwork colors, theme and timing", () => {
     });
   });
 
-  it("repaints a still frame at 9.5 seconds immediately on a theme change", () => {
-    const still = setup({ reduced: true });
+  it("repaints a still frame at 9.5 seconds immediately on a theme change", async () => {
+    const still = await setup({ reduced: true });
     expect(mocks.step).toHaveBeenCalledExactlyOnceWith(expect.anything(), 9.5, 0, true);
     expect(mocks.paint).toHaveBeenCalledTimes(1);
     still.setVars({ "--paper": "#new" });
@@ -225,8 +253,8 @@ describe("AuthNetwork colors, theme and timing", () => {
     expect(still.request).not.toHaveBeenCalled();
   });
 
-  it("removes its change listeners on unmount", () => {
-    const { removeTheme, removeMotion, themeTarget, style, unmount } = setup();
+  it("removes its change listeners on unmount", async () => {
+    const { removeTheme, removeMotion, themeTarget, style, unmount } = await setup();
     unmount();
     expect(removeTheme).toHaveBeenCalledExactlyOnceWith("change", expect.any(Function));
     expect(removeMotion).toHaveBeenCalledExactlyOnceWith("change", expect.any(Function));
@@ -235,8 +263,8 @@ describe("AuthNetwork colors, theme and timing", () => {
     expect(style.mock.calls.length).toBe(reads);
   });
 
-  it("accumulates frame deltas (zero on the first frame, capped at 100 ms) into the scene time", () => {
-    const { frame } = setup();
+  it("accumulates frame deltas (zero on the first frame, capped at 100 ms) into the scene time", async () => {
+    const { frame } = await setup();
     frame(0);
     expect(mocks.step.mock.calls.at(-1)).toEqual([expect.anything(), 0, 0]);
     frame(50);
@@ -247,25 +275,48 @@ describe("AuthNetwork colors, theme and timing", () => {
     expect(dt).toBeCloseTo(0.1, 10);
   });
 
-  it("switches scenes at exactly 12,000 ms with the panel's aspect ratio, and not at 11,999 ms", () => {
-    const { frame } = setup({ width: 120, height: 80 });
+  it("keeps the same scene and painter and keeps advancing time past 12,000 ms and 60,000 ms", async () => {
+    const { frame } = await setup({ width: 120, height: 80 });
     frame(0);
     for (let i = 0; i < 119; i++) frame(100);
-    expect(mocks.nextScene).toHaveBeenCalledTimes(1);
-    frame(99);
-    expect(mocks.nextScene).toHaveBeenCalledTimes(1);
-    expect(mocks.step.mock.calls.at(-1)?.[1]).toBeCloseTo(11.999, 6);
-    frame(1);
-    expect(mocks.nextScene).toHaveBeenCalledTimes(2);
-    expect(mocks.nextScene.mock.calls[1]?.[0]).toEqual({ id: "sunrise", seed: 100 });
-    expect(mocks.createScene).toHaveBeenLastCalledWith("tree", 101, 1.5);
-    const [, time, dt] = mocks.step.mock.calls.at(-1) ?? [];
-    expect(time).toBe(0);
-    expect(dt).toBeCloseTo(0.001, 6);
+    frame(100);
+    expect(mocks.step.mock.calls.at(-1)?.[1]).toBeCloseTo(12, 6);
+    frame(100);
+    expect(mocks.step.mock.calls.at(-1)?.[1]).toBeCloseTo(12.1, 6);
+    for (let i = 0; i < 480; i++) frame(100);
+    const times = mocks.step.mock.calls.map((call) => call[1] as number);
+    expect(times.at(-1)).toBeGreaterThan(60);
+    expect(times.at(-1)).toBeCloseTo(60.1, 6);
+    for (const [index, time] of times.slice(1).entries())
+      expect(time).toBeGreaterThan(times[index] as number);
+    expect(mocks.chooseScene).toHaveBeenCalledTimes(1);
+    expect(mocks.createScene).toHaveBeenCalledTimes(1);
+    expect(mocks.createPainter).toHaveBeenCalledTimes(1);
+    expect(new Set(mocks.step.mock.calls.map((call) => call[0])).size).toBe(1);
   });
 
-  it("builds the first scene for the panel's aspect ratio and does not paint before the first frame", () => {
-    setup({ width: 120, height: 80 });
+  it("uses the same chosen scene when the component is mounted again within the page", async () => {
+    const { unmount } = await setup({ width: 120, height: 80 });
+    expect(mocks.createScene).toHaveBeenLastCalledWith("sunrise", 100, 1.5);
+    unmount();
+    const { AuthNetwork } = await import("./AuthNetwork");
+    const next = document.createElement("div");
+    document.body.append(next);
+    render(<AuthNetwork />, next);
+    next.remove();
+    expect(mocks.createScene).toHaveBeenCalledTimes(2);
+    expect(mocks.createScene).toHaveBeenLastCalledWith("sunrise", 100, 1.5);
+    expect(mocks.chooseScene).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses a scene passed in props without choosing one", async () => {
+    await setup({ scene: { id: "galaxy", seed: 5 } });
+    expect(mocks.createScene).toHaveBeenCalledExactlyOnceWith("galaxy", 5, 1.5);
+    expect(mocks.chooseScene).not.toHaveBeenCalled();
+  });
+
+  it("builds the first scene for the panel's aspect ratio and does not paint before the first frame", async () => {
+    await setup({ width: 120, height: 80 });
     expect(mocks.createScene).toHaveBeenCalledExactlyOnceWith("sunrise", 100, 1.5);
     expect(mocks.paint).not.toHaveBeenCalled();
   });
@@ -273,7 +324,7 @@ describe("AuthNetwork colors, theme and timing", () => {
 
 describe("AuthNetwork resizing, stopping and cleanup", () => {
   it("shows the carried-over time right after a rebuild", async () => {
-    const { frame, resize } = setup();
+    const { frame, resize } = await setup();
     frame(0);
     for (let i = 0; i < 10; i++) frame(100);
     resize(150, 90);
@@ -284,7 +335,7 @@ describe("AuthNetwork resizing, stopping and cleanup", () => {
   });
 
   it("does not rebuild for an unchanged size and cancels a waiting rebuild", async () => {
-    const { resize } = setup();
+    const { resize } = await setup();
     resize(120, 80);
     expect(mocks.createPainter).toHaveBeenCalledTimes(1);
     resize(150, 90);
@@ -296,7 +347,7 @@ describe("AuthNetwork resizing, stopping and cleanup", () => {
   });
 
   it("rebuilds when only the height or only the pixel ratio changes", async () => {
-    const { resize } = setup();
+    const { resize } = await setup();
     resize(120, 90);
     await vi.advanceTimersByTimeAsync(150);
     expect(mocks.createPainter).toHaveBeenCalledTimes(2);
@@ -312,7 +363,7 @@ describe("AuthNetwork resizing, stopping and cleanup", () => {
   });
 
   it("recreates the canvas when only the screen density changes, every time, until unmount", async () => {
-    const { container, changePixelRatio, unmount } = setup({ width: 120, height: 80 });
+    const { container, changePixelRatio, unmount } = await setup({ width: 120, height: 80 });
     const canvas = container.querySelector("canvas") as HTMLCanvasElement;
     expect(canvas.width).toBe(180);
     changePixelRatio(2);
@@ -331,7 +382,7 @@ describe("AuthNetwork resizing, stopping and cleanup", () => {
   });
 
   it("stops playback when either dimension is zero and cancels a waiting rebuild on unmount", async () => {
-    const { resize, cancel, pending, unmount } = setup();
+    const { resize, cancel, pending, unmount } = await setup();
     resize(120, 0);
     expect(pending.size).toBe(0);
     expect(cancel).toHaveBeenCalledTimes(1);
@@ -346,8 +397,8 @@ describe("AuthNetwork resizing, stopping and cleanup", () => {
     expect(mocks.createPainter).toHaveBeenCalledTimes(2);
   });
 
-  it("does nothing on a frame that fires after reduced motion was requested", () => {
-    const { frame, reducedTarget, request } = setup();
+  it("does nothing on a frame that fires after reduced motion was requested", async () => {
+    const { frame, reducedTarget, request } = await setup();
     reducedTarget.matches = true;
     const frames = request.mock.calls.length;
     frame(16);
@@ -356,8 +407,8 @@ describe("AuthNetwork resizing, stopping and cleanup", () => {
     expect(request.mock.calls.length).toBe(frames);
   });
 
-  it("restarts the same scene from time zero for the current aspect when motion is allowed again", () => {
-    const { frame, reducedTarget } = setup({ width: 120, height: 80 });
+  it("restarts the same scene from time zero for the current aspect when motion is allowed again", async () => {
+    const { frame, reducedTarget } = await setup({ width: 120, height: 80 });
     frame(0);
     frame(100);
     reducedTarget.matches = true;
@@ -373,7 +424,7 @@ describe("AuthNetwork resizing, stopping and cleanup", () => {
   });
 
   it("draws a still frame immediately if motion is reduced right after a rebuild", async () => {
-    const { resize, reducedTarget } = setup({ reduced: true });
+    const { resize, reducedTarget } = await setup({ reduced: true });
     const paints = mocks.paint.mock.calls.length;
     reducedTarget.matches = true;
     resize(150, 90);

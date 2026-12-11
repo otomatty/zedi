@@ -57,19 +57,13 @@ function setup(reducedMotion = false, hasContext = true) {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
     hasContext ? (ctx as unknown as CanvasRenderingContext2D) : null,
   );
-  const random = vi
-    .fn()
-    .mockReturnValueOnce(0)
-    .mockReturnValueOnce(0.1)
-    .mockReturnValueOnce(0)
-    .mockReturnValue(0.7);
   const container = document.createElement("div");
   document.body.append(container);
   let unmount: (() => void) | undefined;
   function Host() {
     const [visible, setVisible] = useState(true);
     unmount = () => flushSync(() => setVisible(false));
-    return visible ? <AuthNetwork random={random} /> : null;
+    return visible ? <AuthNetwork scene={{ id: "sunrise", seed: 3 }} /> : null;
   }
   render(<Host />, container);
   cleanup = () => {
@@ -79,7 +73,6 @@ function setup(reducedMotion = false, hasContext = true) {
   return {
     container,
     request,
-    random,
     pending,
     cancel,
     ctx,
@@ -224,27 +217,18 @@ describe("AuthNetwork", () => {
     expect(request.mock.calls.length).toBe(frames);
   });
 
-  it("caps time after a pause, switches scenes after a cycle and cancels playback on unmount", async () => {
-    const { unmount, ctx, request, tick, pending, cancel, disconnect, style, random } = setup();
+  it("caps time after a pause, keeps the same scene past 12 seconds and cancels playback on unmount", async () => {
+    const { unmount, ctx, request, tick, pending, cancel, disconnect, style } = setup();
     await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
     tick(0);
     tick(30_000);
-    expect(random).toHaveBeenCalledTimes(2);
-    const fullViewCount = () => ctx.arc.mock.calls.length;
-    for (let i = 1; i <= 85; i++) {
-      ctx.arc.mockClear();
-      tick(30_000 + i * 100);
-    }
-    expect(fullViewCount()).toBeGreaterThan(100);
-    expect(random).toHaveBeenCalledTimes(2);
     const reads = style.mock.calls.length;
-    for (let i = 86; i <= 121; i++) {
+    for (let i = 1; i <= 200; i++) {
       ctx.arc.mockClear();
       tick(30_000 + i * 100);
     }
-    expect(fullViewCount()).toBeLessThan(100);
-    expect(random).toHaveBeenCalledTimes(4);
-    expect(style.mock.calls.length).toBe(reads + 1);
+    expect(ctx.arc.mock.calls.length).toBeGreaterThan(100);
+    expect(style.mock.calls.length).toBe(reads);
     const [handle] = pending.keys();
     unmount?.();
     expect(cancel).toHaveBeenCalledExactlyOnceWith(handle);
