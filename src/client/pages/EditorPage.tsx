@@ -185,6 +185,7 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
   const [pinUpdating, setPinUpdating] = useState(false);
   const [pinFailed, setPinFailed] = useState(false);
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  const titleDraftRef = useRef<string | null>(null);
   const [titleUpdating, setTitleUpdating] = useState(false);
   const [titleFailed, setTitleFailed] = useState(false);
   const titleUpdatingRef = useRef(false);
@@ -430,27 +431,38 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
     }
   };
 
+  const updateTitleDraft = (draft: string | null) => {
+    titleDraftRef.current = draft;
+    setTitleDraft(draft);
+  };
+
   const saveTitle = async (field: HTMLInputElement) => {
-    if (savedTitle === undefined || titleUpdatingRef.current) return;
-    const title = field.value.trim();
+    if (savedTitle === undefined || titleDraftRef.current === null || titleUpdatingRef.current)
+      return;
+    const title = titleDraftRef.current.trim();
     if (!online || !title || title === savedTitle) {
       field.value = savedTitle;
-      setTitleDraft(null);
+      updateTitleDraft(null);
       return;
     }
     titleUpdatingRef.current = true;
     setTitleUpdating(true);
     setTitleFailed(false);
+    const pageKey = ["page", id];
     try {
+      await queryClient?.cancelQueries({ queryKey: pageKey });
       await setPageTitle(id, title);
-      queryClient?.setQueryData<PageDetail>(["page", id], (data) => data && { ...data, title });
+      queryClient?.setQueryData<PageDetail>(pageKey, (data) => data && { ...data, title });
+      // ページ詳細の GET で Service Worker のオフライン用キャッシュも更新する。
+      void queryClient?.invalidateQueries({ queryKey: pageKey });
       void queryClient?.invalidateQueries({ queryKey: ["pinned", noteId] });
       void queryClient?.invalidateQueries({ queryKey: ["pages", noteId] });
       void queryClient?.invalidateQueries({ queryKey: ["connections"] });
+      void queryClient?.invalidateQueries({ queryKey: ["search"] });
     } catch {
       setTitleFailed(true);
     } finally {
-      setTitleDraft(null);
+      updateTitleDraft(null);
       setTitleUpdating(false);
       titleUpdatingRef.current = false;
     }
@@ -512,7 +524,7 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
                 maxLength={200}
                 disabled={!online || titleUpdating}
                 onInput={(event: Event) =>
-                  setTitleDraft((event.currentTarget as HTMLInputElement).value)
+                  updateTitleDraft((event.currentTarget as HTMLInputElement).value)
                 }
                 onBlur={(event: FocusEvent) =>
                   void saveTitle(event.currentTarget as HTMLInputElement)
@@ -526,7 +538,7 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
                   } else if (event.key === "Escape") {
                     event.preventDefault();
                     field.value = savedTitle;
-                    setTitleDraft(null);
+                    updateTitleDraft(null);
                   }
                 }}
               />
