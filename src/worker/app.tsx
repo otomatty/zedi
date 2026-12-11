@@ -34,6 +34,7 @@ import {
   searchPages,
   seedPages,
   setPagePinned,
+  setPageTitle,
   type D1Cost,
 } from "./services/pages";
 
@@ -69,6 +70,11 @@ async function readJsonObject(c: Context): Promise<Record<string, unknown>> {
   return typeof body === "object" && body !== null && !Array.isArray(body)
     ? (body as Record<string, unknown>)
     : {};
+}
+
+function parsePageTitle(value: unknown): string | null {
+  const title = typeof value === "string" ? value.trim() : "";
+  return title.length >= 1 && title.length <= 200 ? title : null;
 }
 
 const NOTE_TITLE_MAX = 80;
@@ -272,8 +278,8 @@ export function createApp({
     if (!access) return c.notFound();
     if (!canEdit(access.role)) return c.json({ error: "forbidden" }, 403);
     const body = await readJsonObject(c);
-    const title = typeof body.title === "string" ? body.title.trim() : "";
-    if (title.length === 0 || title.length > 200) return c.json({ error: "invalid title" }, 400);
+    const title = parsePageTitle(body.title);
+    if (title === null) return c.json({ error: "invalid title" }, 400);
     // Optional client-generated id (offline creation); retries with the same id are safe.
     if (body.id !== undefined && !(typeof body.id === "string" && UUID.test(body.id))) {
       return c.json({ error: "invalid id" }, 400);
@@ -385,9 +391,19 @@ export function createApp({
     const page = await getPageAccess(c.env.DB, userId, c.req.param("id"), cost);
     if (!page) return c.notFound();
     if (!canEdit(page.role)) return c.json({ error: "forbidden" }, 403);
-    const { pinned } = await readJsonObject(c);
-    if (typeof pinned !== "boolean") return c.json({ error: "invalid pinned" }, 400);
-    const changed = await setPagePinned(c.env.DB, page.id, userId, pinned, cost);
+    const { pinned, title: rawTitle } = await readJsonObject(c);
+    if (pinned !== undefined && typeof pinned !== "boolean") {
+      return c.json({ error: "invalid pinned" }, 400);
+    }
+    let changed: boolean;
+    if (rawTitle !== undefined) {
+      const title = parsePageTitle(rawTitle);
+      if (title === null) return c.json({ error: "invalid title" }, 400);
+      changed = await setPageTitle(c.env.DB, page.id, userId, title, cost, pinned);
+    } else {
+      if (pinned === undefined) return c.json({ error: "invalid pinned" }, 400);
+      changed = await setPagePinned(c.env.DB, page.id, userId, pinned, cost);
+    }
     withCost(c, cost);
     return changed ? c.body(null, 204) : c.notFound();
   });

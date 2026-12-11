@@ -288,6 +288,97 @@ describe("tags and pinned pages", () => {
   });
 });
 
+describe("page titles", () => {
+  it("updates the title, search index, and link resolution for an editor", async () => {
+    const owner = await account("rename-owner");
+    const editor = await account("rename-editor");
+    const note = owner.noteId;
+    await addMember(note, owner.cookie, editor.email, "editor");
+    const target = await createPage(owner.cookie, note, "Original", 1);
+    const source = await createPage(owner.cookie, note, "References");
+    await addLink(source, note, "original", "Original");
+    await addLink(source, note, "renamed", "RENAMED");
+    const path = `/api/pages/${target}`;
+    const links = `/api/pages/${source}/connections`;
+    expect(await read(links, editor.cookie)).toMatchObject({
+      outgoing: [{ title: "Original", pageId: target }],
+      missing: [{ title: "RENAMED", usedBy: 1 }],
+    });
+
+    const result = await api(path, editor.cookie, {
+      method: "PATCH",
+      body: { title: "  Renamed  " },
+    });
+
+    expect(result.status).toBe(204);
+    const detail = await read<{ title: string; updatedAt: number }>(path, editor.cookie);
+    expect(detail.title).toBe("Renamed");
+    expect(detail.updatedAt).toBeGreaterThan(1);
+    expect(await read("/api/search?q=Renamed", editor.cookie)).toMatchObject({
+      items: [{ id: target, title: "Renamed" }],
+    });
+    expect(await read("/api/search?q=Original", editor.cookie)).toMatchObject({ items: [] });
+    expect(await read(links, editor.cookie)).toMatchObject({
+      outgoing: [{ title: "RENAMED", pageId: target }],
+      missing: [{ title: "Original", usedBy: 1 }],
+    });
+  });
+
+  it("accepts a 200-character title and a pin update in the same request", async () => {
+    const owner = await account("rename-pin");
+    const id = await createPage(owner.cookie, owner.noteId, "Original");
+    const path = `/api/pages/${id}`;
+    const title = "x".repeat(200);
+
+    const result = await api(path, owner.cookie, {
+      method: "PATCH",
+      body: { title, pinned: true },
+    });
+
+    expect(result.status).toBe(204);
+    expect(await read(path, owner.cookie)).toMatchObject({ title, pinned: true });
+  });
+
+  it("rejects invalid patches without changing the page", async () => {
+    const owner = await account("rename-invalid");
+    const id = await createPage(owner.cookie, owner.noteId, "Original");
+    const path = `/api/pages/${id}`;
+    const patch = (body: Record<string, unknown>) =>
+      api(path, owner.cookie, { method: "PATCH", body });
+
+    const empty = await patch({ title: "   ", pinned: true });
+    const tooLong = await patch({ title: "x".repeat(201) });
+    const wrongTitleType = await patch({ title: 42, pinned: true });
+    const wrongPinType = await patch({ title: "Renamed", pinned: "true" });
+    const noFields = await patch({});
+
+    expect([
+      empty.status,
+      tooLong.status,
+      wrongTitleType.status,
+      wrongPinType.status,
+      noFields.status,
+    ]).toEqual([400, 400, 400, 400, 400]);
+    expect(await empty.json()).toEqual({ error: "invalid title" });
+    expect(await tooLong.json()).toEqual({ error: "invalid title" });
+    expect(await read(path, owner.cookie)).toMatchObject({ title: "Original", pinned: false });
+  });
+
+  it("forbids viewers and hides private pages from outsiders", async () => {
+    const owner = await account("rename-private");
+    const viewer = await account("rename-viewer");
+    const outsider = await account("rename-outsider");
+    await addMember(owner.noteId, owner.cookie, viewer.email, "viewer");
+    const id = await createPage(owner.cookie, owner.noteId, "Original");
+    const path = `/api/pages/${id}`;
+    const patch = { method: "PATCH", body: { title: "Renamed" } };
+
+    expect((await api(path, viewer.cookie, patch)).status).toBe(403);
+    expect((await api(path, outsider.cookie, patch)).status).toBe(404);
+    expect(await read(path, owner.cookie)).toMatchObject({ title: "Original" });
+  });
+});
+
 describe("page connections", () => {
   it("returns ordered backlinks and bridge groups with same-note missing-link usage", async () => {
     const owner = await account("links-owner");

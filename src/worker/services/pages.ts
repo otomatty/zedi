@@ -179,6 +179,36 @@ export async function setPagePinned(
   return result.meta.changes > 0;
 }
 
+export async function setPageTitle(
+  db: D1Database,
+  pageId: string,
+  userId: string,
+  title: string,
+  cost: D1Cost,
+  pinned?: boolean,
+): Promise<boolean> {
+  const result = await db
+    .prepare(
+      `UPDATE pages SET title = ?1, title_key = ?2, updated_at = ?3,
+         pinned_at = CASE ?4 WHEN 0 THEN NULL WHEN 1 THEN COALESCE(pinned_at, ?3) ELSE pinned_at END
+       WHERE id = ?5 AND (
+         EXISTS (SELECT 1 FROM notes WHERE id = pages.note_id AND owner_id = ?6)
+         OR EXISTS (SELECT 1 FROM note_members WHERE note_id = pages.note_id AND user_id = ?6 AND role = 'editor')
+       )`,
+    )
+    .bind(
+      title,
+      normalizePageKey(title),
+      Date.now(),
+      pinned === undefined ? null : Number(pinned),
+      pageId,
+      userId,
+    )
+    .run();
+  addCost(cost, result.meta);
+  return result.meta.changes > 0;
+}
+
 export async function getConnections(
   db: D1Database,
   pageId: string,
