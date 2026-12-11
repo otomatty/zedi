@@ -62,6 +62,113 @@ describe("realtime (PageRoom Durable Object)", () => {
     expect(items.map((i) => i.id)).toEqual([pageId]);
     expect(items[0]?.preview).toBe("Durable Object から書き戻された本文");
   });
+
+  it("projects WikiLink target IDs into D1 and updates them when only the ID changes", async () => {
+    const owner = await signIn(uniqueEmail("ws-project-link"));
+    const pageId = await newPage(owner, "Source");
+    const targetId = await newPage(owner, "Linked Page");
+    const replacementId = await newPage(owner, "Replacement");
+    const stub = await getServerByName(env.PageRoom as DurableObjectNamespace<PageRoom>, pageId);
+    const savedLinks = async () => {
+      const { results } = await env.DB.prepare(
+        "SELECT target_key, target_title, target_id FROM page_links WHERE source_page_id = ?",
+      )
+        .bind(pageId)
+        .all();
+      return results;
+    };
+
+    await runInDurableObject(stub, async (room: PageRoom) => {
+      const paragraph = new Y.XmlElement("paragraph");
+      const link = new Y.XmlElement("wikiLink");
+      link.setAttribute("title", "Linked Page");
+      link.setAttribute("targetId", targetId.toUpperCase());
+      paragraph.insert(0, [link]);
+      room.document.getXmlFragment("default").insert(0, [paragraph]);
+      await room.onSave();
+    });
+
+    const expectedLink = { target_key: "linked page", target_title: "Linked Page" };
+    expect(await savedLinks()).toEqual([{ ...expectedLink, target_id: targetId }]);
+
+    await runInDurableObject(stub, async (room: PageRoom) => {
+      const paragraph = room.document.getXmlFragment("default").get(0);
+      const link = paragraph instanceof Y.XmlElement ? paragraph.get(0) : undefined;
+      if (!(link instanceof Y.XmlElement)) throw new Error("Expected the saved WikiLink");
+      link.setAttribute("targetId", replacementId);
+      await room.onSave();
+    });
+
+    expect(await savedLinks()).toEqual([{ ...expectedLink, target_id: replacementId }]);
+  });
+
+  it("projects two same-title WikiLinks with different target IDs in document order", async () => {
+    const owner = await signIn(uniqueEmail("ws-project-same-link-title"));
+    const pageId = await newPage(owner, "Source");
+    const firstId = await newPage(owner, "Linked Page");
+    const secondId = await newPage(owner, "Linked Page");
+    const stub = await getServerByName(env.PageRoom as DurableObjectNamespace<PageRoom>, pageId);
+
+    await runInDurableObject(stub, async (room: PageRoom) => {
+      const paragraph = new Y.XmlElement("paragraph");
+      const links = [firstId, secondId].map((id) => {
+        const link = new Y.XmlElement("wikiLink");
+        link.setAttribute("title", "Linked Page");
+        link.setAttribute("targetId", id);
+        return link;
+      });
+      paragraph.insert(0, links);
+      room.document.getXmlFragment("default").insert(0, [paragraph]);
+      await room.onSave();
+    });
+
+    const { results } = await env.DB.prepare(
+      "SELECT target_key, target_title, target_id FROM page_links WHERE source_page_id = ? ORDER BY rowid",
+    )
+      .bind(pageId)
+      .all();
+    expect(results).toEqual([
+      { target_key: "linked page", target_title: "Linked Page", target_id: firstId },
+      { target_key: "linked page", target_title: "Linked Page", target_id: secondId },
+    ]);
+  });
+
+  it("leaves the D1 projection unchanged when saving a WikiLink without an ID twice", async () => {
+    const owner = await signIn(uniqueEmail("ws-project-no-link-id"));
+    const pageId = await newPage(owner, "Source");
+    const stub = await getServerByName(env.PageRoom as DurableObjectNamespace<PageRoom>, pageId);
+    const savedLink = env.DB.prepare(
+      "SELECT target_key, target_title, target_id FROM page_links WHERE source_page_id = ?",
+    ).bind(pageId);
+
+    await runInDurableObject(stub, async (room: PageRoom) => {
+      const paragraph = new Y.XmlElement("paragraph");
+      const link = new Y.XmlElement("wikiLink");
+      link.setAttribute("title", "Linked Page");
+      paragraph.insert(0, [link]);
+      room.document.getXmlFragment("default").insert(0, [paragraph]);
+      await room.onSave();
+    });
+
+    const expectedLink = {
+      target_key: "linked page",
+      target_title: "Linked Page",
+      target_id: null,
+    };
+    expect(await savedLink.first()).toEqual(expectedLink);
+
+    const pastUpdatedAt = 1;
+    await env.DB.prepare("UPDATE pages SET updated_at = ? WHERE id = ?")
+      .bind(pastUpdatedAt, pageId)
+      .run();
+    await runInDurableObject(stub, (room: PageRoom) => room.onSave());
+
+    const updatedAt = await env.DB.prepare("SELECT updated_at FROM pages WHERE id = ?")
+      .bind(pageId)
+      .first<number>("updated_at");
+    expect(updatedAt).toBe(pastUpdatedAt);
+    expect(await savedLink.first()).toEqual(expectedLink);
+  });
 });
 
 describe("realtime write permissions", () => {

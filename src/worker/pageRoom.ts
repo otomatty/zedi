@@ -133,7 +133,9 @@ export class PageRoom extends YServer {
     );
     const text = extractPlainText(this.document);
     const index = extractPageIndex(this.document);
-    const links = JSON.stringify(index.links.slice(0, 500).map(({ key, title }) => [key, title]));
+    const links = JSON.stringify(
+      index.links.slice(0, 500).map(({ key, title, targetId }) => [key, title, targetId]),
+    );
     const tags = JSON.stringify(index.tags.slice(0, 200).map(({ key, tag }) => [key, tag]));
     // Save D1 snapshots in order even when a debounce callback overlaps the prior write.
     // デバウンス処理が重なっても、D1 への書き戻し順を保つ。
@@ -157,8 +159,8 @@ export class PageRoom extends YServer {
       .prepare(
         `UPDATE pages SET content_text = ?1, preview = ?2, updated_at = ?3 WHERE id = ?4 AND (
            content_text <> ?1 OR thumbnail_url IS NOT ?5 OR
-           (SELECT json_group_array(json_array(target_key, target_title))
-            FROM (SELECT target_key, target_title FROM page_links WHERE source_page_id = ?4 ORDER BY rowid)) <> ?6 OR
+           (SELECT json_group_array(json_array(target_key, target_title, target_id))
+            FROM (SELECT target_key, target_title, target_id FROM page_links WHERE source_page_id = ?4 ORDER BY rowid)) <> ?6 OR
            (SELECT json_group_array(json_array(tag_key, tag))
             FROM (SELECT tag_key, tag FROM page_tags WHERE page_id = ?4 ORDER BY rowid)) <> ?7
          )`,
@@ -174,8 +176,8 @@ export class PageRoom extends YServer {
       db.prepare("DELETE FROM page_links WHERE source_page_id = ?").bind(pageId),
       db
         .prepare(
-          `INSERT INTO page_links (source_page_id, note_id, target_key, target_title)
-           SELECT p.id, p.note_id, j.value ->> 0, j.value ->> 1
+          `INSERT INTO page_links (source_page_id, note_id, target_key, target_title, target_id)
+           SELECT p.id, p.note_id, j.value ->> 0, j.value ->> 1, j.value ->> 2
            FROM pages p CROSS JOIN json_each(?1) j WHERE p.id = ?2 ORDER BY j.key`,
         )
         .bind(links, pageId),

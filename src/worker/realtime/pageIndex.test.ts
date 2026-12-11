@@ -41,7 +41,8 @@ describe("extractPageIndex", () => {
     ]);
     nested.insert(0, [element("wikiLink", { title: "ZÄTA" }), element("wikiLink")]);
 
-    expect(extractPageIndex(buildDoc(paragraph, nested))).toEqual({
+    const index = extractPageIndex(buildDoc(paragraph, nested));
+    expect({ ...index, links: index.links.map(({ key, title }) => ({ key, title })) }).toEqual({
       links: [
         { key: "zäta", title: "Zäta" },
         { key: "alpha", title: "Alpha" },
@@ -52,6 +53,26 @@ describe("extractPageIndex", () => {
       ],
       thumbnailUrl: null,
     });
+  });
+
+  it("keeps the first link for each key and normalized target ID pair in document order", () => {
+    const doc = buildDoc(
+      element("wikiLink", { title: "First" }),
+      element("wikiLink", { title: "FIRST", targetId: "invalid" }),
+      element("wikiLink", { title: "first", targetId: "ABCDEF00-1234-4ABC-8DEF-000000000001" }),
+      element("wikiLink", { title: "FIRST", targetId: "abcdef00-1234-4abc-8def-000000000001" }),
+      element("wikiLink", { title: "first", targetId: "abcdef00-1234-4abc-8def-000000000002" }),
+      element("wikiLink", { title: "Invalid", targetId: "not-a-uuid" }),
+      element("wikiLink", { title: "Unselected" }),
+    );
+
+    expect(extractPageIndex(doc).links).toEqual([
+      { key: "first", title: "First", targetId: null },
+      { key: "first", title: "first", targetId: "abcdef00-1234-4abc-8def-000000000001" },
+      { key: "first", title: "first", targetId: "abcdef00-1234-4abc-8def-000000000002" },
+      { key: "invalid", title: "Invalid", targetId: null },
+      { key: "unselected", title: "Unselected", targetId: null },
+    ]);
   });
 
   it("keeps a single tag when part of the marked text has additional formatting", () => {

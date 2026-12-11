@@ -1,12 +1,20 @@
 import * as Y from "yjs";
 
+interface IndexedLink {
+  key: string;
+  title: string;
+  targetId: string | null;
+}
+
 interface PageIndex {
-  links: { key: string; title: string }[];
+  links: IndexedLink[];
   tags: { key: string; tag: string }[];
   thumbnailUrl: string | null;
 }
 
 export const normalizePageKey = (value: string): string => value.trim().toLowerCase();
+
+export const pageIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function safeThumbnail(src: unknown): string | null {
   if (typeof src !== "string") return null;
@@ -17,7 +25,7 @@ function safeThumbnail(src: unknown): string | null {
 }
 
 export function extractPageIndex(doc: Y.Doc): PageIndex {
-  const links = new Map<string, string>();
+  const links = new Map<string, IndexedLink>();
   const tags = new Map<string, string>();
   let thumbnailUrl: string | null = null;
   let foundImage = false;
@@ -53,7 +61,13 @@ export function extractPageIndex(doc: Y.Doc): PageIndex {
       const title = node.getAttribute("title");
       if (typeof title === "string") {
         const key = normalizePageKey(title);
-        if (key && !links.has(key)) links.set(key, title.trim());
+        if (key) {
+          const id = node.getAttribute("targetId");
+          const targetId =
+            typeof id === "string" && pageIdPattern.test(id) ? id.toLowerCase() : null;
+          const pair = JSON.stringify([key, targetId]);
+          if (!links.has(pair)) links.set(pair, { key, title: title.trim(), targetId });
+        }
       }
     }
     if (node.nodeName === "image" && !foundImage) {
@@ -65,7 +79,7 @@ export function extractPageIndex(doc: Y.Doc): PageIndex {
 
   doc.getXmlFragment("default").toArray().forEach(visit);
   return {
-    links: Array.from(links, ([key, title]) => ({ key, title })),
+    links: [...links.values()],
     tags: Array.from(tags, ([key, tag]) => ({ key, tag })),
     thumbnailUrl,
   };

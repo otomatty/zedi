@@ -6,6 +6,7 @@ import { decodeCursor, encodeCursor } from "./db/cursor";
 import { buildSearchPlan } from "./db/searchPlan";
 import { isDevelopment, type Env } from "./env";
 import { createSseStream, mockMarkdownTokens, mockTokens } from "./mockStream";
+import { pageIdPattern } from "./realtime/pageIndex";
 import { secondFactorRoutes } from "./secondFactor/routes";
 import { currentSession } from "./secondFactor/session";
 import { canEdit, getImageAccess, getNoteAccess, getPageAccess } from "./services/access";
@@ -50,9 +51,6 @@ type AppEnv = { Bindings: Env; Variables: { user: SessionUser } };
 const SIGN_IN_FLOW =
   /^\/api\/auth\/(?:sign-in\/(?:social|oauth2)|(?:oauth2\/)?callback\/[^/]+|sign-out|error|ok)$/;
 const GET_SESSION = "/api/auth/get-session";
-
-/** ページ ID は UUID。オフライン作成時にクライアントが生成することがある。 */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** workerd 専用モジュールを直接読み込まないため注入する。 */
 export type RealtimeRouter = (request: Request, env: Env) => Promise<Response | null>;
@@ -281,7 +279,7 @@ export function createApp({
     const title = parsePageTitle(body.title);
     if (title === null) return c.json({ error: "invalid title" }, 400);
     // Optional client-generated id (offline creation); retries with the same id are safe.
-    if (body.id !== undefined && !(typeof body.id === "string" && UUID.test(body.id))) {
+    if (body.id !== undefined && !(typeof body.id === "string" && pageIdPattern.test(body.id))) {
       return c.json({ error: "invalid id" }, 400);
     }
     const cost = newCost();
