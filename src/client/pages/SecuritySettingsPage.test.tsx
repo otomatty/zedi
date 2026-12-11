@@ -3,6 +3,7 @@ import {
   findByLabelText,
   findByRole,
   findByTestId,
+  findByText,
   fireEvent,
   queryByRole,
   queryByTestId,
@@ -101,6 +102,25 @@ async function enter(container: HTMLElement, label: string, value: string, butto
 }
 
 describe("SecuritySettingsPage: what is registered", () => {
+  it.each([
+    [0, "復旧用コードが残っていません。作り直してください。"],
+    [3, "復旧用コードの残りが少なくなっています。作り直してください。"],
+    [4, null],
+  ])("shows the appropriate warning when %i recovery codes remain", async (remaining, message) => {
+    const { container } = mount(
+      fakeApi({ methods: vi.fn(async () => methodsOf({ recoveryCodesRemaining: remaining })) }),
+    );
+    const count = await findByText(container, new RegExp(`残り ${remaining} 個`));
+    const warning = queryByTestId(container, "recovery-codes-low");
+    if (message === null) {
+      expect(warning).toBeNull();
+    } else {
+      expect(warning?.textContent).toBe(message);
+      expect(warning?.getAttribute("role")).toBe("status");
+      expect(warning?.parentElement).toBe(count.parentElement);
+    }
+  });
+
   it("lists the passkeys, the authenticator app and the recovery codes left", async () => {
     const { container } = mount(fakeApi());
     const list = await findByRole(container, "list", { name: "登録したパスキー" });

@@ -33,7 +33,9 @@ export function RecoveryCodesActions({
         clearTimeout(timer.current);
         timer.current = setTimeout(() => setCopied(false), 2000);
       },
-      () => {},
+      () => {
+        // コピーは補助機能なので、クリップボードが使えないときは何もしない。
+      },
     );
   };
 

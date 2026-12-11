@@ -1,5 +1,6 @@
 import type { HtmlEscapedString } from "hono/utils/html";
 import { useEffect, useRef, useState } from "hono/jsx/dom";
+import { hasLowRecoveryCodes } from "../lib/lowRecoveryCodes";
 import { PasskeyPromptError, messageFor, prompt, refusedAs } from "../lib/secondFactorErrors";
 import {
   browserWebAuthn,
@@ -342,6 +343,13 @@ function RecoveryCodesSection({
     <section>
       <h2>復旧用コード</h2>
       <p>確認方法をすべて使えなくなったときに使います。残り {remaining} 個</p>
+      {hasLowRecoveryCodes(remaining) && (
+        <p role="status" class="warn-band" data-testid="recovery-codes-low">
+          {remaining === 0
+            ? "復旧用コードが残っていません。作り直してください。"
+            : "復旧用コードの残りが少なくなっています。作り直してください。"}
+        </p>
+      )}
       <Button disabled={!canChange} onClick={onRenew}>
         復旧用コードを作り直す
       </Button>

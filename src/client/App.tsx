@@ -13,6 +13,7 @@ import {
 } from "./api";
 import { lazyPage } from "./lib/lazy";
 import { searchLoadedPages } from "./lib/localSearch";
+import { hasLowRecoveryCodes } from "./lib/lowRecoveryCodes";
 import { colorToken, noteColorToken, noteHome } from "./lib/notePresentation";
 import { QueryClientContext, useQuery } from "./lib/query";
 import { shouldInterceptClick } from "./lib/router";
@@ -31,6 +32,7 @@ import { NotesPage } from "./pages/NotesPage";
 import { ShareDialog } from "./pages/ShareDialog";
 import { SignInPage } from "./pages/SignInPage";
 import { router, useRoute } from "./routing";
+import { secondFactorApi } from "./secondFactorApi";
 import { session, useSession } from "./session";
 import { AppHeader, Breadcrumb } from "./ui/AppHeader";
 import { BrandMark } from "./ui/Icon";
@@ -144,6 +146,28 @@ function Shell({ me }: { me: Me }) {
   const online = useOnline();
   useLinkInterception();
   const { refused, sync } = usePendingPageSync();
+
+  // セキュリティ画面で残数が変わるので、画面を離れたときに取り直す。
+  const checkRecoveryCodes = online && route?.value !== "security";
+  const userId = me.user.id;
+  const recoveryStatus = useQuery({
+    queryKey: ["second-factor-status", userId],
+    enabled: checkRecoveryCodes,
+    queryFn: secondFactorApi.status,
+  });
+  useEffect(() => {
+    if (!checkRecoveryCodes) {
+      void queryClient.cancelQueries({ queryKey: ["second-factor-status", userId] });
+    }
+  }, [checkRecoveryCodes, userId]);
+  const remaining = recoveryStatus.data?.recoveryCodesRemaining;
+  const showRecoveryWarning =
+    checkRecoveryCodes &&
+    recoveryStatus.isEnabled &&
+    recoveryStatus.isSuccess &&
+    recoveryStatus.fetchStatus === "idle" &&
+    remaining !== undefined &&
+    hasLowRecoveryCodes(remaining);
 
   const pageId = route?.value === "editor" ? route.params.id : undefined;
   const pageQuery = useQuery({
@@ -336,7 +360,7 @@ function Shell({ me }: { me: Me }) {
           onSignOut: () => void signOut(),
         }}
       />
-      {(!online || signOutFailed || refused.length > 0) && (
+      {(!online || signOutFailed || refused.length > 0 || showRecoveryWarning) && (
         <div class="shell-banners">
           {!online && (
             <p role="status" class="warn-band" data-testid="offline-banner">
@@ -351,6 +375,14 @@ function Shell({ me }: { me: Me }) {
           {refused.length > 0 && (
             <p role="alert" class="warn-band">
               次のページはサーバーに作成できませんでした: {refused.join("、")}
+            </p>
+          )}
+          {showRecoveryWarning && (
+            <p role="status" class="warn-band" data-testid="recovery-codes-low-banner">
+              {remaining === 0
+                ? "復旧用コードが残っていません。"
+                : `復旧用コードが残り ${remaining} 個です。`}{" "}
+              <a href="/settings/security">セキュリティの画面で作り直す</a>
             </p>
           )}
         </div>
