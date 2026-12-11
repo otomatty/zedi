@@ -81,9 +81,9 @@ describe("scene painter", () => {
     expect((bright.calls.at(-1)?.paths ?? 0) / count).toBeCloseTo(0.36, 1);
   });
 
-  it("requires both connected endpoints to be at least half lit and fades the foreground", () => {
+  it("requires both connected endpoints to be at least half lit and keeps the foreground opaque long after growth ends", () => {
     const { ctx, state, lattice, calls } = setup(0);
-    const frame = step(state, 11, 0, true);
+    const frame = step(state, 60, 0, true);
     const site = lattice.centerRow * lattice.cols + lattice.centerCol;
     let left = site;
     while (!shouldLink(left, 0)) left++;
@@ -91,7 +91,7 @@ describe("scene painter", () => {
     state.level[left + 1] = 0.49;
     paint(ctx, state, frame, colors, 1);
     expect(ctx.lineTo).not.toHaveBeenCalled();
-    expect(calls.map(({ alpha }) => alpha)).toEqual([1, 0.275, 0.5, 0.5]);
+    expect(calls.map(({ alpha }) => alpha)).toEqual([1, 0.55, 1, 1]);
     expect(ctx.globalAlpha).toBe(1);
 
     state.level[left + 1] = 0.5;
@@ -124,10 +124,10 @@ describe("scene painter", () => {
 
 const TAU = Math.PI * 2;
 
-function manual(zoom: number, fade = 1, accent = 0) {
+function manual(zoom: number, accent = 0) {
   const made = setup(0, accent, { u: 0.5, v: 0.5 }, 20);
   const range = { c0: 3, c1: 8, r0: 4, r1: 9 };
-  const frame = { zoom, focusX: 10, focusY: -7, fade, ...range };
+  const frame = { zoom, focusX: 10, focusY: -7, ...range };
   const sites: number[] = [];
   for (let row = range.r0; row <= range.r1; row++)
     for (let col = range.c0; col <= range.c1; col++) sites.push(row * made.lattice.cols + col);
@@ -262,11 +262,11 @@ describe("scene painter geometry and opacity", () => {
     }
   });
 
-  it("draws guide dots with opacity clamp((zoom-2.2)/4)*fade and radius max(0.9, scale*0.14)", () => {
-    const { ctx, state, frame, sites, lattice, calls } = manual(4, 0.5);
+  it("draws guide dots with opacity clamp((zoom-2.2)/4) and radius max(0.9, scale*0.14)", () => {
+    const { ctx, state, frame, sites, lattice, calls } = manual(4);
     paint(ctx, state, frame, colors, 1);
     expect(calls[1]).toMatchObject({ style: "dot" });
-    expect(calls[1]?.alpha).toBeCloseTo(0.225, 10);
+    expect(calls[1]?.alpha).toBeCloseTo(0.45, 10);
     const scale = 0.39 * 20 * 4 ** 0.62;
     const radius = scale * 0.14;
     expect(radius).toBeGreaterThan(0.9);
@@ -285,7 +285,7 @@ describe("scene painter geometry and opacity", () => {
 
   it("uses the 0.9 minimum for small guide dots and skips guides at zoom 2.2 or below", () => {
     const small = setup(0, 0, { u: 0.5, v: 0.5 }, 3.2);
-    const frame = { zoom: 4, focusX: 0, focusY: 0, fade: 1, c0: 40, c1: 42, r0: 40, r1: 42 };
+    const frame = { zoom: 4, focusX: 0, focusY: 0, c0: 40, c1: 42, r0: 40, r1: 42 };
     paint(small.ctx, small.state, frame, colors, 1);
     expect(small.ctx.arc.mock.calls[0]?.[2]).toBe(0.9);
 
@@ -295,7 +295,7 @@ describe("scene painter geometry and opacity", () => {
   });
 
   it("begins one fresh path per layer", () => {
-    const { ctx, state, frame } = manual(4, 1, 1);
+    const { ctx, state, frame } = manual(4, 1);
     paint(ctx, state, frame, colors, 1);
     expect(ctx.beginPath).toHaveBeenCalledTimes(4);
   });
@@ -303,12 +303,12 @@ describe("scene painter geometry and opacity", () => {
   it("sizes edges and sets their opacity from the zoom", () => {
     const widths: number[] = [];
     for (const [zoom, alpha] of [
-      [5, 0.8],
-      [4, 0.8],
-      [3, 0.8 * 0.85],
-      [2, 0.8 * 0.7],
+      [5, 1],
+      [4, 1],
+      [3, 0.85],
+      [2, 0.7],
     ] as const) {
-      const { ctx, state, frame, calls } = manual(zoom, 0.8);
+      const { ctx, state, frame, calls } = manual(zoom);
       const lineStyleAt = vi.fn();
       Object.defineProperty(ctx, "lineWidth", {
         set: (value: number) => lineStyleAt(value),
@@ -326,13 +326,7 @@ describe("scene painter geometry and opacity", () => {
     const { ctx, state } = setup(0);
     const seen = vi.fn();
     Object.defineProperty(ctx, "lineWidth", { set: seen, get: () => 0 });
-    paint(
-      ctx,
-      state,
-      { zoom: 1, focusX: 0, focusY: 0, fade: 1, c0: 5, c1: 9, r0: 5, r1: 9 },
-      colors,
-      1,
-    );
+    paint(ctx, state, { zoom: 1, focusX: 0, focusY: 0, c0: 5, c1: 9, r0: 5, r1: 9 }, colors, 1);
     expect(seen).toHaveBeenCalledWith(0.6);
   });
 
@@ -373,7 +367,7 @@ describe("scene painter geometry and opacity", () => {
   it("connects two nodes at exactly half lit, from either end", () => {
     const { ctx, state, lattice } = setup(0);
     const range = { c0: 20, c1: 30, r0: 20, r1: 30 };
-    const frame = { zoom: 1, focusX: 0, focusY: 0, fade: 1, ...range };
+    const frame = { zoom: 1, focusX: 0, focusY: 0, ...range };
     const row = 24;
     let i = row * lattice.cols + 24;
     while (!shouldLink(i, 0)) i++;
@@ -391,7 +385,7 @@ describe("scene painter nodes", () => {
     state.level[i] = level;
     state.accent[i] = accent;
     lattice.accentRoll[i] = roll;
-    const frame = { zoom: 1, focusX: 0, focusY: 0, fade: 1, c0: 25, c1: 25, r0: 25, r1: 25 };
+    const frame = { zoom: 1, focusX: 0, focusY: 0, c0: 25, c1: 25, r0: 25, r1: 25 };
     paint(ctx, state, frame, colors, 1);
     return { ctx, calls: calls.slice(-2) };
   }

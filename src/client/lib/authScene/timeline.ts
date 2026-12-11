@@ -1,8 +1,6 @@
 import type { Lattice } from "./lattice";
 
 export const GROW_TIME = 7;
-const FADE_TIME = 10;
-export const CYCLE_TIME = 12;
 
 export function clamp(value: number, min = 0, max = 1): number {
   return Math.min(max, Math.max(min, value));
@@ -16,9 +14,9 @@ export function smooth(min: number, max: number, value: number): number {
   return smoothstep(clamp((value - min) / (max - min)));
 }
 
-export function cycleFrame(time: number): { p: number; e: number; fade: number } {
+export function growthFrame(time: number): { p: number; e: number } {
   const p = clamp(time / GROW_TIME);
-  return { p, e: smoothstep(p), fade: 1 - smooth(FADE_TIME, CYCLE_TIME, time) };
+  return { p, e: smoothstep(p) };
 }
 
 export interface Camera {

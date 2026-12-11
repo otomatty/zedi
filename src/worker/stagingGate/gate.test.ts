@@ -5,18 +5,17 @@ const secret = "a".repeat(32);
 const now = 1_800_000_000;
 const cookieName = "__Host-zedi-staging-gate";
 
-function login(passphrase: string, next = "/notes?view=list"): Request {
+function login(passphrase: string): Request {
   return new Request("https://staging.example/__staging-gate", {
     method: "POST",
-    body: new URLSearchParams({ passphrase, next }),
+    body: new URLSearchParams({ passphrase }),
   });
 }
 
 function setup(config: { STAGING_GATE?: string; STAGING_GATE_SECRET?: string } = {}) {
   const appResponse = new Response("app");
-  const assetResponse = new Response("asset");
   const next = vi.fn(() => appResponse);
-  const fetch = vi.fn(async () => assetResponse);
+  const fetch = vi.fn(async (_request: Request) => new Response("asset"));
   const env = {
     STAGING_GATE: "required",
     STAGING_GATE_SECRET: secret,
@@ -24,7 +23,7 @@ function setup(config: { STAGING_GATE?: string; STAGING_GATE_SECRET?: string } =
     ASSETS: { fetch },
   };
   const run = (request: Request, time = now) => withStagingGate(request, env, next, time);
-  return { appResponse, assetResponse, next, fetch, run };
+  return { appResponse, next, fetch, run };
 }
 
 function expectGateHeaders(response: Response): void {
@@ -60,31 +59,57 @@ describe("withStagingGate", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("prompts for the passphrase on HTML navigation and preserves the path and query", async () => {
+  it("serves the SPA shell without a pass and marks it noindex", async () => {
     const { run, next, fetch } = setup();
-    const response = await run(
-      new Request("https://staging.example/notes?view=list&sort=date", {
-        headers: { accept: "application/xhtml+xml,text/html;q=0.9" },
-      }),
-    );
-    expect(response.status).toBe(401);
-    expect(response.headers.get("content-type")).toContain("text/html");
-    expectGateHeaders(response);
-    const body = await response.text();
-    expect(body).toContain('<meta name="robots" content="noindex">');
-    expect(body).toContain('method="post"');
-    expect(body).toContain('action="/__staging-gate"');
-    expect(body).toContain('type="password" name="passphrase"');
-    expect(body).toContain('type="hidden" name="next" value="/notes?view=list&amp;sort=date"');
-    expect(body).not.toContain('role="alert"');
+    const request = new Request("https://staging.example/notes", {
+      headers: { accept: "text/html" },
+    });
+    const response = await run(request);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("asset");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex");
+    expect(fetch).toHaveBeenCalledWith(request);
     expect(next).not.toHaveBeenCalled();
+  });
+
+  it("serves static assets without a pass", async () => {
+    const { run, next, fetch } = setup();
+    const response = await run(new Request("https://staging.example/assets/x.js"));
+    expect(await response.text()).toBe("asset");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex");
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("serves the SPA shell on GET /__staging-gate without a pass", async () => {
+    const { run, next, fetch } = setup();
+    const response = await run(new Request("https://staging.example/__staging-gate"));
+    expect(await response.text()).toBe("asset");
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("hands / to the app without a pass", async () => {
+    const { run, next, fetch, appResponse } = setup();
+    expect(await run(new Request("https://staging.example/"))).toBe(appResponse);
     expect(fetch).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledOnce();
+  });
+
+  it("uses the app for a request without a pass when no asset binding exists", async () => {
+    const env = { STAGING_GATE: "required", STAGING_GATE_SECRET: secret };
+    const response = new Response("app");
+    expect(
+      await withStagingGate(new Request("https://staging.example/notes"), env, () => response, now),
+    ).toBe(response);
   });
 
   it.each([
     ["/api/me", {}],
-    ["/assets/x.js", {}],
     ["/parties/page-room/x", { upgrade: "websocket" }],
+    ["/test-idp/authorize", {}],
+    ["/api/me", { accept: "text/html" }],
+    ["/test-idp/authorize", { accept: "text/html" }],
   ] as const)("blocks an unauthenticated request to %s", async (path, headers) => {
     const { run, next, fetch } = setup();
     const response = await run(new Request("https://staging.example" + path, { headers }));
@@ -95,23 +120,18 @@ describe("withStagingGate", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["GET", "application/json"],
-    ["POST", "text/html"],
-    ["HEAD", "text/html"],
-  ])("does not return the form for %s /notes with Accept: %s", async (method, accept) => {
+  it.each(["GET", "POST", "HEAD"])("answers 401 JSON to %s /api/me", async (method) => {
     const { run } = setup();
     const response = await run(
-      new Request("https://staging.example/notes", { method, headers: { accept } }),
+      new Request("https://staging.example/api/me", { method, headers: { accept: "text/html" } }),
     );
     expect(response.status).toBe(401);
     expect(response.headers.get("content-type")).toContain("application/json");
-    if (method === "GET") expect(await response.json()).toEqual({ error: "staging_gate" });
   });
 });
 
-// Verify the form, pass issuance, and redirect handling.
-// フォーム、通行証の発行、リダイレクト処理を確認する。
+// Verify pass issuance.
+// 通行証の発行を確認する。
 describe("staging gate sign-in", () => {
   it("does not accept a passphrase submitted to an API route", async () => {
     const { run, next } = setup();
@@ -127,34 +147,10 @@ describe("staging gate sign-in", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it("shows an initial form with a root return path on GET /__staging-gate", async () => {
-    const { run } = setup();
-    const response = await run(
-      new Request("https://staging.example/__staging-gate", { headers: { accept: "text/html" } }),
-    );
-    expect(response.status).toBe(401);
-    expect(response.headers.get("content-type")).toContain("text/html");
-    expect(response.headers.has("set-cookie")).toBe(false);
-    const body = await response.text();
-    expect(body).toContain('type="hidden" name="next" value="/"');
-    expect(body).not.toContain('role="alert"');
-  });
-
-  it("lets password managers fill the focused passphrase input", async () => {
-    const response = await setup().run(
-      new Request("https://staging.example/notes", { headers: { accept: "text/html" } }),
-    );
-    const body = await response.text();
-    const input = body.match(/<input[^>]* name="passphrase"[^>]*>/)?.[0];
-    expect(input).toContain(' autocomplete="current-password"');
-    expect(input).toMatch(/ autofocus(?=\s|>)/);
-  });
-
-  it("issues a secure cookie and redirects after successful login", async () => {
+  it("issues a secure cookie with 204 after successful login", async () => {
     const { run, next, fetch } = setup();
     const response = await run(login(secret));
-    expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("/notes?view=list");
+    expect(response.status).toBe(204);
     const [cookie, ...attributes] = response.headers.get("set-cookie")?.split("; ") ?? [];
     expect(cookie).toMatch(/^__Host-zedi-staging-gate=1802592000\.[A-Za-z0-9_-]{43}$/);
     expect(attributes.sort()).toEqual([
@@ -165,49 +161,37 @@ describe("staging gate sign-in", () => {
       "Secure",
     ]);
     expectGateHeaders(response);
+    expect(response.headers.has("location")).toBe(false);
     expect(await response.text()).toBe("");
     expect(next).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("lets the issued cookie reach the app", async () => {
+    const { run, next, appResponse } = setup();
+    const cookie = (await run(login(secret))).headers.get("set-cookie")?.split(";")[0] ?? "";
+    const response = await run(
+      new Request("https://staging.example/api/me", { headers: { cookie } }),
+    );
+    expect(response).toBe(appResponse);
+    expect(next).toHaveBeenCalledOnce();
+  });
+
   it.each([
     login("wrong"),
+    login(""),
     new Request("https://staging.example/__staging-gate", { method: "POST" }),
     new Request("https://staging.example/__staging-gate", { method: "POST", body: "{}" }),
-  ])("rejects incorrect, missing, and invalid form submissions", async (request) => {
+  ])("rejects incorrect, empty, missing, and invalid form submissions", async (request) => {
     const { run, next, fetch } = setup();
     const response = await run(request);
     expect(response.status).toBe(401);
     expect(response.headers.has("set-cookie")).toBe(false);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(await response.json()).toEqual({ error: "staging_gate" });
     expectGateHeaders(response);
-    const body = await response.text();
-    expect(body).toContain("Incorrect passphrase");
-    expect(body).toContain('role="alert"');
-    expect(body).toContain("合言葉が違います");
-    expect(body).toContain('type="password"');
     expect(next).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    "https://evil.example/",
-    "//evil.example",
-    "/\\evil.example",
-    "/__staging-gate",
-    "/__staging-gate?again=1",
-    "/.//evil.example",
-    "/\t/evil.example",
-  ])("redirects unsafe or self-referential destinations to /", async (destination) => {
-    const response = await setup().run(login(secret, destination));
-    expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("/");
-  });
-
-  it("escapes the return path when redisplaying the form", async () => {
-    const response = await setup().run(login("wrong", `/notes?x="><script>&y='`));
-    const body = await response.text();
-    expect(body).toContain('value="/notes?x=&quot;&gt;&lt;script&gt;&amp;y=&#39;"');
-    expect(body).not.toContain("<script>");
   });
 });
 
@@ -223,7 +207,7 @@ describe("staging gate credentials", () => {
     try {
       vi.setSystemTime(now * 1000);
       const issued = await withStagingGate(login(secret), env, next);
-      expect(issued.status).toBe(303);
+      expect(issued.status).toBe(204);
       const cookie = issued.headers.get("set-cookie")?.split(";")[0] ?? "";
       expect(cookie).toMatch(/^__Host-zedi-staging-gate=1802592000\./);
       const request = new Request("https://staging.example/api/me", { headers: { cookie } });
@@ -238,7 +222,7 @@ describe("staging gate credentials", () => {
   });
 
   it("routes authenticated requests to the app or the asset binding", async () => {
-    const { run, next, fetch, appResponse, assetResponse } = setup();
+    const { run, next, fetch, appResponse } = setup();
     const response = await run(login(secret));
     const cookie = response.headers.get("set-cookie")?.split(";")[0];
     expect(cookie).toBeDefined();
@@ -255,11 +239,32 @@ describe("staging gate credentials", () => {
     expect(fetch).not.toHaveBeenCalled();
     for (const path of ["/notes", "/assets/x.js"]) {
       const request = new Request("https://staging.example" + path, { headers });
-      expect(await run(request)).toBe(assetResponse);
+      const asset = await run(request);
+      expect(await asset.text()).toBe("asset");
+      expect(asset.headers.get("x-robots-tag")).toBe("noindex");
       expect(fetch).toHaveBeenLastCalledWith(request);
     }
     expect(next).toHaveBeenCalledTimes(2);
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps status and headers of an asset response and tolerates immutable headers", async () => {
+    const immutable = Response.redirect("https://staging.example/notes", 302);
+    expect(() => immutable.headers.set("x", "y")).toThrow();
+    const env = {
+      STAGING_GATE: "required",
+      STAGING_GATE_SECRET: secret,
+      ASSETS: { fetch: async () => immutable },
+    };
+    const response = await withStagingGate(
+      new Request("https://staging.example/notes"),
+      env,
+      () => new Response("app"),
+      now,
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("https://staging.example/notes");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex");
   });
 
   it("uses the app for an authenticated request when no asset binding exists", async () => {

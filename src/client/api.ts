@@ -10,6 +10,7 @@ import type {
   SearchResponse,
   TagListResponse,
 } from "../shared/types";
+import { STAGING_GATE_ERROR } from "../shared/stagingGate";
 import type { Me } from "./lib/session";
 
 export class ApiError extends Error {
@@ -45,9 +46,12 @@ async function write(
   });
 }
 
-export async function fetchMe(): Promise<Me | null | "secondFactor"> {
+export async function fetchMe(): Promise<Me | null | "secondFactor" | "stagingGate"> {
   const res = await fetch("/api/me");
-  if (res.status === 401) return null;
+  if (res.status === 401) {
+    const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+    return body?.error === STAGING_GATE_ERROR ? "stagingGate" : null;
+  }
   if (res.status === 403) {
     const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
     if (body?.error === "second_factor_required") return "secondFactor";

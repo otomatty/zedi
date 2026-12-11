@@ -73,7 +73,7 @@
       "name": "zedi-app-staging",
       "workers_dev": false,
       "preview_urls": false,
-      // Send every request to the Worker so the staging gate runs before static assets are served.
+      // Send every request to the Worker so it can accept the passphrase and add `noindex`. The assets themselves are served without the passphrase.
       "assets": {
         "directory": "./dist/client",
         "binding": "ASSETS",

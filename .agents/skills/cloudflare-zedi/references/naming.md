@@ -6,7 +6,7 @@
 
 ## ドメイン / Domains
 
-以下は予定のドメイン。staging は Worker 内の門番（staging gate、`src/worker/stagingGate/`）で守る。
+以下は予定のドメイン。staging は Worker 内の門番（staging gate、`src/worker/stagingGate/`）で守る。静的アセットは合言葉なしで配信し、API・リアルタイム・テスト用 IdP だけを止める。
 
 | 用途   | production      | staging                 |
 | ------ | --------------- | ----------------------- |

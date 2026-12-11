@@ -12,7 +12,7 @@ import {
   waitFor,
 } from "@testing-library/dom";
 import { flushSync, render } from "hono/jsx/dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { pageOutbox } from "./offline";
 import { router } from "./routing";
@@ -529,4 +529,58 @@ it("closes the creation dialog and opens the new note without waiting for the li
   await waitFor(() => expect(queryByRole(document.body, "dialog")).toBeNull());
   reloaded();
   render(null, root);
+});
+
+describe("staging gate", () => {
+  const me = { user: { id: "u1", name: "葵", email: "a@example.test" }, defaultNoteId: "n1" };
+
+  function stubGate(afterPass: () => Response) {
+    let passed = false;
+    const requests = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/__staging-gate") {
+        passed = true;
+        return new Response(null, { status: 204 });
+      }
+      if (url === "/api/me") {
+        return passed ? afterPass() : Response.json({ error: "staging_gate" }, { status: 401 });
+      }
+      if (url === "/api/sign-in-options") return Response.json({ google: true, testIdp: false });
+      if (url === "/api/notes/n1") {
+        return Response.json({ id: "n1", title: "日記", role: "owner", visibility: "private" });
+      }
+      if (url.includes("/pages?")) {
+        return Response.json({ items: [], total: 0, nextCursor: null, role: "owner" });
+      }
+      void init;
+      return Response.json({ items: [] });
+    });
+    vi.stubGlobal("fetch", requests);
+    router.navigate("/notes");
+    const root = document.createElement("div");
+    document.body.append(root);
+    render(<App />, root);
+    return root;
+  }
+
+  async function enter(root: HTMLElement) {
+    const field = (await findByTestId(root, "staging-passphrase")) as HTMLInputElement;
+    field.value = "secret";
+    // hono の form は、信頼できない submit に detail を要る。
+    field.form?.dispatchEvent(
+      new CustomEvent("submit", { bubbles: true, cancelable: true, detail: {} }),
+    );
+  }
+
+  it("asks for the passphrase, then offers sign-in when there is no session", async () => {
+    const root = stubGate(() => Response.json({ error: "unauthorized" }, { status: 401 }));
+    await enter(root);
+    await findByRole(root, "button", { name: "Google で続ける" });
+    expect(root.querySelector("[data-testid=staging-passphrase]")).toBeNull();
+  });
+
+  it("opens the app after the passphrase when the session is alive", async () => {
+    const root = stubGate(() => Response.json(me));
+    await enter(root);
+    await findByRole(root, "heading", { name: "日記" });
+  });
 });

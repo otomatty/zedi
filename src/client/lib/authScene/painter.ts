@@ -3,7 +3,7 @@ import type { Scene } from "./scenes";
 import {
   cameraFor,
   clamp,
-  cycleFrame,
+  growthFrame,
   growthFront,
   levelEase,
   nodeRadius,
@@ -54,9 +54,7 @@ interface Painter {
   frameNumber: number;
 }
 
-interface PaintFrame extends Camera, ReturnType<typeof visibleRange> {
-  fade: number;
-}
+type PaintFrame = Camera & ReturnType<typeof visibleRange>;
 
 export function createPainter(lattice: Lattice, scene: Scene): Painter {
   const { width, height, x, y } = lattice;
@@ -84,7 +82,7 @@ export function step(state: Painter, time: number, dt: number, snap = false): Pa
   const { lattice, scene, originX, originY, maxDistance, tone, accent, distance, level, sample } =
     state;
   const { pitch, width, height, cols, x, y, threshold, jitter } = lattice;
-  const { p, e, fade } = cycleFrame(time);
+  const { p, e } = growthFrame(time);
   const camera = cameraFor(pitch, originX, originY, e);
   const range = visibleRange(lattice, camera);
   const { c0, c1, r0, r1 } = range;
@@ -117,7 +115,7 @@ export function step(state: Painter, time: number, dt: number, snap = false): Pa
       level[i] = current + (target - current) * ease;
     }
   }
-  return { ...camera, ...range, fade };
+  return { ...camera, ...range };
 }
 
 export function paint(
@@ -129,7 +127,7 @@ export function paint(
 ): void {
   const { lattice, level, accent } = state;
   const { width, height, cols, x, y, pitch, threshold, accentRoll } = lattice;
-  const { zoom, focusX, focusY, fade, c0, c1, r0, r1 } = frame;
+  const { zoom, focusX, focusY, c0, c1, r0, r1 } = frame;
   const scale = radiusScale(pitch, zoom);
   const screenX = (i: number) => width / 2 + ((x[i] as number) - focusX) * zoom;
   const screenY = (i: number) => height / 2 + ((y[i] as number) - focusY) * zoom;
@@ -139,7 +137,7 @@ export function paint(
   ctx.fillStyle = colors.paper;
   ctx.fillRect(0, 0, width, height);
 
-  const guides = clamp((zoom - 2.2) / 4) * fade;
+  const guides = clamp((zoom - 2.2) / 4);
   if (guides > 0.01) {
     const radius = Math.max(0.9, scale * 0.14);
     ctx.globalAlpha = guides;
@@ -157,7 +155,7 @@ export function paint(
     ctx.fill();
   }
 
-  ctx.globalAlpha = fade * (zoom > 3 ? 1 : 0.55 + 0.15 * (zoom - 1));
+  ctx.globalAlpha = zoom > 3 ? 1 : 0.55 + 0.15 * (zoom - 1);
   ctx.strokeStyle = colors.link;
   ctx.lineWidth = Math.max(0.6, scale * 0.2);
   ctx.beginPath();
@@ -175,7 +173,7 @@ export function paint(
   }
   ctx.stroke();
 
-  ctx.globalAlpha = fade;
+  ctx.globalAlpha = 1;
   for (let pass = 0; pass < 2; pass++) {
     ctx.fillStyle = pass ? colors.accent : colors.ink;
     ctx.beginPath();

@@ -482,7 +482,15 @@ function Gate() {
       </div>
     );
   }
-  if (state.status === "signedOut") return <SignInPage />;
+  // 同じ位置・同じ要素で描く。状態が移っても SignInPage と背景のアニメーションを付け直さない。
+  if (state.status === "signedOut" || state.status === "stagingGate") {
+    return (
+      <SignInPage
+        stagingGate={state.status === "stagingGate"}
+        onStagingGatePassed={() => void session.refresh()}
+      />
+    );
+  }
   if (state.status === "secondFactor") {
     return (
       <SecondFactorPage

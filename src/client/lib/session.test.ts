@@ -145,6 +145,68 @@ describe("createSessionStore", () => {
   });
 });
 
+describe("staging gate", () => {
+  type Result = Me | null | "secondFactor" | "stagingGate";
+
+  it("is its own state when the passphrase has not been entered", async () => {
+    const store = createSessionStore(async () => "stagingGate");
+    await store.refresh();
+    expect(store.get()).toEqual({ status: "stagingGate" });
+  });
+
+  it("does not end the sign-in when the pass expires, and resumes after the passphrase", async () => {
+    let current: Result = me;
+    const onSignInEnded = vi.fn();
+    const store = createSessionStore(async () => current, { onSignInEnded });
+    await store.refresh();
+    current = "stagingGate";
+    await store.refresh();
+    expect(store.get()).toEqual({ status: "stagingGate" });
+    current = me;
+    await store.refresh();
+    expect(store.get()).toEqual({ status: "signedIn", me });
+    expect(onSignInEnded).not.toHaveBeenCalled();
+  });
+
+  it("still reports a real 401 after the gate once", async () => {
+    let current: Result = me;
+    const onSignInEnded = vi.fn();
+    const store = createSessionStore(async () => current, { onSignInEnded });
+    await store.refresh();
+    current = "stagingGate";
+    await store.refresh();
+    current = null;
+    await store.refresh();
+    expect(store.get()).toEqual({ status: "signedOut" });
+    expect(onSignInEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it("becomes signed out without a notice when nobody was signed in", async () => {
+    let current: Result = "stagingGate";
+    const onSignInEnded = vi.fn();
+    const store = createSessionStore(async () => current, { onSignInEnded });
+    await store.refresh();
+    current = null;
+    await store.refresh();
+    expect(store.get()).toEqual({ status: "signedOut" });
+    expect(onSignInEnded).not.toHaveBeenCalled();
+  });
+
+  it("confirmSignedIn moves to the gate without ending the sign-in", async () => {
+    let current: Result = me;
+    const onSignInEnded = vi.fn();
+    const store = createSessionStore(async () => current, { onSignInEnded });
+    await store.refresh();
+    current = "stagingGate";
+    await store.confirmSignedIn();
+    expect(store.get()).toEqual({ status: "stagingGate" });
+    expect(onSignInEnded).not.toHaveBeenCalled();
+    current = null;
+    await store.confirmSignedIn();
+    expect(onSignInEnded).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("confirmSignedIn", () => {
   it("ends the sign-in on a 401 without passing through unavailable", async () => {
     let current: Me | null = me;

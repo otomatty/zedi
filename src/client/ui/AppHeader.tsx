@@ -29,7 +29,7 @@ export function AppHeader({
   user,
 }: AppHeaderProps): JSX.Element {
   const viewport = useMemo(() => {
-    const query = window.matchMedia(compactNewPage ? "(max-width: 1280px)" : "(max-width: 640px)");
+    const query = window.matchMedia("(max-width: 640px)");
     return {
       subscribe: (notify: () => void) => {
         query.addEventListener("change", notify);
@@ -37,8 +37,8 @@ export function AppHeader({
       },
       snapshot: () => query.matches,
     };
-  }, [compactNewPage]);
-  const iconOnly = useSyncExternalStore(viewport.subscribe, viewport.snapshot);
+  }, []);
+  const narrowViewport = useSyncExternalStore(viewport.subscribe, viewport.snapshot);
 
   return (
     <header class="z-app-header">
@@ -47,7 +47,7 @@ export function AppHeader({
       <div class="z-app-header-actions">
         {actions}
         {onNewPage &&
-          (iconOnly ? (
+          (compactNewPage || narrowViewport ? (
             <IconButton icon="plus" label={newPageLabel} variant="filled" onClick={onNewPage} />
           ) : (
             <Button variant="primary" icon="plus" onClick={onNewPage} data-testid="new-page">

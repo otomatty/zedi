@@ -29,8 +29,8 @@ Cloudflare Worker 1 本ですべてを配信します（`wrangler.jsonc`）。�
   - 本番の環境（`wrangler.jsonc` の `env.production`）には `TEST_IDP` を置きません。単体テストでこれを確かめています。
 - `wrangler.jsonc` の最上位はローカル用（`zedi-app-local`）です。デプロイする環境は `env` の下にあり、`--env` を付けたときだけ使われます。
 - staging は `main` への push のたびに [`deploy.yml`](../.github/workflows/deploy.yml) が自動でデプロイします。本番は手動だけで、`deploy.yml` を `main` から実行して `production` を選びます。
-- staging は、合言葉を知っている人だけが見られます。
-- 人は最初に合言葉を入れます。機械は `x-staging-gate` ヘッダーで合言葉を送ります。
+- 合言葉なしで見られるのはアプリの画面（静的アセット。`noindex` 付き）だけです。API・リアルタイム・テスト用 IdP は合言葉が要ります。
+- 人はサインイン画面で合言葉を入れます。機械は `x-staging-gate` ヘッダーで合言葉を送ります。
 - 合言葉が未登録だと、staging はすべてのリクエストに 503 を返します。
 - 実装は `src/worker/stagingGate/` にあります。
 
