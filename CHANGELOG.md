@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0](https://github.com/otomatty/zedi/compare/zedi-v1.0.0...zedi-v1.1.0) (2026-12-11)
+
+
+### Features
+
+* ask for the staging passphrase on the sign-in page and play one scene per load ([#1254](https://github.com/otomatty/zedi/issues/1254)) ([84e0b45](https://github.com/otomatty/zedi/commit/84e0b45d41a2c5924355d9d2be065cb685e96bf1))
+* create, list, rename, recolor, delete and leave notes ([#1240](https://github.com/otomatty/zedi/issues/1240)) ([b7a5fed](https://github.com/otomatty/zedi/commit/b7a5fed9e84ffcdb76c224fd10a5cf068d33bba1))
+* declutter the page header ([#1256](https://github.com/otomatty/zedi/issues/1256)) ([055731e](https://github.com/otomatty/zedi/commit/055731eac7c85c0df87700cab1fb3058e1e94908))
+* draft pages with Claude from the editor's AI panel ([#1247](https://github.com/otomatty/zedi/issues/1247)) ([9ab17d2](https://github.com/otomatty/zedi/commit/9ab17d2d73b340c035c94329b6dcf81e4ac31057))
+* end other sessions when a sign-in method is removed ([#1252](https://github.com/otomatty/zedi/issues/1252)) ([f223c65](https://github.com/otomatty/zedi/commit/f223c65f398a9cf12cf618f786f109469c4364e3))
+* insert images in the editor and use the first as the card thumbnail ([#1244](https://github.com/otomatty/zedi/issues/1244)) ([586355a](https://github.com/otomatty/zedi/commit/586355a50028af187102aef9d28a2583b8cbd537))
+* let users delete their account after a recent second factor ([#1250](https://github.com/otomatty/zedi/issues/1250)) ([10efb32](https://github.com/otomatty/zedi/commit/10efb3271bde1967dcc6c3b6f7339905790a2af8))
+* make recovery codes easier to keep with a dated file and a low-count warning ([#1257](https://github.com/otomatty/zedi/issues/1257)) ([4c94366](https://github.com/otomatty/zedi/commit/4c943667f39f7955b11ba658ba3f97b0e8bb24b1))
+* match the staging gate page to the app's sign-in design ([#1249](https://github.com/otomatty/zedi/issues/1249)) ([1e1a368](https://github.com/otomatty/zedi/commit/1e1a368ec6932a3965ce1dc41a6e0e0acaf2b785))
+* rename a page from the editor title ([#1255](https://github.com/otomatty/zedi/issues/1255)) ([986fb3d](https://github.com/otomatty/zedi/commit/986fb3df118fd17cf3b38ad89553c4f996a65e7e))
+* resolve page connections through WikiLink page IDs ([#1258](https://github.com/otomatty/zedi/issues/1258)) ([72b790e](https://github.com/otomatty/zedi/commit/72b790e7047f2b0fb27bd06b257b258b9a20ef9d))
+
+
+### Bug Fixes
+
+* add a script to rebuild title keys with the app's normalization ([#1220](https://github.com/otomatty/zedi/issues/1220)) ([21bbfc8](https://github.com/otomatty/zedi/commit/21bbfc8ba958ee1168eac5bd3dd7f2e1117d0265))
+* keep image replacement off copies and alt text off stale baselines ([#1246](https://github.com/otomatty/zedi/issues/1246)) ([e2e6f0f](https://github.com/otomatty/zedi/commit/e2e6f0fa15e1310b6e2e09f998ab089c026a28f2))
+* keep the image replacement target across collaborative edits ([#1245](https://github.com/otomatty/zedi/issues/1245)) ([99664bf](https://github.com/otomatty/zedi/commit/99664bfb222056dd80471f3a9c78bebd68e6e6d8))
+* keep the page name readable in the desktop header ([#1218](https://github.com/otomatty/zedi/issues/1218)) ([21bbfc8](https://github.com/otomatty/zedi/commit/21bbfc8ba958ee1168eac5bd3dd7f2e1117d0265))
+* redirect the root to /notes so signed-in users land on their notes ([#1242](https://github.com/otomatty/zedi/issues/1242)) ([84c3fed](https://github.com/otomatty/zedi/commit/84c3fedf8a5f136672721690d49bfd20f65814ef))
+* return to the URL being viewed after signing in ([#1219](https://github.com/otomatty/zedi/issues/1219)) ([21bbfc8](https://github.com/otomatty/zedi/commit/21bbfc8ba958ee1168eac5bd3dd7f2e1117d0265))
+
 ## [1.0.0](https://github.com/otomatty/zedi/compare/zedi-v0.24.0...zedi-v1.0.0) (2026-12-07)
 
 
