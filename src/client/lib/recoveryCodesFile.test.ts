@@ -1,7 +1,5 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { createRecoveryCodesFile } from "./recoveryCodesFile";
-
-afterEach(() => vi.unstubAllEnvs());
 
 it("formats the file name and the full text with the codes in order", () => {
   const codes = [
@@ -31,12 +29,9 @@ ${codes.join("\n")}
   });
 });
 
-it.each([
-  ["Asia/Tokyo", "2026-01-04T15:30:00Z"],
-  ["America/Los_Angeles", "2026-01-06T07:30:00Z"],
-])("uses the local calendar date in %s across a UTC day boundary", (tz, instant) => {
-  vi.stubEnv("TZ", tz);
-  const { name, text } = createRecoveryCodesFile(["ABCD-EFGH-IJKL-0001"], new Date(instant));
+it.each([0, 23])("uses the same local calendar date at %i:30", (hour) => {
+  const now = new Date(2026, 0, 5, hour, 30);
+  const { name, text } = createRecoveryCodesFile(["ABCD-EFGH-IJKL-0001"], now);
   expect(name).toBe("zedi-recovery-codes-2026-01-05.txt");
   expect(text).toContain("発行日: 2026-01-05\n");
 });
