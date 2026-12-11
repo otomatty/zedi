@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
+import { focusManager, QueryClient } from "@tanstack/query-core";
 import {
+  findByLabelText,
   findByRole,
   findByTestId,
   fireEvent,
   getByRole,
+  queryAllByTestId,
   queryByRole,
   queryByTestId,
   waitFor,
@@ -39,6 +42,7 @@ it("switches readable notes, hides viewer creation, and replaces the titled crea
   };
   const payloads: Record<string, unknown> = {
     "/api/me": { user: { id: "u1", name: "葵", email: "a@example.test" }, defaultNoteId: "n1" },
+    "/api/second-factor": recoveryStatus(10),
     "/api/notes": { items: [mine, shared] },
     "/api/notes/n1": mine,
     "/api/notes/n2": shared,
@@ -85,10 +89,21 @@ it("switches readable notes, hides viewer creation, and replaces the titled crea
   );
 });
 
-function stubApi(notes: Record<string, unknown>[]) {
+const recoveryStatus = (remaining: number) => ({
+  verified: true,
+  totp: true,
+  passkeys: 0,
+  recoveryCodesRemaining: remaining,
+});
+
+function stubApi(
+  notes: Record<string, unknown>[],
+  status = () => Promise.resolve(Response.json(recoveryStatus(10))),
+) {
   const me = { user: { id: "u1", name: "葵", email: "a@example.test" }, defaultNoteId: "n1" };
   const requests = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === "/api/me") return Response.json(me);
+    if (url === "/api/second-factor") return status();
     if (url === "/api/notes" && init?.method === "POST") {
       const { title, color } = JSON.parse(String(init.body));
       notes.push({
@@ -207,6 +222,206 @@ async function freshApp() {
   ]);
   return { Fresh, freshRouter };
 }
+
+const recoveryBannerId = "recovery-codes-low-banner";
+
+async function openApp(path = "/notes") {
+  const { Fresh, freshRouter } = await freshApp();
+  freshRouter.navigate(path);
+  const root = document.createElement("div");
+  document.body.append(root);
+  render(<Fresh />, root);
+  return { root, freshRouter };
+}
+
+it("keeps the recovery banner visible without fetching the count again on focus", async () => {
+  const status = vi
+    .fn(async () => new Promise<Response>(() => {}))
+    .mockResolvedValueOnce(Response.json(recoveryStatus(2)));
+  const requests = stubApi([ownNote("n1", "日記", true)], status);
+  const getQueryCache = vi.spyOn(QueryClient.prototype, "getQueryCache");
+  const { root } = await openApp();
+  let client: QueryClient | undefined;
+  try {
+    const banner = await findByTestId(root, recoveryBannerId);
+    await findByRole(root, "heading", { name: "日記" });
+    // QueryClient のフォーカス購読を有効にし、通常のノート取得でイベントの到達を確認する。
+    client = getQueryCache.mock.contexts[0] as QueryClient;
+    client.mount();
+    const noteReads = () => requests.mock.calls.filter(([url]) => url === "/api/notes").length;
+    const before = noteReads();
+
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+
+    await waitFor(() => expect(noteReads()).toBeGreaterThan(before));
+    expect(status).toHaveBeenCalledTimes(1);
+    expect(queryByTestId(root, recoveryBannerId)).toBe(banner);
+  } finally {
+    client?.unmount();
+    focusManager.setFocused(undefined);
+    getQueryCache.mockRestore();
+    render(null, root);
+  }
+});
+
+it.each([
+  [0, "復旧用コードが残っていません。"],
+  [2, "復旧用コードが残り 2 個です。"],
+])("offers to renew recovery codes when %i remain", async (remaining, message) => {
+  stubApi([ownNote("n1", "日記", true)], async () => Response.json(recoveryStatus(remaining)));
+  const { root } = await openApp();
+  try {
+    const banner = await findByTestId(root, recoveryBannerId);
+    expect(queryAllByTestId(root, recoveryBannerId)).toHaveLength(1);
+    expect(banner.parentElement?.classList.contains("shell-banners")).toBe(true);
+    expect(banner.classList.contains("warn-band")).toBe(true);
+    expect(banner.getAttribute("role")).toBe("status");
+    expect(banner.textContent).toBe(`${message} セキュリティの画面で作り直す`);
+    expect(
+      getByRole(banner, "link", { name: "セキュリティの画面で作り直す" }).getAttribute("href"),
+    ).toBe("/settings/security");
+  } finally {
+    render(null, root);
+  }
+});
+
+it.each([
+  ["ten codes remain", () => Response.json(recoveryStatus(10))],
+  ["the request fails", () => new Response(null, { status: 503 })],
+] as const)("hides the recovery banner when %s", async (_, response) => {
+  const status = vi.fn(async () => response());
+  stubApi([ownNote("n1", "日記", true)], status);
+  const { root } = await openApp();
+  try {
+    await findByRole(root, "heading", { name: "日記" });
+    await waitFor(() => expect(status).toHaveBeenCalled());
+    expect(queryByTestId(root, recoveryBannerId)).toBeNull();
+  } finally {
+    render(null, root);
+  }
+});
+
+it("does not request recovery status while offline", async () => {
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  const status = vi.fn(async () => Response.json(recoveryStatus(2)));
+  stubApi([ownNote("n1", "日記", true)], status);
+  const { root } = await openApp();
+  try {
+    await findByTestId(root, "offline-banner");
+    await findByRole(root, "heading", { name: "日記" });
+    expect(status).not.toHaveBeenCalled();
+    expect(queryByTestId(root, recoveryBannerId)).toBeNull();
+
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    await findByTestId(root, recoveryBannerId);
+  } finally {
+    render(null, root);
+    online.mockRestore();
+  }
+});
+
+it("hides the banner in security settings and refreshes it after switching recovery codes", async () => {
+  let remaining = 2;
+  let finishRefresh: (response: Response) => void = () => {};
+  const refreshed = new Promise<Response>((resolve) => {
+    finishRefresh = resolve;
+  });
+  const status = vi
+    .fn(() => refreshed)
+    .mockResolvedValueOnce(Response.json(recoveryStatus(remaining)));
+  const requests = stubApi([ownNote("n1", "日記", true)], status);
+  const base = requests.getMockImplementation();
+  requests.mockImplementation(async (url, init) => {
+    switch (url) {
+      case "/api/second-factor/methods":
+        return Response.json({
+          totp: true,
+          passkeys: [],
+          recoveryCodesRemaining: remaining,
+          recentlyVerified: true,
+        });
+      case "/api/second-factor/recovery-codes":
+        return Response.json({ recoveryCodes: ["NEW-CODE"], offer: "OFFER" });
+      case "/api/second-factor/recovery-codes/confirm":
+        remaining = 10;
+        return new Response(null, { status: 204 });
+      default:
+        return base?.(url, init) as Promise<Response>;
+    }
+  });
+  const { root, freshRouter } = await openApp();
+  try {
+    await findByTestId(root, recoveryBannerId);
+    freshRouter.navigate("/settings/security");
+    const renew = await findByRole(root, "button", { name: "復旧用コードを作り直す" });
+    expect(queryByTestId(root, recoveryBannerId)).toBeNull();
+    fireEvent.click(renew);
+    fireEvent.click(await findByLabelText(root, "新しいコードを保存しました"));
+    fireEvent.click(await findByRole(root, "button", { name: "このコードに切り替える" }));
+    await waitFor(() => expect(root.textContent).toContain("残り 10 個"));
+
+    freshRouter.navigate("/notes");
+    await findByRole(root, "heading", { name: "日記" });
+    await waitFor(() => expect(status).toHaveBeenCalledTimes(2));
+    expect(queryByTestId(root, recoveryBannerId)).toBeNull();
+    finishRefresh(Response.json(recoveryStatus(remaining)));
+    await waitFor(() => expect(queryByTestId(root, recoveryBannerId)).toBeNull());
+  } finally {
+    render(null, root);
+  }
+});
+
+it("fetches a new count after re-verification even if the earlier request is still pending", async () => {
+  let remaining = 1;
+  let recentlyVerified = false;
+  const status = vi
+    .fn(async () => Response.json(recoveryStatus(remaining)))
+    .mockImplementationOnce(() => new Promise<Response>(() => {}));
+  const requests = stubApi([ownNote("n1", "日記", true)], status);
+  const base = requests.getMockImplementation();
+  requests.mockImplementation(async (url, init) => {
+    switch (url) {
+      case "/api/second-factor/methods":
+        return Response.json({
+          totp: true,
+          passkeys: [],
+          recoveryCodesRemaining: remaining,
+          recentlyVerified,
+        });
+      case "/api/second-factor/recovery-code/verify":
+        remaining = 0;
+        recentlyVerified = true;
+        return Response.json({ recoveryCodesRemaining: remaining });
+      default:
+        return base?.(url, init) as Promise<Response>;
+    }
+  });
+  const { root, freshRouter } = await openApp();
+  try {
+    await waitFor(() => expect(status).toHaveBeenCalledTimes(1));
+    expect(queryByTestId(root, recoveryBannerId)).toBeNull();
+    freshRouter.navigate("/settings/security");
+    fireEvent.click(await findByRole(root, "button", { name: "復旧用コードを使う" }));
+    fireEvent.input(await findByLabelText(root, "復旧用コード"), {
+      target: { value: "ABCD-EFGH-IJKL-MNOP" },
+    });
+    const verify = (await findByRole(root, "button", { name: "確認する" })) as HTMLButtonElement;
+    await waitFor(() => expect(verify.disabled).toBe(false));
+    verify.form?.dispatchEvent(
+      new CustomEvent("submit", { bubbles: true, cancelable: true, detail: {} }),
+    );
+    await findByTestId(root, "recovery-codes-low");
+    await waitFor(() => expect(root.textContent).toContain("残り 0 個"));
+    freshRouter.navigate("/notes");
+    expect((await findByTestId(root, recoveryBannerId)).textContent).toContain(
+      "復旧用コードが残っていません。",
+    );
+  } finally {
+    render(null, root);
+  }
+});
 
 async function deleteFromIndex(deleted: Promise<Response>, defaultNoteId = "n1") {
   const notes = [ownNote("n1", "日記", true), ownNote("n2", "旅行")];

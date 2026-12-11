@@ -20,6 +20,8 @@ export interface UseQueryOptions<T> {
   queryFn: () => Promise<T>;
   staleTime?: number;
   enabled?: boolean;
+  refetchOnWindowFocus?: boolean;
+  retry?: boolean | number;
 }
 
 export function useQuery<T>(options: UseQueryOptions<T>): QueryObserverResult<T> {

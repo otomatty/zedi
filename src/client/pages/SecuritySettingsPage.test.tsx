@@ -1,7 +1,16 @@
 // @vitest-environment happy-dom
-import { findByLabelText, findByRole, fireEvent, queryByRole, waitFor } from "@testing-library/dom";
+import {
+  findByLabelText,
+  findByRole,
+  findByTestId,
+  findByText,
+  fireEvent,
+  queryByRole,
+  queryByTestId,
+  waitFor,
+} from "@testing-library/dom";
 import { flushSync, render } from "hono/jsx/dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { takeAccountDeletedNotice } from "../lib/accountDeleted";
 import type { WebAuthnClient } from "../lib/webauthn";
 import {
@@ -93,6 +102,25 @@ async function enter(container: HTMLElement, label: string, value: string, butto
 }
 
 describe("SecuritySettingsPage: what is registered", () => {
+  it.each([
+    [0, "復旧用コードが残っていません。作り直してください。"],
+    [3, "復旧用コードの残りが少なくなっています。作り直してください。"],
+    [4, null],
+  ])("shows the appropriate warning when %i recovery codes remain", async (remaining, message) => {
+    const { container } = mount(
+      fakeApi({ methods: vi.fn(async () => methodsOf({ recoveryCodesRemaining: remaining })) }),
+    );
+    const count = await findByText(container, new RegExp(`残り ${remaining} 個`));
+    const warning = queryByTestId(container, "recovery-codes-low");
+    if (message === null) {
+      expect(warning).toBeNull();
+    } else {
+      expect(warning?.textContent).toBe(message);
+      expect(warning?.getAttribute("role")).toBe("status");
+      expect(warning?.parentElement).toBe(count.parentElement);
+    }
+  });
+
   it("lists the passkeys, the authenticator app and the recovery codes left", async () => {
     const { container } = mount(fakeApi());
     const list = await findByRole(container, "list", { name: "登録したパスキー" });
@@ -298,6 +326,59 @@ describe("SecuritySettingsPage: changes", () => {
 });
 
 describe("SecuritySettingsPage: new recovery codes", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("downloads the dated file with the new recovery codes without marking them saved", async () => {
+    const { container } = mount(fakeApi());
+    await click(container, "復旧用コードを作り直す");
+    const download = await findByTestId(container, "new-recovery-codes-download");
+    const savedBox = await findByLabelText(container, "新しいコードを保存しました");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 0, 5, 12));
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:new-codes");
+    const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const clicked: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(this.download);
+    });
+
+    fireEvent.click(download);
+
+    expect(clicked).toEqual(["zedi-recovery-codes-2026-01-05.txt"]);
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const blob = createObjectURL.mock.calls[0]?.[0];
+    if (!(blob instanceof Blob)) throw new Error("復旧用コードのファイルがありません");
+    const text = await blob.text();
+    expect(text).toContain("発行日: 2026-01-05\n");
+    expect(text.endsWith(`\n\n${CODES.join("\n")}\n`)).toBe(true);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:new-codes");
+    expect(savedBox).toHaveProperty("checked", false);
+  });
+
+  it("copies the new recovery codes as plain lines and shows confirmation", async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const { container } = mount(fakeApi());
+    await click(container, "復旧用コードを作り直す");
+    const copy = await findByTestId(container, "new-recovery-codes-copy");
+    expect(copy.textContent).toBe("コピー");
+
+    fireEvent.click(copy);
+
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(CODES.join("\n"));
+    await findByRole(container, "button", { name: "コピーしました" });
+    expect(await findByLabelText(container, "新しいコードを保存しました")).toHaveProperty(
+      "checked",
+      false,
+    );
+  });
+
   it("shows new recovery codes, and switches to them once the user saved them", async () => {
     const api = fakeApi();
     const { container } = mount(api);
@@ -309,11 +390,17 @@ describe("SecuritySettingsPage: new recovery codes", () => {
       name: "このコードに切り替える",
     })) as HTMLButtonElement;
     expect(switchTo.disabled).toBe(true);
+    await findByTestId(container, "new-recovery-codes-copy");
+    await findByTestId(container, "new-recovery-codes-download");
 
     await saved(container);
     await click(container, "このコードに切り替える");
     await waitFor(() => expect(api.confirmRecoveryCodes).toHaveBeenCalledWith("OFFER"));
     await waitFor(() => expect(container.textContent).toContain("前のコードは使えなくなりました"));
+    expect(queryByTestId(container, "new-recovery-codes-copy")).toBeNull();
+    expect(queryByTestId(container, "new-recovery-codes-download")).toBeNull();
+    const switchedList = await findByRole(container, "list", { name: "新しい復旧用コード" });
+    expect([...switchedList.querySelectorAll("li")].map((li) => li.textContent)).toEqual(CODES);
     expect(api.methods).toHaveBeenCalledTimes(2);
   });
 

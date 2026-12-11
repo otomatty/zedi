@@ -1,8 +1,9 @@
 import type { HtmlEscapedString } from "hono/utils/html";
-import { useEffect, useId, useRef, useState } from "hono/jsx/dom";
+import { useId, useState } from "hono/jsx/dom";
 import { qrCode } from "../lib/qrCode";
 import { Button } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
+import { RecoveryCodesActions } from "../ui/RecoveryCodesActions";
 import { TextField } from "../ui/TextField";
 
 const grouped = (secret: string) => secret.match(/.{1,4}/g)?.join(" ") ?? secret;
@@ -76,34 +77,9 @@ function Chip({ icon, children }: { icon?: IconName; children: string }) {
   );
 }
 
-function downloadCodes(codes: string[]) {
-  const url = URL.createObjectURL(new Blob([`${codes.join("\n")}\n`], { type: "text/plain" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "zedi-recovery-codes.txt";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
 /** コードが付かない追加のときは何も出さず、保存済みとして数える。 */
 function useRecoveryCodes(codes: string[] | undefined) {
   const [saved, setSaved] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const copy = (list: string[]) => {
-    // Copying is a convenience: without a clipboard (or when it refuses) nothing happens.
-    navigator.clipboard?.writeText(list.join("\n")).then(
-      () => {
-        setCopied(true);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setCopied(false), 2000);
-      },
-      () => {},
-    );
-  };
   const view = codes ? (
     <section class="recovery-sheet">
       <div class="recovery-head">
@@ -120,24 +96,7 @@ function useRecoveryCodes(codes: string[] | undefined) {
           <li>{code}</li>
         ))}
       </ol>
-      <div class="recovery-actions">
-        <Button
-          size="sm"
-          icon={copied ? "check" : "copy"}
-          onClick={() => copy(codes)}
-          data-testid="recovery-codes-copy"
-        >
-          {copied ? "コピーしました" : "コピー"}
-        </Button>
-        <Button
-          size="sm"
-          icon="download"
-          onClick={() => downloadCodes(codes)}
-          data-testid="recovery-codes-download"
-        >
-          ダウンロード
-        </Button>
-      </div>
+      <RecoveryCodesActions codes={codes} testId="recovery-codes" />
       <label class="checkbox recovery-confirm">
         <input
           type="checkbox"
