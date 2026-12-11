@@ -128,11 +128,20 @@ export function SignInPage({
   const [pending, setPending] = useState<Provider | null>(null);
   const [startFailed, setStartFailed] = useState(false);
   // 両方の印を消し、アカウント削除の案内を先に出す。
-  const [notice] = useState<"deleted" | "ended" | null>(() => {
+  const [notice, setNotice] = useState<"deleted" | "ended" | null>(() => {
     const deleted = takeAccountDeletedNotice();
     const ended = takeSignInEndedNotice();
     return deleted ? "deleted" : ended ? "ended" : null;
   });
+
+  // 合言葉欄の間にセッションが切れていると、通したあとの印は付け直されない同じ画面に残る。
+  const gatedRef = useRef(stagingGate);
+  useEffect(() => {
+    if (gatedRef.current && !stagingGate && takeSignInEndedNotice()) {
+      setNotice((current) => current ?? "ended");
+    }
+    gatedRef.current = stagingGate;
+  }, [stagingGate]);
 
   useEffect(() => {
     if (stagingGate) return;

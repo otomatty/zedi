@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { findByRole, fireEvent, queryByRole, waitFor } from "@testing-library/dom";
-import { render } from "hono/jsx/dom";
+import { render, useState } from "hono/jsx/dom";
 import { describe, expect, it, vi } from "vitest";
 import { markAccountDeleted } from "../lib/accountDeleted";
-import { markSignInEnded } from "../lib/signInEnded";
+import { markSignInEnded, takeSignInEndedNotice } from "../lib/signInEnded";
 import { SignInPage, type SignInOptions } from "./SignInPage";
 
 function mount(options: SignInOptions | Error, startSignIn = vi.fn(async () => {})) {
@@ -258,6 +258,47 @@ describe("SignInPage behind the staging gate", () => {
     expect(loadOptions).toHaveBeenCalledTimes(1);
     expect(container.querySelector("[data-testid=staging-passphrase]")).toBeNull();
     expect(container.textContent).not.toContain("ステージング環境");
+  });
+
+  // 実アプリと同じく、SignInPage を付け直さずに stagingGate だけ切り替える。
+  function mountToggled() {
+    const container = document.createElement("div");
+    document.body.append(container);
+    let setGate: (value: boolean) => void = () => {};
+    function Host() {
+      const [gate, set] = useState(true);
+      setGate = set;
+      return (
+        <SignInPage
+          stagingGate={gate}
+          loadOptions={async () => ({ google: true, testIdp: false })}
+          startSignIn={vi.fn()}
+          submitPassphrase={async () => true}
+        />
+      );
+    }
+    render(<Host />, container);
+    return { container, passGate: () => setGate(false) };
+  }
+
+  it("tells that the sign-in ended once the gate is passed, and clears the mark", async () => {
+    const { container, passGate } = mountToggled();
+    await waitFor(() => expect(input(container)).toBeTruthy());
+    expect(queryByRole(container, "status")).toBeNull();
+    markSignInEnded();
+    passGate();
+    expect((await findByRole(container, "status")).textContent).toContain(
+      "サインインが終わりました。もう一度サインインしてください。",
+    );
+    expect(takeSignInEndedNotice()).toBe(false);
+  });
+
+  it("shows no notice after the gate is passed when nothing marked the sign-in as ended", async () => {
+    const { container, passGate } = mountToggled();
+    await waitFor(() => expect(input(container)).toBeTruthy());
+    passGate();
+    await findByRole(container, "button", { name: "Google で続ける" });
+    expect(queryByRole(container, "status")).toBeNull();
   });
 
   it("shows no passphrase field without stagingGate", async () => {
