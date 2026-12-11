@@ -180,9 +180,9 @@ export const pageLinks = sqliteTable(
     targetId: text("target_id"),
   },
   (t) => [
-    primaryKey({ columns: [t.sourcePageId, t.targetKey] }),
     index("page_links_note_target").on(t.noteId, t.targetKey),
     index("page_links_note_target_id").on(t.noteId, t.targetId),
+    index("page_links_source").on(t.sourcePageId),
   ],
 );
 

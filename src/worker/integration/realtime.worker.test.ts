@@ -102,6 +102,37 @@ describe("realtime (PageRoom Durable Object)", () => {
     expect(await savedLinks()).toEqual([{ ...expectedLink, target_id: replacementId }]);
   });
 
+  it("projects two same-title WikiLinks with different target IDs in document order", async () => {
+    const owner = await signIn(uniqueEmail("ws-project-same-link-title"));
+    const pageId = await newPage(owner, "Source");
+    const firstId = await newPage(owner, "Linked Page");
+    const secondId = await newPage(owner, "Linked Page");
+    const stub = await getServerByName(env.PageRoom as DurableObjectNamespace<PageRoom>, pageId);
+
+    await runInDurableObject(stub, async (room: PageRoom) => {
+      const paragraph = new Y.XmlElement("paragraph");
+      const links = [firstId, secondId].map((id) => {
+        const link = new Y.XmlElement("wikiLink");
+        link.setAttribute("title", "Linked Page");
+        link.setAttribute("targetId", id);
+        return link;
+      });
+      paragraph.insert(0, links);
+      room.document.getXmlFragment("default").insert(0, [paragraph]);
+      await room.onSave();
+    });
+
+    const { results } = await env.DB.prepare(
+      "SELECT target_key, target_title, target_id FROM page_links WHERE source_page_id = ? ORDER BY rowid",
+    )
+      .bind(pageId)
+      .all();
+    expect(results).toEqual([
+      { target_key: "linked page", target_title: "Linked Page", target_id: firstId },
+      { target_key: "linked page", target_title: "Linked Page", target_id: secondId },
+    ]);
+  });
+
   it("leaves the D1 projection unchanged when saving a WikiLink without an ID twice", async () => {
     const owner = await signIn(uniqueEmail("ws-project-no-link-id"));
     const pageId = await newPage(owner, "Source");

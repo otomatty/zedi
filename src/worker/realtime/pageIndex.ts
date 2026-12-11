@@ -62,12 +62,11 @@ export function extractPageIndex(doc: Y.Doc): PageIndex {
       if (typeof title === "string") {
         const key = normalizePageKey(title);
         if (key) {
-          const link = links.get(key);
           const id = node.getAttribute("targetId");
           const targetId =
             typeof id === "string" && pageIdPattern.test(id) ? id.toLowerCase() : null;
-          if (!link) links.set(key, { key, title: title.trim(), targetId });
-          else link.targetId ??= targetId;
+          const pair = JSON.stringify([key, targetId]);
+          if (!links.has(pair)) links.set(pair, { key, title: title.trim(), targetId });
         }
       }
     }

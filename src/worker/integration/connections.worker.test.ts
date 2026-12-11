@@ -418,6 +418,41 @@ describe("page connections", () => {
     expect(await connections(replacement)).toMatchObject({ backlinks: [{ id: legacy }] });
   });
 
+  it("keeps both same-title links after a rename and groups each destination separately", async () => {
+    const { cookie, noteId } = await account("links-reused-title");
+    const original = await createPage(cookie, noteId, "Old");
+    const source = await createPage(cookie, noteId, "Source", 20);
+    const renamedReference = await createPage(cookie, noteId, "Renamed reference");
+    const oldReference = await createPage(cookie, noteId, "Old reference", 10);
+    await addLink(source, noteId, "old", "OLD", original);
+    const rename = await api(`/api/pages/${original}`, cookie, {
+      method: "PATCH",
+      body: { title: "New" },
+    });
+    expect(rename.status).toBe(204);
+    const replacement = await createPage(cookie, noteId, "Old");
+    await addLink(source, noteId, "old", "Old", replacement);
+    await addLink(source, noteId, "old", "old");
+    await addLink(renamedReference, noteId, "new", "New");
+    await addLink(oldReference, noteId, "old", "Old");
+
+    const connections = (id: string) => read(`/api/pages/${id}/connections`, cookie);
+    expect(await connections(source)).toMatchObject({
+      outgoing: [
+        { title: "OLD", pageId: original },
+        { title: "Old", pageId: replacement },
+      ],
+      missing: [],
+      groups: [
+        { bridge: { title: "OLD", pageId: original }, pages: [{ id: renamedReference }] },
+        { bridge: { title: "Old", pageId: replacement }, pages: [{ id: oldReference }] },
+      ],
+    });
+    expect(await connections(replacement)).toMatchObject({
+      backlinks: [{ id: source }, { id: oldReference }],
+    });
+  });
+
   it("resolves duplicate titles by creation order unless an ID selects the other page", async () => {
     const { cookie, noteId } = await account("links-duplicate-title");
     const first = await createPage(cookie, noteId, "Same Title", 10);
@@ -448,6 +483,7 @@ describe("page connections", () => {
     const unresolved = await createPage(cookie, noteId, "Unresolved");
     await addLink(source, noteId, "local", "Local", external);
     await addLink(source, noteId, "absent", "Absent", crypto.randomUUID());
+    await addLink(source, noteId, "absent", "ABSENT");
     await addLink(resolved, noteId, "local", "LOCAL", crypto.randomUUID());
     await addLink(resolved, noteId, "absent", "Absent", target);
     await addLink(unresolved, noteId, "absent", "ABSENT", external);
@@ -461,10 +497,7 @@ describe("page connections", () => {
       ],
     });
     expect(await read(`/api/pages/${resolved}/connections`, cookie)).toMatchObject({
-      outgoing: [
-        { title: "LOCAL", pageId: target },
-        { title: "Absent", pageId: target },
-      ],
+      outgoing: [{ title: "LOCAL", pageId: target }],
       missing: [],
     });
     const { backlinks } = await read<{ backlinks: Card[] }>(
