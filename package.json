@@ -72,7 +72,7 @@
     "@tiptap/y-tiptap": "3.0.11",
     "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.23",
+    "hono": "^5.0.1",
     "marked": "^18.4.0",
     "partyserver": "^0.5.10",
     "uqr": "^0.1.3",
