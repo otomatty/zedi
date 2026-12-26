@@ -27,7 +27,6 @@ export function SearchPalette(props: {
   noteTitle?: string;
   canCreate?: boolean;
   onCreate?(title: string): void;
-  onAskAi?(query: string): void;
   onSelect(page: { id: string }): void;
   onClose(): void;
 }): HtmlEscapedString | Promise<HtmlEscapedString> {
@@ -53,26 +52,15 @@ export function SearchPalette(props: {
     onSelect: () => props.onSelect(page),
   }));
   const commands = [];
-  if (term && !searching) {
-    const { onCreate, onAskAi } = props;
-    if (props.canCreate !== false && onCreate) {
-      commands.push({
-        id: "command:create",
-        label: `「${term}」というページを作る`,
-        icon: "plus" as const,
-        command: true,
-        onSelect: () => onCreate(term),
-      });
-    }
-    if (onAskAi) {
-      commands.push({
-        id: "command:ask-ai",
-        label: "AI の画面を開く",
-        icon: "pen" as const,
-        command: true,
-        onSelect: () => onAskAi(term),
-      });
-    }
+  const { onCreate } = props;
+  if (term && !searching && props.canCreate !== false && onCreate) {
+    commands.push({
+      id: "command:create",
+      label: `「${term}」というページを作る`,
+      icon: "plus" as const,
+      command: true,
+      onSelect: () => onCreate(term),
+    });
   }
 
   return (

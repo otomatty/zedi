@@ -43,6 +43,7 @@ const EditorPage = lazyPage<{
   user: Me["user"];
   headerActions: HTMLElement | null;
   onShare?: (noteId: string) => void;
+  onPageQueued?: () => void;
 }>(() => import("./pages/EditorPage"));
 const AiChatPage = lazyPage<Record<string, never>>(() => import("./pages/AiChatPage"));
 const SecuritySettingsPage = lazyPage<{
@@ -318,13 +319,6 @@ function Shell({ me }: { me: Me }) {
               current: route?.value === "notes",
             },
             {
-              href: "/ai",
-              label: "AI と書く",
-              icon: "pen",
-              tone: "accent",
-              current: route?.value === "ai",
-            },
-            {
               href: "/settings/security",
               label: "セキュリティ",
               icon: "shield",
@@ -389,6 +383,7 @@ function Shell({ me }: { me: Me }) {
             user={me.user}
             headerActions={headerActions}
             onShare={note?.role === "owner" ? setShareNoteId : undefined}
+            onPageQueued={() => void sync()}
           />
         )}
         {newRoute &&
@@ -450,10 +445,6 @@ function Shell({ me }: { me: Me }) {
             router.navigate(
               `/new?title=${encodeURIComponent(title)}&note=${encodeURIComponent(noteId)}`,
             );
-          }}
-          onAskAi={() => {
-            setPaletteOpen(false);
-            router.navigate("/ai");
           }}
         />
       )}

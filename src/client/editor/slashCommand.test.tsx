@@ -80,6 +80,17 @@ describe("slash commands", () => {
     expect(editor.getText().trim()).toBe("");
   });
 
+  it("keeps the Japanese text before a slash command", async () => {
+    const editor = mount();
+    await typeSlash(editor, "これは/h1");
+    pick("見出し 1");
+    expect(editor.getJSON().content?.[0]).toMatchObject({
+      type: "heading",
+      attrs: { level: 1 },
+      content: [{ type: "text", text: "これは" }],
+    });
+  });
+
   it("opens the image dialog for a new image and removes the typed command", async () => {
     const images = host();
     const editor = mount(images);

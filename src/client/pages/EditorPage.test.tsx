@@ -6,7 +6,7 @@ import { createRoot } from "hono/jsx/dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Awareness } from "y-protocols/awareness";
 import * as Y from "yjs";
-import type { ConnectionsResponse, PageDetail } from "../../shared/types";
+import type { ConnectionsResponse, PageDetail, PageListItem } from "../../shared/types";
 import { QueryClientContext } from "../lib/query";
 import { pageOutbox } from "../offline";
 import EditorPage from "./EditorPage";
@@ -75,11 +75,13 @@ function mount({
   currentPage = page,
   currentConnections = connections,
   patchStatus = 204,
+  searchItems = [],
   collab = false,
 }: {
   currentPage?: PageDetail;
   currentConnections?: ConnectionsResponse;
   patchStatus?: number;
+  searchItems?: PageListItem[];
   collab?: boolean;
 } = {}) {
   history.replaceState(null, "", collab ? "/notes/p1?caret=0" : "/notes/p1?collab=0");
@@ -89,6 +91,10 @@ function mount({
       const body = JSON.parse(String(init.body));
       if (patchStatus === 204 && typeof body.title === "string") title = body.title;
       return new Response(null, { status: patchStatus });
+    }
+    if (path.startsWith("/api/search?") || path.startsWith("/api/notes/n1/pages?")) {
+      if (!navigator.onLine) throw new TypeError("offline");
+      return Response.json({ items: searchItems });
     }
     if (path === "/api/ai/usage") return Response.json({ limit: 30, remaining: 12 });
     if (path.endsWith("/connections")) {
@@ -151,6 +157,277 @@ async function mountForConnectionRefresh() {
   });
   return { ...editor, doc, connectionRequests };
 }
+
+describe("EditorPage WikiLinks", () => {
+  it.each([true, false])(
+    "queues a WikiLink target in the open note (online: %s)",
+    async (online) => {
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
+      const { render, container } = mount({
+        currentPage: { ...page, noteId: "current-note", role: "editor" },
+      });
+      const previousCallback = vi.fn();
+      const onPageQueued = vi.fn();
+      render(<EditorPage id="p1" defaultNoteId="default-note" onPageQueued={previousCallback} />);
+      const editor = await waitFor(() => {
+        const mounted = window.__zediApp?.editor;
+        if (!mounted) throw new Error("Expected the editor to mount");
+        return mounted;
+      });
+      render(<EditorPage id="p1" defaultNoteId="default-note" onPageQueued={onPageQueued} />);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      expect(window.__zediApp?.editor).toBe(editor);
+
+      const originalUrl = location.href;
+      editor.commands.focus();
+      editor.commands.insertContent("[[まだないページ");
+      fireEvent.mouseDown(
+        await within(document.body).findByRole("option", {
+          name: "「まだないページ」というページを作る",
+        }),
+      );
+      expect(pageOutbox.all()).toEqual([
+        {
+          id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+          noteId: "current-note",
+          title: "まだないページ",
+          createdAt: expect.any(Number),
+        },
+      ]);
+      const [queued] = pageOutbox.all();
+      if (!queued) throw new Error("Expected a queued page");
+      expect(onPageQueued).toHaveBeenCalledExactlyOnceWith();
+      expect(previousCallback).not.toHaveBeenCalled();
+      expect(location.href).toBe(originalUrl);
+      expect(
+        (await within(container).findByRole("link", { name: "まだないページ" })).getAttribute(
+          "href",
+        ),
+      ).toBe(`/notes/${queued.id}`);
+    },
+  );
+
+  it("moves the exact WikiLink title to the front even when search ranks it ninth", async () => {
+    const { render } = mount({
+      currentPage: { ...page, role: "editor" },
+      searchItems: [
+        ...Array.from({ length: 8 }, (_, i) => ({
+          ...card,
+          id: `result-${i}`,
+          title: `Topic ${i}`,
+        })),
+        { ...card, id: "exact", title: " Topic " },
+      ],
+    });
+    render(<EditorPage id="p1" defaultNoteId="n1" />);
+    await waitFor(() => expect(window.__zediApp?.editor).toBeDefined());
+    const editor = window.__zediApp?.editor;
+    editor?.commands.focus();
+    editor?.commands.insertContent("[[topic");
+    await within(document.body).findByRole("option", { name: "Topic" });
+    const options = within(document.body).getAllByRole("option");
+    expect(options.map((item) => item.textContent?.trim())).toEqual([
+      "Topic",
+      ...Array.from({ length: 7 }, (_, i) => `Topic ${i}`),
+    ]);
+  });
+});
+
+describe("EditorPage online WikiLink search", () => {
+  it("links to a newly queued page instead of offering to create it again online", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    const { render, container } = mount({ currentPage: { ...page, role: "editor" } });
+    const onPageQueued = vi.fn();
+    render(<EditorPage id="p1" defaultNoteId="n1" onPageQueued={onPageQueued} />);
+    const editor = await waitFor(() => {
+      const mounted = window.__zediApp?.editor;
+      if (!mounted) throw new Error("Expected the editor to mount");
+      return mounted;
+    });
+    const body = within(document.body);
+    editor.commands.focus();
+    editor.commands.insertContent("[[まだないページ");
+    fireEvent.mouseDown(
+      await body.findByRole("option", { name: "「まだないページ」というページを作る" }),
+    );
+    const [queued] = pageOutbox.all();
+    if (!queued) throw new Error("Expected a queued page");
+
+    editor.commands.insertContent("[[まだないページ");
+    const existing = await body.findByRole("option", { name: queued.title });
+    expect(body.queryByRole("option", { name: "「まだないページ」というページを作る" })).toBeNull();
+    fireEvent.mouseDown(existing);
+
+    expect(onPageQueued).toHaveBeenCalledExactlyOnceWith();
+    expect(pageOutbox.all()).toEqual([queued]);
+    await waitFor(() => {
+      const links = within(container).getAllByRole("link", { name: queued.title });
+      expect(links.map((link) => link.getAttribute("href"))).toEqual([
+        `/notes/${queued.id}`,
+        `/notes/${queued.id}`,
+      ]);
+    });
+  });
+
+  it.each(["", "topic"])(
+    "puts matching queued pages first without duplicate IDs for %j",
+    async (query) => {
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+      const { render } = mount({
+        currentPage: { ...page, role: "editor" },
+        searchItems: [
+          { ...card, id: "server", title: "Topic from server" },
+          { ...card, id: "queued", title: "Topic from queue" },
+        ],
+      });
+      pageOutbox.add({ id: "queued", noteId: "n1", title: "Topic from queue", createdAt: 1 });
+      pageOutbox.add({ id: "unrelated", noteId: "n1", title: "Unrelated", createdAt: 2 });
+      pageOutbox.add({ id: "other", noteId: "n2", title: "Topic in another note", createdAt: 3 });
+      render(<EditorPage id="p1" defaultNoteId="n1" />);
+      const editor = await waitFor(() => {
+        const mounted = window.__zediApp?.editor;
+        if (!mounted) throw new Error("Expected the editor to mount");
+        return mounted;
+      });
+      editor.commands.focus();
+      editor.commands.insertContent(`[[${query}`);
+
+      const body = within(document.body);
+      await body.findByRole("option", { name: "Topic from server" });
+      expect(body.getAllByRole("option").map((item) => item.textContent)).toEqual([
+        "Topic from queue",
+        ...(query ? [] : ["Unrelated"]),
+        "Topic from server",
+        ...(query ? ["「topic」というページを作る"] : []),
+      ]);
+    },
+  );
+
+  it("puts an exact title from the loaded note list ahead of server search results", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    const { client, render } = mount({
+      currentPage: { ...page, role: "editor" },
+      searchItems: [{ ...card, id: "server", title: "Topic details" }],
+    });
+    client.setQueryData(["pages", "n1"], {
+      pages: [
+        {
+          items: [
+            { ...card, id: "local", title: " Topic " },
+            { ...card, id: "local-partial", title: "More Topic details" },
+          ],
+          nextCursor: null,
+        },
+      ],
+      pageParams: [null],
+    });
+    render(<EditorPage id="p1" defaultNoteId="n1" />);
+    const editor = await waitFor(() => {
+      const mounted = window.__zediApp?.editor;
+      if (!mounted) throw new Error("Expected the editor to mount");
+      return mounted;
+    });
+    editor.commands.focus();
+    editor.commands.insertContent("[[topic");
+    const body = within(document.body);
+    await body.findByRole("option", { name: "Topic" });
+    expect(body.getAllByRole("option").map((item) => item.textContent?.trim())).toEqual([
+      "Topic",
+      "Topic details",
+    ]);
+  });
+});
+
+describe("EditorPage WikiLink search fallback", () => {
+  it.each([
+    ["", true, ["Topic"]],
+    ["topic", true, ["Topic"]],
+    ["topic", false, ["「topic」というページを作る"]],
+  ] as const)(
+    "uses local results on a network error for %j (cached: %s)",
+    async (query, cached, labels) => {
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+      const { client, fetch, render } = mount({ currentPage: { ...page, role: "editor" } });
+      if (cached) {
+        client.setQueryData(["pages", "n1"], {
+          pages: [{ items: [{ ...card, title: "Topic" }] }],
+        });
+      }
+      render(<EditorPage id="p1" defaultNoteId="n1" />);
+      const editor = await waitFor(() => {
+        const mounted = window.__zediApp?.editor;
+        if (!mounted) throw new Error("Expected the editor to mount");
+        return mounted;
+      });
+
+      fetch.mockRejectedValueOnce(new TypeError("network unavailable"));
+      editor.commands.insertContent(`[[${query}`);
+
+      const body = within(document.body);
+      await body.findByRole("option", { name: labels[0] });
+      expect(body.getAllByRole("option").map((item) => item.textContent)).toEqual(labels);
+    },
+  );
+
+  it.each(["", "topic"])("keeps suggestions empty on HTTP 500 for %j", async (query) => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    const { client, fetch, render } = mount({ currentPage: { ...page, role: "editor" } });
+    client.setQueryData(["pages", "n1"], {
+      pages: [{ items: [{ ...card, title: "Related topic" }] }],
+    });
+    render(<EditorPage id="p1" defaultNoteId="n1" />);
+    const editor = await waitFor(() => {
+      const mounted = window.__zediApp?.editor;
+      if (!mounted) throw new Error("Expected the editor to mount");
+      return mounted;
+    });
+
+    fetch.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    editor.commands.insertContent(`[[${query}`);
+
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        query ? "/api/search?q=topic" : "/api/notes/n1/pages?limit=100",
+        undefined,
+      ),
+    );
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    expect(document.querySelector(".suggestion-popup")?.textContent).toBe(
+      "一致するページがありません",
+    );
+    expect(within(document.body).queryAllByRole("option")).toEqual([]);
+  });
+
+  it.each([false, true])(
+    "deduplicates cached pages before limiting a blank query (online: %s)",
+    async (online) => {
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
+      const { client, fetch, render } = mount({ currentPage: { ...page, role: "editor" } });
+      const items = Array.from({ length: 8 }, (_, i) => ({
+        ...card,
+        id: `cached-${i}`,
+        title: `Cached ${i}`,
+      }));
+      client.setQueryData(["pages", "n1"], { pages: [{ items: items.slice(0, 7) }] });
+      client.setQueryData(["pages", "n1", "tag"], { pages: [{ items: items.slice(6) }] });
+      render(<EditorPage id="p1" defaultNoteId="n1" />);
+      const editor = await waitFor(() => {
+        const mounted = window.__zediApp?.editor;
+        if (!mounted) throw new Error("Expected the editor to mount");
+        return mounted;
+      });
+
+      if (online) fetch.mockRejectedValueOnce(new TypeError("network unavailable"));
+      editor.commands.insertContent("[[");
+
+      const body = within(document.body);
+      await body.findByRole("option", { name: "Cached 7" });
+      expect(body.getAllByRole("option").map((item) => item.textContent)).toEqual(
+        items.map((item) => item.title),
+      );
+    },
+  );
+});
 
 describe("EditorPage", () => {
   it("keeps a viewer read-only when the page is opened without collaboration (?collab=0)", async () => {

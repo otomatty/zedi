@@ -157,6 +157,8 @@ it("creates a note from the navigation menu and opens it", async () => {
 
   await findByRole(root, "heading", { name: "日記" });
   fireEvent.click(getByRole(root, "button", { name: "移動先のメニュー" }));
+  const menu = await findByRole(root, "dialog", { name: "移動先" });
+  expect(menu.querySelector('a[href="/ai"]')).toBeNull();
   fireEvent.click(await findByRole(root, "button", { name: "新しいノート" }));
   const dialog = await findByRole(document.body, "dialog", { name: "新しいノート" });
   const input = getByRole(dialog, "textbox", { name: "ノート名" }) as HTMLInputElement;

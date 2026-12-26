@@ -160,7 +160,7 @@ export function CommandPalette<T extends PaletteItem>(
         )}
         <Kbd>Esc</Kbd>
       </div>
-      <div class={`palette-content${props.showPreview ? "palette-content-with-preview" : ""}`}>
+      <div class={`palette-content${props.showPreview ? " palette-content-with-preview" : ""}`}>
         <div class="palette-results">
           {props.message && (
             <p class="palette-message" role="status">
