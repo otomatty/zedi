@@ -10,12 +10,27 @@ const items = [
   { id: "c", label: "Gamma" },
 ];
 
-function mount(props: { onSelect?: (item: { id: string }) => void; onClose?: () => void } = {}) {
+function mount(
+  props: {
+    onSelect?: (item: { id: string }) => void;
+    onClose?: () => void;
+    showPreview?: boolean;
+  } = {},
+) {
   const container = document.createElement("div");
   document.body.append(container);
   const onSelect = vi.fn(props.onSelect);
   const onClose = vi.fn(props.onClose);
-  render(<CommandPalette open items={items} onSelect={onSelect} onClose={onClose} />, container);
+  render(
+    <CommandPalette
+      open
+      items={items}
+      onSelect={onSelect}
+      onClose={onClose}
+      showPreview={props.showPreview}
+    />,
+    container,
+  );
   return { container, onSelect, onClose };
 }
 
@@ -25,6 +40,19 @@ const selectedLabel = (container: HTMLElement) =>
     ?.getAttribute("aria-label");
 
 describe("CommandPalette", () => {
+  it.each([
+    { showPreview: true, classes: ["palette-content", "palette-content-with-preview"] },
+    { showPreview: false, classes: ["palette-content"] },
+  ])(
+    "sets the content classes when showPreview is $showPreview",
+    async ({ showPreview, classes }) => {
+      const { container } = mount({ showPreview });
+      await findByRole(container, "combobox");
+      const content = container.querySelector(".palette-results")?.parentElement;
+      expect(Array.from(content?.classList ?? [])).toEqual(classes);
+    },
+  );
+
   it("opens as a modal dialog with every item and the first one active", async () => {
     const { container } = mount();
     const input = await findByRole(container, "combobox");

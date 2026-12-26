@@ -320,6 +320,18 @@ try {
       const results = page.getByRole("listbox", { name: "検索結果" }).locator(".palette-option");
       await results.first().waitFor();
       assert.equal(await results.count(), 1);
+      const [resultsBox, previewBox] = await Promise.all(
+        [".palette-results", ".palette-preview"].map((selector) =>
+          page.locator(selector).boundingBox(),
+        ),
+      );
+      assert.ok(
+        resultsBox &&
+          previewBox &&
+          previewBox.x >= resultsBox.x + resultsBox.width &&
+          Math.abs(previewBox.y - resultsBox.y) < 1,
+        "the preview should sit to the right of the search results",
+      );
       await page.keyboard.press("Escape");
     },
   );
