@@ -109,28 +109,33 @@ async function searchTargets(
     ...lists.flatMap(([, list]) => list?.pages.flatMap((page) => page.items) ?? []),
   ];
 
-  const online = navigator.onLine;
-  let items: PageListItem[];
-  if (online) {
-    const queued = key ? searchLoadedPages(pending, query, pending.length) : pending;
-    const server = key
-      ? (await searchPages(query)).items
-      : (await fetchPageList(noteId, null)).items;
-    const seen = new Set<string>();
-    items = [...queued, ...server].filter(({ id }) => {
+  let serverItems: PageListItem[] | undefined;
+  if (navigator.onLine) {
+    try {
+      serverItems = key
+        ? (await searchPages(query)).items
+        : (await fetchPageList(noteId, null)).items;
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+    }
+  }
+
+  const local = serverItems ? pending : pages;
+  const matches = key ? searchLoadedPages(local, query, local.length) : local;
+  const items = [...matches, ...(serverItems ?? [])];
+  const matchesTitle = (page: PageListItem) => normalizeLinkTitle(page.title) === key;
+  const exact =
+    key && (items.find(matchesTitle) ?? (serverItems ? pages.find(matchesTitle) : undefined));
+  const ordered = exact ? [exact, ...items] : items;
+  const seen = new Set<string>();
+  return ordered
+    .filter(({ id }) => {
       if (seen.has(id)) return false;
       seen.add(id);
       return true;
-    });
-  } else {
-    items = key ? searchLoadedPages(pages, query, pages.length) : pages;
-  }
-
-  const matchesTitle = (page: PageListItem) => normalizeLinkTitle(page.title) === key;
-  const exact =
-    key && (items.find(matchesTitle) ?? (online ? pages.find(matchesTitle) : undefined));
-  const first = exact ? [exact, ...items.filter((page) => page.id !== exact.id)] : items;
-  return first.slice(0, 8).map((page) => ({ id: page.id, title: page.title }));
+    })
+    .slice(0, 8)
+    .map(({ id, title }) => ({ id, title }));
 }
 
 const newPageHref = (title: string, noteId: string) =>
