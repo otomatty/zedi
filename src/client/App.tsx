@@ -318,13 +318,6 @@ function Shell({ me }: { me: Me }) {
               current: route?.value === "notes",
             },
             {
-              href: "/ai",
-              label: "AI と書く",
-              icon: "pen",
-              tone: "accent",
-              current: route?.value === "ai",
-            },
-            {
               href: "/settings/security",
               label: "セキュリティ",
               icon: "shield",
@@ -450,10 +443,6 @@ function Shell({ me }: { me: Me }) {
             router.navigate(
               `/new?title=${encodeURIComponent(title)}&note=${encodeURIComponent(noteId)}`,
             );
-          }}
-          onAskAi={() => {
-            setPaletteOpen(false);
-            router.navigate("/ai");
           }}
         />
       )}

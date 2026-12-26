@@ -22,11 +22,10 @@ interface HarnessProps {
   search: (query: string) => Promise<SearchResult>;
   onSelect?: (id: string) => void;
   onCreate?: (title: string) => void;
-  onAskAi?: (query: string) => void;
   canCreate?: boolean;
 }
 
-function Harness({ search, onSelect, onCreate, onAskAi, canCreate }: HarnessProps) {
+function Harness({ search, onSelect, onCreate, canCreate }: HarnessProps) {
   const [open, setOpen] = useState(false);
   return (
     <div>
@@ -40,7 +39,6 @@ function Harness({ search, onSelect, onCreate, onAskAi, canCreate }: HarnessProp
           noteTitle="研究ノート"
           canCreate={canCreate}
           onCreate={onCreate}
-          onAskAi={onAskAi}
           onSelect={(page) => {
             onSelect?.(page.id);
             setOpen(false);
@@ -129,34 +127,31 @@ describe("SearchPalette", () => {
     await findByRole(container, "option", { name: "研究 page" });
   });
 
-  it("offers keyboard-selectable commands when a query has no results", async () => {
+  it("offers only page creation and selects it with Enter when a query has no results", async () => {
     const onCreate = vi.fn();
-    const onAskAi = vi.fn();
-    const container = mount(async () => result([]), { onCreate, onAskAi });
+    const container = mount(async () => result([]), { onCreate });
     fireEvent.click(await findByRole(container, "button", { name: "open" }));
     const input = await findByRole(container, "combobox");
     fireEvent.input(input, { target: { value: "C++" } });
     const commands = await findByRole(container, "group", { name: "コマンド" });
     expect(
-      await within(commands).findByRole("option", { name: "「C++」というページを作る" }),
-    ).toBeDefined();
+      within(commands)
+        .getAllByRole("option")
+        .map((o) => o.getAttribute("aria-label")),
+    ).toEqual(["「C++」というページを作る"]);
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onCreate).toHaveBeenCalledWith("C++");
-    fireEvent.click(await within(commands).findByRole("option", { name: "AI の画面を開く" }));
-    expect(onAskAi).toHaveBeenCalledWith("C++");
   });
 
   it("hides page creation for viewers and reports a local search", async () => {
     const container = mount(async () => ({ ...result(["C++ Notes"]), offline: true }), {
       canCreate: false,
       onCreate: vi.fn(),
-      onAskAi: vi.fn(),
     });
     fireEvent.click(await findByRole(container, "button", { name: "open" }));
     fireEvent.input(await findByRole(container, "combobox"), { target: { value: "C++" } });
-    await findByRole(container, "option", { name: "AI の画面を開く" });
-    expect(queryByRole(container, "option", { name: "「C++」というページを作る" })).toBeNull();
     const row = await findByRole(container, "option", { name: "C++ Notes" });
+    expect(queryByRole(container, "group", { name: "コマンド" })).toBeNull();
     expect(row.querySelector("mark")?.textContent).toBe("C++");
     expect(container.querySelector("footer")?.textContent).toContain("オフライン");
   });

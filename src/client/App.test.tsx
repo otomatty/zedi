@@ -148,6 +148,20 @@ const ownNote = (id: string, title: string, isDefault = false) => ({
   ownerName: "葵",
 });
 
+it("omits the AI page link from the navigation menu", async () => {
+  stubApi([ownNote("n1", "日記", true)]);
+  router.navigate("/notes");
+  const root = document.createElement("div");
+  document.body.append(root);
+  render(<App />, root);
+
+  await findByRole(root, "heading", { name: "日記" });
+  fireEvent.click(getByRole(root, "button", { name: "移動先のメニュー" }));
+  const menu = await findByRole(root, "dialog", { name: "移動先" });
+  expect(menu.querySelector('a[href="/ai"]')).toBeNull();
+  render(null, root);
+});
+
 it("creates a note from the navigation menu and opens it", async () => {
   const requests = stubApi([ownNote("n1", "日記", true)]);
   router.navigate("/notes");
