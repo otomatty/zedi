@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0](https://github.com/otomatty/zedi/compare/zedi-v1.1.0...zedi-v1.2.0) (2026-12-26)
+
+
+### Features
+
+* create pages from [[ and show editor suggestions inside Japanese text ([#1266](https://github.com/otomatty/zedi/issues/1266)) ([124fa3f](https://github.com/otomatty/zedi/commit/124fa3f51186c159b9d9a08bc6baadddf4982433)), refs [#1262](https://github.com/otomatty/zedi/issues/1262) [#1263](https://github.com/otomatty/zedi/issues/1263) [#1264](https://github.com/otomatty/zedi/issues/1264) [#1265](https://github.com/otomatty/zedi/issues/1265)
+
 ## [1.1.0](https://github.com/otomatty/zedi/compare/zedi-v1.0.0...zedi-v1.1.0) (2026-12-11)
 
 
