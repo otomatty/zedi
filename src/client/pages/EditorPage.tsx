@@ -1,3 +1,4 @@
+import type { InfiniteData, QueryClient } from "@tanstack/query-core";
 import type { HtmlEscapedString } from "hono/utils/html";
 import {
   createPortal,
@@ -11,7 +12,12 @@ import { IndexeddbPersistence } from "y-indexeddb";
 import YProvider from "y-partyserver/provider";
 import * as Y from "yjs";
 import { LONG_PAGE_BLOCKS } from "../../shared/import/splitDocument";
-import type { PageCard as PageCardData, PageDetail } from "../../shared/types";
+import type {
+  PageCard as PageCardData,
+  PageDetail,
+  PageListItem,
+  PageListResponse,
+} from "../../shared/types";
 import {
   ApiError,
   fetchConnections,
@@ -26,6 +32,7 @@ import {
   createEditor,
   imageTargetValid,
   insertImages,
+  normalizeLinkTitle,
   trackImage,
   untrackImage,
   type LinkTarget,
@@ -34,6 +41,7 @@ import { AiPanel } from "../ai/AiPanel";
 import { ImageInsertDialog } from "../editor/ImageInsertDialog";
 import { canInsertImages, type ImageHost } from "../editor/imageUpload";
 import { isLongPage, watchPageSize } from "../editor/pageSize";
+import { searchLoadedPages } from "../lib/localSearch";
 import { parseExcerpt } from "../lib/excerpt";
 import { personColor } from "../lib/notePresentation";
 import { createSpacedRunner, watchSessionEnded } from "../lib/watchSessionEnded";
@@ -79,16 +87,50 @@ interface EditorPageProps {
   user?: Me["user"];
   headerActions?: HTMLElement | null;
   onShare?: (noteId: string) => void;
+  onPageQueued?: () => void;
 }
 
 const caretMode = (value: string | null) =>
   value === "0" ? "off" : value === "tiptap" ? "tiptap" : "shared";
 
-async function searchTargets(noteId: string, query: string): Promise<LinkTarget[]> {
-  const items = query.trim()
-    ? (await searchPages(query)).items
-    : (await fetchPageList(noteId, null)).items;
-  return items.slice(0, 8).map((p) => ({ id: p.id, title: p.title }));
+async function searchTargets(
+  noteId: string,
+  query: string,
+  queryClient: QueryClient | null,
+): Promise<LinkTarget[]> {
+  const key = normalizeLinkTitle(query);
+  const pending = pageOutbox.list(noteId).map(pendingPageDetail);
+  const lists =
+    queryClient?.getQueriesData<InfiniteData<PageListResponse>>({
+      queryKey: ["pages", noteId],
+    }) ?? [];
+  const pages = [
+    ...pending,
+    ...lists.flatMap(([, list]) => list?.pages.flatMap((page) => page.items) ?? []),
+  ];
+
+  const online = navigator.onLine;
+  let items: PageListItem[];
+  if (online) {
+    const queued = key ? searchLoadedPages(pending, query, pending.length) : pending;
+    const server = key
+      ? (await searchPages(query)).items
+      : (await fetchPageList(noteId, null)).items;
+    const seen = new Set<string>();
+    items = [...queued, ...server].filter(({ id }) => {
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  } else {
+    items = key ? searchLoadedPages(pages, query, pages.length) : pages;
+  }
+
+  const matchesTitle = (page: PageListItem) => normalizeLinkTitle(page.title) === key;
+  const exact =
+    key && (items.find(matchesTitle) ?? (online ? pages.find(matchesTitle) : undefined));
+  const first = exact ? [exact, ...items.filter((page) => page.id !== exact.id)] : items;
+  return first.slice(0, 8).map((page) => ({ id: page.id, title: page.title }));
 }
 
 const newPageHref = (title: string, noteId: string) =>
@@ -163,7 +205,14 @@ export default function EditorPage(
   return <Editor key={props.id} {...props} />;
 }
 
-function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageProps) {
+function Editor({
+  id,
+  defaultNoteId,
+  user,
+  headerActions,
+  onShare,
+  onPageQueued,
+}: EditorPageProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<ReturnType<typeof createEditor> | null>(null);
   const queryClient = useContext(QueryClientContext);
@@ -214,11 +263,13 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
     enabled: aiOpen && ready && !pending,
   }).data;
   const noteIdRef = useRef(noteId);
+  const onPageQueuedRef = useRef(onPageQueued);
   const userRef = useRef({ name: userName, color: userColor });
   useLayoutEffect(() => {
     noteIdRef.current = noteId;
     showToastRef.current = toast.show;
-  }, [noteId, toast.show]);
+    onPageQueuedRef.current = onPageQueued;
+  }, [noteId, toast.show, onPageQueued]);
 
   useLayoutEffect(() => {
     userRef.current = { name: userName, color: userColor };
@@ -249,7 +300,13 @@ function Editor({ id, defaultNoteId, user, headerActions, onShare }: EditorPageP
       const editor = createEditor({
         element,
         collaboration,
-        searchTargets: (query) => searchTargets(noteIdRef.current, query),
+        searchTargets: (query) => searchTargets(noteIdRef.current, query, queryClient),
+        createTarget: (title) => {
+          const id = crypto.randomUUID();
+          pageOutbox.add({ id, noteId: noteIdRef.current, title, createdAt: Date.now() });
+          onPageQueuedRef.current?.();
+          return { id, title };
+        },
         images,
       });
       editorRef.current = editor;

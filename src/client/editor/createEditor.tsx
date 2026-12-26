@@ -25,6 +25,7 @@ import {
 import { SLASH_ITEMS, filterSlashItems, type SlashItem } from "./slashItems";
 import type { Awareness } from "y-protocols/awareness";
 import { SharedCarets } from "./sharedCarets";
+import { findSlashMatch, findWikiLinkMatch } from "./suggestionMatch";
 import { createSuggestionRenderer } from "./suggestionPopup";
 import { TAG_INPUT_PATTERN } from "./tagPattern";
 import { WikiLinkChip } from "./WikiLinkChip";
@@ -34,7 +35,16 @@ export interface LinkTarget {
   title: string;
 }
 
-const WikiLink = Node.create<{ searchTargets: (query: string) => Promise<LinkTarget[]> }>({
+interface WikiLinkOptions {
+  searchTargets: (query: string) => Promise<LinkTarget[]>;
+  createTarget?: (title: string) => LinkTarget;
+}
+
+type WikiLinkItem = LinkTarget | { createTitle: string };
+
+export const normalizeLinkTitle = (title: string): string => title.trim().toLowerCase();
+
+const WikiLink = Node.create<WikiLinkOptions>({
   name: "wikiLink",
   group: "inline",
   inline: true,
@@ -79,23 +89,49 @@ const WikiLink = Node.create<{ searchTargets: (query: string) => Promise<LinkTar
   },
   addProseMirrorPlugins() {
     return [
-      Suggestion<LinkTarget, LinkTarget>({
+      Suggestion<WikiLinkItem, WikiLinkItem>({
         editor: this.editor,
         char: "[[",
         pluginKey: new PluginKey("wikiLinkSuggestion"),
         allowSpaces: true,
-        items: ({ query }) => this.options.searchTargets(query),
-        command: ({ editor, range, props }) =>
+        findSuggestionMatch: ({ $position }) => findWikiLinkMatch($position),
+        items: async ({ query }) => {
+          const targets = await this.options.searchTargets(query);
+          const title = query.trim();
+          if (
+            !this.options.createTarget ||
+            !title ||
+            title.length > 200 ||
+            title.includes("[") ||
+            title.includes("]")
+          ) {
+            return targets;
+          }
+          const key = normalizeLinkTitle(title);
+          return targets.some((target) => normalizeLinkTitle(target.title) === key)
+            ? targets
+            : [...targets, { createTitle: title }];
+        },
+        command: ({ editor, range, props }) => {
+          const target =
+            "createTitle" in props ? this.options.createTarget?.(props.createTitle) : props;
+          if (!target) return;
           editor
             .chain()
             .focus()
             .deleteRange(range)
             .insertContent([
-              { type: "wikiLink", attrs: { title: props.title, targetId: props.id } },
+              { type: "wikiLink", attrs: { title: target.title, targetId: target.id } },
               { type: "text", text: " " },
             ])
-            .run(),
-        render: createSuggestionRenderer<LinkTarget>((t) => t.title, "一致するページがありません"),
+            .run();
+        },
+        render: createSuggestionRenderer<WikiLinkItem>(
+          (item) =>
+            "createTitle" in item ? `「${item.createTitle}」というページを作る` : item.title,
+          "一致するページがありません",
+          (item) => ("createTitle" in item ? { icon: "plus" } : {}),
+        ),
       }),
     ];
   },
@@ -186,6 +222,7 @@ const SlashCommand = Extension.create<{ openImageDialog: () => void }>({
         editor: this.editor,
         char: "/",
         pluginKey: new PluginKey("slashCommand"),
+        findSuggestionMatch: ({ $position }) => findSlashMatch($position),
         items: ({ query }) => (query ? filterSlashItems(query) : [...SLASH_ITEMS]),
         command: ({ editor, range, props }) => {
           const chain = editor.chain().focus().deleteRange(range);
@@ -228,18 +265,19 @@ export function insertImages(
   return imageUploadOf(editor)?.insert(inputs, target) ?? true;
 }
 
-export function createEditor(options: {
-  element: HTMLElement;
-  collaboration?: {
-    doc: Y.Doc;
-    provider: { awareness: Awareness };
-    user: { name: string; color: string };
-    // `tiptap` は毎キー送信する。`shared` は送信をまとめる(sharedCarets.ts)。
-    carets?: "shared" | "tiptap" | "off";
-  };
-  searchTargets: (query: string) => Promise<LinkTarget[]>;
-  images?: ImageHost;
-}): Editor {
+export function createEditor(
+  options: WikiLinkOptions & {
+    element: HTMLElement;
+    collaboration?: {
+      doc: Y.Doc;
+      provider: { awareness: Awareness };
+      user: { name: string; color: string };
+      // `tiptap` は毎キー送信する。`shared` は送信をまとめる(sharedCarets.ts)。
+      carets?: "shared" | "tiptap" | "off";
+    };
+    images?: ImageHost;
+  },
+): Editor {
   const collab = options.collaboration;
   const editor = new Editor({
     element: options.element,
@@ -260,7 +298,10 @@ export function createEditor(options: {
                   ]),
           ]
         : [StarterKit]),
-      WikiLink.configure({ searchTargets: options.searchTargets }),
+      WikiLink.configure({
+        searchTargets: options.searchTargets,
+        createTarget: options.createTarget,
+      }),
       Tag,
       ImageNode.configure({
         requestReplace: (pos) => options.images?.openInsertDialog(pos),

@@ -651,6 +651,32 @@ try {
     },
   );
 
+  await check("a WikiLink after Japanese text creates and opens a new page", async () => {
+    await page.goto(pageUrl);
+    await page.waitForSelector("[data-status=synced]", { timeout: 10_000 });
+    await page.locator(".prose").click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.press("Enter");
+    const title = "WikiLinkから作ったページ";
+    await page.keyboard.type(`これは[[${title}`);
+    await page.getByRole("option", { name: `「${title}」というページを作る` }).click();
+    assert.equal(page.url(), pageUrl);
+    const link = page.locator(".prose a.wiki-chip").filter({ hasText: title });
+    await link.waitFor();
+    assert.ok((await page.locator(".prose").textContent()).includes(`これは${title}`));
+    const href = await link.getAttribute("href");
+    assert.match(href, /^\/notes\/[0-9a-f-]{36}$/);
+    await page.waitForFunction(
+      async (path) => (await fetch(path)).status === 200,
+      `/api/pages/${href.split("/").at(-1)}`,
+      { polling: 250, timeout: 10_000 },
+    );
+    await link.click();
+    await page.waitForURL(new URL(href, BASE).href);
+    assert.equal(await page.getByRole("textbox", { name: "ページのタイトル" }).inputValue(), title);
+    await page.locator(".prose[contenteditable=true]").waitFor();
+  });
+
   await check("sign-out returns to the sign-in page and revokes API access", async () => {
     await page.goto(`${BASE}/notes`);
     await openAccount(page);
